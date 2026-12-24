@@ -1307,7 +1307,7 @@ const fresh=()=>({v33:1,zone:'wild',mhp:100,mhurt:0,mateIn:0,home:0,hp:100,city:
 function seed(){const add=(k,x,y)=>{const o=make(k);o.x=x??o.x;o.y=y;add_(o)};add('food',170,470);add('food',400,230);add('kid',360,400);add('floe',130,200);add('food',150,610)}
 function restart(){const sk=S.skin;S=fresh();S.skin=sk;seed();main=null;jx=jy=0}
 function spawnMate(y){const m=make('kid');m.y=y;m.ashore=Math.random()<.5;const sd=Math.random()<.5;m.x=m.ashore?(sd?W-edgeR(S.d-m.y)*.5:edgeL(S.d-m.y)*.5):W/2+(sd?90:-90);S.list=S.list.filter(o=>(o.k!=='food'&&o.k!=='isle')||Math.abs(o.y-m.y)>110);S.list=S.list.filter(o=>!(LAIR.includes(o.k)&&inLair(o,m.x,m.y)));S.list.push(m);S.mhp=100;S.mhurt=0;S.kfed=100;say('Find her and swim close')}
-function go(){if(S.mode==='over'&&S.ot>.8){restart();return}if(S.mode==='start'){S.mode='play';jx=jy=0;main=null;if(S.skin){S.list=S.list.filter(o=>o.k!=='kid'&&o.k!=='nest'&&o.k!=='catfish'&&o.k!=='gull'&&o.k!=='cat');S.kids=0;S.kfed=100;S.next.kid=1e9;S.next.nest=5000;spawnMate(230)}}}
+function go(){if(S.mode==='over'&&S.ot>.8){restart();return}if(S.mode==='start'){S.mode='play';if(!Awards.data.tut){tutStart();S.list=S.list.filter(o=>!TUT_CALM.includes(o.k))}jx=jy=0;main=null;if(S.skin){S.list=S.list.filter(o=>o.k!=='kid'&&o.k!=='nest'&&o.k!=='catfish'&&o.k!=='gull'&&o.k!=='cat');S.kids=0;S.kfed=100;S.next.kid=1e9;S.next.nest=5000;spawnMate(230)}}}
 function pause(){if(S.mode==='play'){S.paused=!S.paused;main=null;jx=jy=0}}
 
 // ===== 08_prefabs.js =====
@@ -1447,6 +1447,7 @@ function add_(o){
  else if((o.k==='floe'||o.k==='log')&&S.list.some(f=>f.k==='catfish'&&under(f,o)))return;
  // утята не появляются в стоках
  if(o.k==='kid'&&S.list.some(z=>z.k==='toxic'&&inZone(z,o.x,o.y,1.25)))return;
+ if(tutOn()&&TUT_CALM.includes(o.k))return; // во время обучения тихо
  // личная зона хищника: то, что ещё за краем экрана, убираем; на виду ничего не пропадает
  if(PREY.includes(o.k)&&S.list.some(h=>LAIR.includes(h.k)&&inLair(h,o.x,o.y)))return;
  if(LAIR.includes(o.k)){const inside=S.list.filter(q=>PREY.includes(q.k)&&inLair(o,q.x,q.y));
@@ -1840,10 +1841,10 @@ function drawOverlays(){
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.11';
+const VERSION='v0.12';
 const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:88,y:796,w:354,h:52},HOW={x:58,y:858,w:204,h:60},FULL={x:278,y:858,w:204,h:60},BOOKP={x:278,y:722,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:88,y:722,w:174,h:58},BACK={x:165,y:872,w:210,h:64},AGAIN={x:88,y:648,w:174,h:58},HOWP={x:278,y:648,w:174,h:58};
+const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:88,y:796,w:354,h:52},HOW={x:58,y:858,w:204,h:60},FULL={x:278,y:858,w:204,h:60},BOOKP={x:278,y:722,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:88,y:722,w:174,h:58},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:648,w:174,h:58},HOWP={x:278,y:648,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -1882,7 +1883,7 @@ function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(
  ink('How to play',W/2,86,34,UI.ink,800);
  RULES.forEach(([t,d],i)=>{const y=118+i*81;oval(62,y+26,19,19,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,19,UI.ink,800);
   ink(t,96,y+21,21,UI.ink,800,'left');ink(d,96,y+47,17,'#7d6453',600,'left')});
- button(BACK,'Got it',UI.sun,24)}
+ button(TUTB,'Tutorial',UI.mint,23);button(BACK,'Got it',UI.sun,24)}
 /** энциклопедия врагов: как спастись и интересный факт (по четыре на страницу) */
 const creature=(type,x,y,s)=>{g.save();g.translate(x,y);g.scale(s,s);type.prototype.body.call({st:'sit',walk:false,side:0,a:0},0,0,false);g.restore()};
 const ENEMIES=[
@@ -1991,7 +1992,7 @@ function ui(){
  if(S.mode==='over'){g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,H*.3,W-100,240,34);ink('The duck froze',W/2,H*.3+64,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,H*.3+116,22);ink('Tap to warm her up',W/2,H*.3+170,20,UI.soft);ink('and start again',W/2,H*.3+200,20,UI.soft);return}
  meters();tally();badgeToast();
  const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
- if(S.banner>0&&!S.paused){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
  let kx=W/2,ky=H-90,ox=0,oy=0;
@@ -2007,6 +2008,7 @@ function ui(){
  const blocked=S.dive<=0&&ready&&!S.paused&&!!logAhead(),fh=S.dive<=0&&ready&&!S.paused&&!blocked?foodHere():0;
  if(blocked)hint(0,b);
  if(fh)hint(fh,b);
+ tutDraw();
  if(S.paused)pauseMenu();
  // пауза
  oval(W-42,46,29,29,'rgba(20,50,70,.22)');oval(W-42,42,29,29,UI.cream);g.fillStyle=UI.ink;
@@ -2048,6 +2050,44 @@ function badgeToast(){const t=Awards.queue[0];if(!t||S.paused||S.mode!=='play')r
 function wreath(y){for(let i=0;i<9;i++){const a=i/9*Math.PI*2,x=Math.cos(a)*10,dy_=y+Math.sin(a)*8;
   oval(x,dy_,4.2,4.2,['#f599bd','#fff7ea','#ffc447'][i%3]);oval(x,dy_,1.5,1.5,'#e8862f')}}
 
+// ===== 15c_tutorial.js =====
+// Обучение в первой игре: по одной подсказке, шаг засчитывается, когда игрок сделал это сам.
+const SKIP={x:205,y:272,w:130,h:40};
+/** чего не должно появляться, пока игрок учится */
+const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','pair'];
+const TUT=[
+ {text:()=>['Drag the paw up','to swim forward'],done:t=>S.d-t.d>450},
+ {text:()=>['Move the paw left or right','to steer'],done:t=>Math.abs(S.x-t.x)>90},
+ {text:()=>['Swim over food','and tap Dive'],need:'food',done:t=>S.food>t.food},
+ {text:()=>S.skin?['Find the female','and swim close to her']:['Swim to the duckling','to take it with you'],need:'kid',done:()=>S.kids>0},
+ {text:()=>['Double tap the paw to fly.','It costs a lot of energy'],done:t=>S.fly||t.time>9},
+ {text:()=>[S.skin?'Lead her to the nest':'Lead the ducklings to the nest','Rest on land, stay away from danger'],done:t=>t.time>7}];
+const tutOn=()=>S.tut!=null;
+function tutStart(){S.tut=0;S.tutAt=null}
+function tutEnd(){S.tut=null;Awards.data.tut=1;Awards.save()}
+function tutTick(dt){
+ if(!tutOn()||S.mode!=='play'||S.paused)return;
+ const step=TUT[S.tut],t=S.tutAt||(S.tutAt={d:S.d,x:S.x,food:S.food,time:0,good:0});
+ t.time+=dt;S.hp=Math.max(S.hp,50);S.energy=Math.max(S.energy,40); // учиться не холодно и не голодно
+ // нужного может не оказаться рядом: подкладываем впереди
+ if(step.need&&!(S.skin&&step.need==='kid')&&!S.list.some(o=>o.k===step.need&&o.y>-60&&o.y<dy()+40)){const o=make(step.need);o.y=-40;add_(o)}
+ // сделано — короткая похвала и следующий шаг
+ if(!t.good&&t.time>1&&step.done(t)){t.good=.9;sfx('happy')}
+ else if(t.good&&(t.good-=dt)<=0){S.tutAt=null;if(++S.tut>=TUT.length)tutEnd()}}
+/** карточка подсказки, «пропустить» и показ, куда нажимать */
+function tutDraw(){
+ if(!tutOn()||S.mode!=='play'||S.paused)return;
+ const good=S.tutAt?.good>0,[a,b]=TUT[S.tut].text();
+ card(50,190,W-100,74,28,good?'#d8efe0':UI.cream);
+ if(good){ink('Well done!',W/2,235,26,'#2f6f4a',800)}
+ else{ink(a,W/2,221,21,UI.ink,800);ink(b,W/2,249,18,'#7d6453',700)}
+ button(SKIP,'Skip',UI.track,17);
+ if(good)return;
+ const k=(S.t*.7)%1;
+ if(S.tut<2&&main===null){const x=W/2+(S.tut===1?Math.sin(S.t*2.5)*80:0),y=H-90-(S.tut===0?k*90:0);g.globalAlpha=.75*(1-(S.tut?0:k*.7));knob(x,y);g.globalAlpha=1}
+ if(S.tut===2){const q=btn();g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(q.x,q.y,48+k*22,0,7);g.stroke()}
+ if(S.tut===4){g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(W/2,H-90,60+k*26,0,7);g.stroke()}}
+
 // ===== 16_input.js =====
 // Касания, мышь и клавиатура.
 let downAt=0,moved=0,lastTap=-1e9,tapX=0,tapY=0;
@@ -2057,12 +2097,14 @@ const finger=e=>{const q=c.getBoundingClientRect();fx=(e.clientX-q.left)/K;fy=(e
 c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,b=btn();
  unlockSound();
  const hit=r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
- if(S.help){if(hit(BACK))S.help=0;return}
+ if(S.help){if(hit(BACK))S.help=0;else if(hit(TUTB)){S.help=0;Awards.data.tut=0;Awards.save();
+   if(S.mode==='play'){S.paused=false;tutStart()}else if(S.mode==='start')go()}return}
  if(S.book){if(hit(SHUT))S.book=0;else if(hit(PREV))S.book=S.book%3+1;return}
  if(S.badges){badgesTap(hit);return}
  if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0)S.skin=i;else if(hit(PLAY))go();else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;return}
  if(S.mode!=='play'){go();return}
  if(Math.hypot(x-W+42,y-42)<36){pause();return}
+ if(tutOn()&&!S.paused&&hit(SKIP)){tutEnd();return}
  if(S.paused){
   if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;
   return}
@@ -2093,7 +2135,7 @@ let last=0;
 let fps=0,fpsN=0,fpsFrom=0;
 function fpsMeter(t){fpsN++;if(t-fpsFrom>=500){fps=Math.round(fpsN*1000/(t-fpsFrom));fpsN=0;fpsFrom=t}
 }
-function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04)||0;last=t;S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt)}soundTick(dt);draw();ui();fpsMeter(t)}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04)||0;last=t;S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();ui();fpsMeter(t)}
 function start(d){if(d&&d.S&&d.S.v33){S=d.S;for(const o of S.list)Object.setPrototypeOf(o,PREFABS[o.k].type.prototype)}else{S=fresh();seed()}requestAnimationFrame(loop)}
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
