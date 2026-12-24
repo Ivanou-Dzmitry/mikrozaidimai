@@ -916,12 +916,12 @@ else o.x=o.side?W-Math.max(44,edgeR(w)*.55):Math.max(44,edgeL(w)*.55)
   }
   /** где сейчас селезень и самка */
   spots(){return[{x:this.x+(this.side?-20:20)+this.dx,y:this.y-8+this.dy},{x:this.x+(this.side?14:-14),y:this.y+8}]}
-  /** шлейфы за обоими: общий префаб Wake */
+  /** шлейфы за обоими: общий префаб Wake, как у утки игрока (всегда тянется вниз по течению) */
   trail(dt){
-    const swim=this.st==='sit'&&this.swim>0,dir=swim?this.dir:-1,drift=dir<0?70:-20;
     this.wakes??=[new Wake(),new Wake()];
-    this.spots().forEach((p,i)=>this.wakes[i].update(dt,p.x,p.y-dir*26,this.st!=='fly',drift))
+    this.spots().forEach((p,i)=>this.wakes[i].update(dt,p.x,p.y+4,this.st!=='fly'))
   }
+  drawWake(){if(this.st!=='fly')this.wakes?.forEach((q,i)=>{const p=this.spots()[i];q.draw(p.x,p.y+4)})}
   behave(dt){
 const o=this;
 o.trail(dt);
@@ -937,14 +937,15 @@ const p=matePos(),me=S.dive<=0&&!S.fly?Math.hypot(S.x-o.x,dy()-o.y):1e9,her=p?Ma
 o.rest??=rnd(1,5);o.swim??=0;
 if(o.st!=='sit'||near_)o.swim=0;
 else if(o.swim>0){o.swim-=dt;
- const y=o.y+o.dir*28*dt,w=S.d-y,left=o.x<W/2,to=left?edgeL(w)+46:W-edgeR(w)-46;
+ const y=o.y-28*dt, // только вверх по реке, как утка игрока
+ w=S.d-y,left=o.x<W/2,to=left?edgeL(w)+46:W-edgeR(w)-46;
  const blocked=S.list.some(q=>(q.k==='fox'&&Math.hypot(q.x-o.x,q.y-y)<240)||(q.k==='sheet'&&y>q.y-50&&y<q.y+q.h+50)||(['log','pier','shallow','toxic','nest','isle'].includes(q.k)&&Math.abs(q.y-y)<(q.ry||60)+50));
- if(blocked){o.dir=-o.dir;o.swim=Math.max(0,o.swim-2)}
+ if(blocked)o.swim=0
  else{o.y=y;o.x+=Math.sign(to-o.x)*Math.min(Math.abs(to-o.x),40*dt);o.afloat=true}
  if(o.swim<=0){o.swim=0;o.rest=rnd(3,8)}}
 else if((o.rest-=dt)<=0){
  if(S.list.some(q=>q.k==='sheet'&&o.y>q.y-60&&o.y<q.y+q.h+60))o.rest=5; // на льду не плавают
- else{o.swim=rnd(4,8);o.dir=Math.random()<.5?-1:1}}
+ else o.swim=rnd(4,8)}
 if(o.st==='sit'){if(near_&&!o.cd){o.st='warn';o.tm=0}}
  else if(o.st==='warn'){if(!near_){o.st='sit'}else if(o.tm>.8||d<70){o.st='charge';o.tm=0}}
  else if(o.st==='charge'){const ex=x-o.dx,ey=y-o.dy,e=Math.hypot(ex,ey)||1,k=Math.min(e,320*dt,75-Math.hypot(o.dx,o.dy));o.dx+=ex/e*k;o.dy+=ey/e*k;
@@ -954,13 +955,12 @@ if(o.st==='sit'){if(near_&&!o.cd){o.st='warn';o.tm=0}}
   drawPair(){
 const o=this;
 const fly=o.st==='fly',up=fly?Math.sin(Math.min(1,o.tm/1.1)*Math.PI):0,flap=Math.sin(S.t*22);
-const swim=o.st==='sit'&&o.swim>0,head=o.dir<0?0:Math.PI;
+const swim=o.st==='sit'&&o.swim>0,head=0;
 const sit=(im,x,y,a)=>{oval(x+3+up*20,y+6+up*40,18-up*5,32-up*9,'rgba(40,80,110,.28)');
  g.save();g.translate(x,y);g.rotate(a);
  // в полёте машут крыльями
  if(fly){g.scale(1+up*.15,1+up*.15);for(const k of[-1,1]){g.fillStyle='#8a7355';g.beginPath();g.moveTo(k*8,-10);g.quadraticCurveTo(k*30,-18-flap*10,k*44,2-flap*16);g.quadraticCurveTo(k*26,8,k*8,12);g.fill()}}if(im.width)g.drawImage(im,-15,-34,31,70);g.restore()};
- const[{x:hx,y:hy},{x:mx,y:my}]=o.spots(),tail=swim?o.dir:-1;
-if(!fly)o.wakes?.forEach((q,i)=>{const p=i?{x:mx,y:my}:{x:hx,y:hy};q.draw(p.x,p.y-tail*26)});
+ const[{x:hx,y:hy},{x:mx,y:my}]=o.spots();
 const face=Math.atan2(S.x-hx,-(dy()-hy));
  const dir=o.to>o.from?Math.PI/2:-Math.PI/2;
  sit(pic,mx,my,fly?dir:swim?head+Math.sin(S.t*2+1)*.06:(o.side?-.35:.35)+Math.sin(S.t*.8+o.y*0)*.08);
@@ -1200,8 +1200,9 @@ class Kid extends Entity {
   behave(dt){
     if(this.ashore)return;
     const to=cleanX(this.x,this.y);this.x+=Math.sign(to-this.x)*Math.min(Math.abs(to-this.x),160*dt); // из яда уплывает сам
-    this.wake??=new Wake(!S.skin);this.wake.update(dt,this.x,this.y+(S.skin?26:9),true,S.skin?60:40)
+    this.wake??=new Wake(!S.skin);this.wake.update(dt,this.x,this.y+(S.skin?4:0),true)
   }
+  drawWake(){if(!this.ashore)this.wake?.draw(this.x,this.y+(S.skin?4:0))}
   interact(dt,y){
 const o=this;
 if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx('peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
@@ -1209,7 +1210,6 @@ if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.sk
   drawFloating(){
 const o=this;
 const {x,y}=o;
-if(!o.ashore)o.wake?.draw(x,y+(S.skin?26:9));
 g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));if(!S.skin&&!o.ashore&&!onLand(x,y))kidFeet(x,3);follower(0,0);g.restore();if(S.skin)label('She is waiting',x,y+56)
   }
 }
@@ -1486,7 +1486,7 @@ function duckling(x,y){if(kp.complete&&kp.width){const w=22,h=w*kp.height/kp.wid
 /** x следующего сзади: по следу мамы, а в проходе — по середине прохода */
 function followX(m,col,x,ky){if(S.chan){const s=S.list.find(o=>o.k==='sheet'&&o.ch&&ky>o.y&&ky<o.y+o.h);if(s)return chanX(s,ky)+col*14}return(S.trail[m]??x)+col*30}
 function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(S.skin)return{m,x:cleanX(followX(m,0,x,y+135),y+135),y:y+135};const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;return{m,x:cleanX(followX(m,col,x,y+64+row*31),y+64+row*31),y:y+64+row*31}}
-const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,dy());return{x:p.x,y:p.y+26}};
+const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,dy());return{x:p.x,y:p.y+4}};
 function prints(){for(const p of S.prints||[]){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);g.fillStyle=p.wet?'rgba(122,88,32,'+(.55*Math.min(1,(3-p.t)/1.5))+')':'rgba(34,70,95,'+(.6*Math.min(1,(9-p.t)/4))+')';g.beginPath();g.moveTo(0,8);g.lineTo(-6,-6);g.quadraticCurveTo(0,-2,6,-6);g.fill();g.restore()}}
 // здоровье утки, которая плывёт за селезнем
 const matePos=()=>S.skin&&S.kids&&!S.fly?kidPos(0,S.x,dy()):null;
@@ -1497,10 +1497,10 @@ function wakeUpdate(dt,step,v){const A=S.wake||(S.wake=[]),B=S.wake2||(S.wake2=[
  for(const W_ of[A,B,...(S.kwake||[]).filter(Boolean)]){for(const p of W_){p.y+=step+(70+v*.3)*dt;p.t+=dt}while(W_.length&&W_[0].t>1.7)W_.shift()}
  S.wkT=(S.wkT||0)+dt;if(S.wkT<.06)return;S.wkT=0;
  const add=(W_,x,y,ok)=>W_.push({x,y,t:0,wet:ok&&!onLand(x,y)});
- add(A,S.x,dy()+26,S.dive<=0&&!S.fly);const m=mateHead();add(B,m?m.x:0,m?m.y:0,!!m);
+ add(A,S.x,dy()+4,S.dive<=0&&!S.fly);const m=mateHead();add(B,m?m.x:0,m?m.y:0,!!m);
  // у каждого утёнка свой короткий след
  const K_=S.kwake||(S.kwake=[]);K_.length=S.skin?0:S.kids;
- for(let n=0;n<K_.length;n++){const p=kidPos(n,S.x,dy());add(K_[n]||(K_[n]=[]),p.x,p.y+9,S.dive<=0&&!S.fly)}}
+ for(let n=0;n<K_.length;n++){const p=kidPos(n,S.x,dy());add(K_[n]||(K_[n]=[]),p.x,p.y,S.dive<=0&&!S.fly)}}
 /** пенный след; base и grow задают ширину (у утят он маленький) */
 function duckWake(W_,head,base=10,grow=30,thick=3){W_=W_||[];g.lineCap='round';g.lineJoin='round';
  // сплошные плавные линии с одним градиентом: без бусин и мигания
@@ -1526,7 +1526,7 @@ class Wake {
 // за каждым утёнком такой же шлейф, только узкий и короткий
 function kidWakes(x,y){if(S.skin){const m=mateHead();if(m)duckWake(S.wake2,m);return}
  for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y),trail=(S.kwake||[])[n];if(!trail||S.fly||onLand(p.x,p.y))continue;
-  duckWake(trail.filter(q=>q.t<.8),{x:p.x,y:p.y+9},5,13,1.6)}}
+  duckWake(trail.filter(q=>q.t<.8),{x:p.x,y:p.y},5,13,1.6)}}
 /** маленькие лапки утёнка: гребут по очереди; phase сдвигает утят друг от друга */
 function kidFeet(phase,speed){if(!footw.width)return;
  for(const k of[-1,1]){const f=Math.sin(S.t*speed+phase+(k>0?Math.PI:0));g.save();g.translate(k*7,6);g.rotate(-k*(.75+f*.3));if(k<0)g.scale(-1,1);g.drawImage(footw,-5.5,0,11,14+f*4);g.restore()}}
@@ -1563,7 +1563,7 @@ function duck(){
   return}
  const h=lift();
  if(S.ford){g.strokeStyle='rgba(235,250,255,.6)';g.lineWidth=2.2;const k=moving?(S.t*1.8)%1:0;g.beginPath();g.ellipse(x,y+8,30+k*16,24+k*12,0,0,7);g.stroke()}
- if(!walk&&!S.fly&&!S.ford)duckWake(S.wake,{x:S.x,y:dy()+26});
+ if(!walk&&!S.fly&&!S.ford)duckWake(S.wake,{x:S.x,y:dy()+4});
  if(h){airShadow(x,y,24,46,h);
   g.lineCap='round';g.lineWidth=2;for(let i=0;i<7;i++){const k=(S.t*3+i/7)%1;g.strokeStyle='rgba(255,255,255,'+(.55*(1-k))+')';const sx=x+(i-3)*30,sy=y-40+k*230;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx,sy+26);g.stroke()}}
  g.save();g.translate(x+(S.hp<25?Math.sin(S.t*38)*1.8:0),y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));
