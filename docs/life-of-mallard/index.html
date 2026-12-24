@@ -302,14 +302,21 @@ const quiet={};
 function sfxOnce(name,gap){const now=Date.now();if(now-(quiet[name]||0)<gap*1000)return false;quiet[name]=now;sfx(name);return true}
 /** брызги и круги на воде в точке; big — крупный всплеск */
 function splash(x,y,big){(S.fx||(S.fx=[])).push({x,y,t:0,big:big?1:.6,seed:Math.random()*7})}
-function drawSplashes(){for(const p of S.fx||[]){const k=p.t/.7,R=(18+55*k)*p.big;
+/** одиночный всплеск перьев при ударе */
+function feathers(x,y,col='#e8dcc4'){(S.fx||(S.fx=[])).push({x,y,t:0,col,seed:Math.random()*7})}
+function drawFeathers(p){const k=p.t/1.2,out=1-(1-k)*(1-k);
+ for(let i=0;i<14;i++){const a=p.seed+i*.45+hash(i)*.6,r=(26+hash(i*5+1)*46)*out,x=p.x+Math.cos(a)*r+Math.sin(p.t*7+i)*4*k,y=p.y+Math.sin(a)*r*.7+26*k*k-12*out;
+  g.save();g.translate(x,y);g.rotate(a+p.t*(i%2?4:-4));g.globalAlpha=Math.min(1,(1-k)*1.8);
+  oval(0,0,3,9,i%3?p.col:'#8a6a48');g.strokeStyle='rgba(90,66,40,.7)';g.lineWidth=1;g.beginPath();g.moveTo(0,-8);g.lineTo(0,11);g.stroke();g.restore()}
+ g.globalAlpha=1}
+function drawSplashes(){for(const p of S.fx||[]){if(p.col){drawFeathers(p);continue}const k=p.t/.7,R=(18+55*k)*p.big;
   g.strokeStyle='rgba(225,245,255,'+(.8*(1-k))+')';g.lineWidth=2.5;g.beginPath();g.ellipse(p.x,p.y,R,R*.6,0,0,7);g.stroke();
   for(let i=0;i<9;i++){const a=p.seed+i*.7,r=(14+40*k)*p.big*(1+(i%3)*.25),up=Math.sin(Math.PI*Math.min(1,k*1.4))*(18+(i%4)*7)*p.big;
    if(k<.72)oval(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.6-up,3.2*p.big,3.2*p.big,'rgba(235,250,255,'+(1-k)+')')}}}
 /** то, что удобнее замечать по смене состояния, чем вызывать из разных мест */
 let was={fly:0,walk:0,peep:3};
 function soundTick(dt){
- if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<.7)}
+ if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
  const on=S.mode==='play'&&!S.paused;
  if(water_amb)water_amb.gain.value=on||S.mode==='start'?.16:.05;
  if(on){
@@ -699,6 +706,8 @@ const o=this;
 // на суше безопасно
 const inZone=(z,x,y,k=1)=>((x-z.x)/(z.rx*k))**2+((y-z.y)/(z.ry*k))**2<1;
 const poisoned=(x,y)=>!onBank(x,y)&&S.list.some(z=>z.k==='toxic'&&inZone(z,x,y));
+/** x для утёнка на высоте y: если там яд, то ближайшая чистая вода со стороны реки */
+function cleanX(x,y){for(const z of S.list)if(z.k==='toxic'&&inZone(z,x,y,1.14)){const q=(y-z.y)/(z.ry*1.14);x=water_(z.x+(z.side?-1:1)*z.rx*1.14*Math.sqrt(Math.max(0,1-q*q)),y,14)}return x}
 /** Пятно стоков у трубы. */
 class Toxic extends Entity {
   init(){
@@ -835,7 +844,7 @@ o.tm+=dt;
  if(o.st==='lurk'){o.p=.2+.04*Math.sin(S.t*1.3);if(preyOf(o)){o.st='warn';o.tm=0}}
  else if(o.st==='warn'){o.p=.24+.02*Math.sin(S.t*22);if(o.tm>.7){o.st='strike';o.tm=0}}
  else if(o.st==='strike'){o.p=Math.min(.5,o.p+1.1*dt);const p=preyOf(o);
-  if(p&&(p.x-fishHead(o))*(o.side?-1:1)<30){o.st='back';o.tm=0;o.got=1;hurt(1.8);splash(p.x,p.y,1);sfx('dive');sfx('alarm');S.kids--;
+  if(p&&(p.x-fishHead(o))*(o.side?-1:1)<30){o.st='back';o.tm=0;o.got=1;hurt(1.8);splash(p.x,p.y,1);feathers(p.x,p.y,S.skin?'#e8dcc4':'#ffd84a');sfx('dive');sfx('alarm');S.kids--;
    if(S.skin){const q=make('kid');q.x=water_(o.edge+(o.side?-1:1)*o.span*.75,o.y+90,22);q.y=o.y+90;q.cd=S.t+3;S.list.push(q);say('The catfish scared her away!')}else say('The catfish took a duckling!')}
   else if(o.tm>.6){o.st='back';o.tm=0}}
  else{o.p=Math.max(.2,o.p-.35*dt);if(o.tm>4){o.st='lurk';o.got=0}}
@@ -905,12 +914,22 @@ const sh=S.list.find(q=>q.k==='sheet'&&o.y>q.y+40&&o.y<q.y+q.h-40);
 if(sh){for(let i=0;i<12;i++){o.x=rnd(edgeL(w)+45,W-edgeR(w)-45);if(!(sh.ch&&Math.abs(o.x-chanX(sh,o.y))<90)&&!sh.holes.some(h=>Math.hypot(o.x-h.x,o.y-sh.y-h.y)<h.rx+55))break}}
 else o.x=o.side?W-Math.max(44,edgeR(w)*.55):Math.max(44,edgeL(w)*.55)
   }
+  /** где сейчас селезень и самка */
+  spots(){return[{x:this.x+(this.side?-20:20)+this.dx,y:this.y-8+this.dy},{x:this.x+(this.side?14:-14),y:this.y+8}]}
+  /** шлейфы за обоими: общий префаб Wake */
+  trail(dt){
+    const swim=this.st==='sit'&&this.swim>0,dir=swim?this.dir:-1,drift=dir<0?70:-20;
+    this.wakes??=[new Wake(),new Wake()];
+    this.spots().forEach((p,i)=>this.wakes[i].update(dt,p.x,p.y-dir*26,this.st!=='fly',drift))
+  }
   behave(dt){
 const o=this;
-// лиса подходит по берегу: пара взлетает и садится на воду
-if(o.st!=='fly'&&!o.afloat&&S.list.some(f=>f.k==='fox'&&(o.x<W/2)===!f.side&&f.y>o.y-60&&f.y-o.y<250)){
- const w=S.d-o.y,L=edgeL(w),R=W-edgeR(w),left=o.x<W/2;
- o.st='fly';o.tm=0;o.dx=o.dy=0;o.from=o.x;o.to=left?L+(R-L)*.4:R-(R-L)*.4;sfx('alarm')}
+o.trail(dt);
+// лиса рядом или подходит по их берегу: пара взлетает и садится на воду подальше от неё
+const fox=o.st!=='fly'&&S.list.find(f=>f.k==='fox'&&(Math.hypot(f.x-o.x,f.y-o.y)<190||(!o.afloat&&(o.x<W/2)===!f.side&&f.y>o.y-60&&f.y-o.y<250)));
+if(fox){const w=S.d-o.y,L=edgeL(w),R=W-edgeR(w),to=L+(R-L)*(fox.side?.24:.76);
+ if(!o.afloat||Math.abs(to-o.x)>50){o.st='fly';o.tm=0;o.dx=o.dy=0;o.swim=0;o.from=o.x;o.to=to;sfx('alarm');
+  fox.scare={x:o.x,y:o.y,t:1.6};if(fox.st==='sit'&&!fox.cd){fox.st='warn';fox.tm=0}}}
 if(o.st==='fly'){o.tm+=dt;const k=Math.min(1,o.tm/1.1);o.x=o.from+(o.to-o.from)*k*k*(3-2*k);
  if(k>=1){o.st='sit';o.cd=1.5;o.afloat=true;splash(o.x,o.y,1)}return}
 const p=matePos(),me=S.dive<=0&&!S.fly?Math.hypot(S.x-o.x,dy()-o.y):1e9,her=p?Math.hypot(p.x-o.x,p.y-o.y):1e9,mate=her<me,x=(mate?p.x:S.x)-o.x,y=(mate?p.y:dy())-o.y,d=Math.hypot(x,y),near_=Math.min(me,her)<118;o.cd=Math.max(0,o.cd-dt);o.tm+=dt;
@@ -919,7 +938,7 @@ o.rest??=rnd(1,5);o.swim??=0;
 if(o.st!=='sit'||near_)o.swim=0;
 else if(o.swim>0){o.swim-=dt;
  const y=o.y+o.dir*28*dt,w=S.d-y,left=o.x<W/2,to=left?edgeL(w)+46:W-edgeR(w)-46;
- const blocked=S.list.some(q=>(q.k==='sheet'&&y>q.y-50&&y<q.y+q.h+50)||(['log','pier','shallow','toxic','nest','isle'].includes(q.k)&&Math.abs(q.y-y)<(q.ry||60)+50));
+ const blocked=S.list.some(q=>(q.k==='fox'&&Math.hypot(q.x-o.x,q.y-y)<240)||(q.k==='sheet'&&y>q.y-50&&y<q.y+q.h+50)||(['log','pier','shallow','toxic','nest','isle'].includes(q.k)&&Math.abs(q.y-y)<(q.ry||60)+50));
  if(blocked){o.dir=-o.dir;o.swim=Math.max(0,o.swim-2)}
  else{o.y=y;o.x+=Math.sign(to-o.x)*Math.min(Math.abs(to-o.x),40*dt);o.afloat=true}
  if(o.swim<=0){o.swim=0;o.rest=rnd(3,8)}}
@@ -936,13 +955,13 @@ if(o.st==='sit'){if(near_&&!o.cd){o.st='warn';o.tm=0}}
 const o=this;
 const fly=o.st==='fly',up=fly?Math.sin(Math.min(1,o.tm/1.1)*Math.PI):0,flap=Math.sin(S.t*22);
 const swim=o.st==='sit'&&o.swim>0,head=o.dir<0?0:Math.PI;
-const sit=(im,x,y,a)=>{if(swim){g.strokeStyle='rgba(225,245,255,.5)';g.lineWidth=2;for(const k of[-1,1]){g.beginPath();g.moveTo(x+k*9,y-o.dir*18);g.quadraticCurveTo(x+k*14,y-o.dir*40,x+k*22,y-o.dir*58+Math.sin(S.t*4+x)*2);g.stroke()}}
- oval(x+3+up*20,y+6+up*40,18-up*5,32-up*9,'rgba(40,80,110,.28)');
- if(o.afloat){g.strokeStyle='rgba(225,245,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(x,y+4,24+Math.sin(S.t*3+x)*2,38,0,0,7);g.stroke()}
+const sit=(im,x,y,a)=>{oval(x+3+up*20,y+6+up*40,18-up*5,32-up*9,'rgba(40,80,110,.28)');
  g.save();g.translate(x,y);g.rotate(a);
  // в полёте машут крыльями
  if(fly){g.scale(1+up*.15,1+up*.15);for(const k of[-1,1]){g.fillStyle='#8a7355';g.beginPath();g.moveTo(k*8,-10);g.quadraticCurveTo(k*30,-18-flap*10,k*44,2-flap*16);g.quadraticCurveTo(k*26,8,k*8,12);g.fill()}}if(im.width)g.drawImage(im,-15,-34,31,70);g.restore()};
- const mx=o.x+(o.side?14:-14),my=o.y+8,hx=o.x+(o.side?-20:20)+o.dx,hy=o.y-8+o.dy,face=Math.atan2(S.x-hx,-(dy()-hy));
+ const[{x:hx,y:hy},{x:mx,y:my}]=o.spots(),tail=swim?o.dir:-1;
+if(!fly)o.wakes?.forEach((q,i)=>{const p=i?{x:mx,y:my}:{x:hx,y:hy};q.draw(p.x,p.y-tail*26)});
+const face=Math.atan2(S.x-hx,-(dy()-hy));
  const dir=o.to>o.from?Math.PI/2:-Math.PI/2;
  sit(pic,mx,my,fly?dir:swim?head+Math.sin(S.t*2+1)*.06:(o.side?-.35:.35)+Math.sin(S.t*.8+o.y*0)*.08);
  sit(drake,hx,hy,fly?dir:swim?head+Math.sin(S.t*2)*.06:o.st==='sit'?(o.side?-.2:.2)+Math.sin(S.t*.6)*.12:o.st==='back'?Math.atan2(-o.dx,o.dy):face+Math.sin(S.t*18)*.09);
@@ -972,6 +991,7 @@ class Hunter extends Entity {
   prey(r){if(S.fly)return null;let best=null,bd=r;const see=(x,y,kind)=>{const d=Math.hypot(x-this.x,y-this.y);if(d<bd){bd=d;best={x,y,kind}}};
     if(!S.skin)for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,dy());see(p.x,p.y,'kid')}
     if(this.duckToo){if(S.dive<=0)see(S.x,dy(),'duck');const m=matePos();if(m)see(m.x,m.y,'mate')}
+    if(!best&&this.scare)best={...this.scare,kind:'air'}; // пара взлетела из-под носа
     return best}
   behave(dt){
     this.tm+=dt;this.cd=Math.max(0,this.cd-dt);
@@ -986,8 +1006,9 @@ class Hunter extends Entity {
       if(e<=1){this.st='sit';this.dx=this.dy=0;this.got=0}else{this.dx-=this.dx/e*k;this.dy-=this.dy/e*k;this.a=Math.atan2(-this.dx,this.dy)}}
   }
   /** достал: утёнка уносит, утку и самку ранит */
-  bite(p){this.st='back';this.cd=5;hurt(1.5);splash(p.x,p.y,1);
-    if(p.kind==='kid'){this.got=1;S.kids--;sfx('alarm');say('The '+this.name.toLowerCase()+' took a duckling!')}
+  bite(p){this.st='back';this.cd=5;if(p.kind==='air')return; // клацнула впустую
+    hurt(1.5);splash(p.x,p.y,1);
+    if(p.kind==='kid'){feathers(p.x,p.y,'#ffd84a');this.got=1;S.kids--;sfx('alarm');say('The '+this.name.toLowerCase()+' took a duckling!')}
     else if(p.kind==='mate')mateHurt(DAMAGE.fox,'The fox bit her!');
     else{damage(DAMAGE.fox);say('The fox bit you!')}}
   drawHunter(){
@@ -1053,6 +1074,7 @@ class Fox extends Hunter {
     return false}
   init(){super.init();this.walk=false;this.tw=rnd(1.5,3);this.walks=3}
   behave(dt){
+    if(this.scare&&(this.scare.t-=dt)<=0)this.scare=null;
     if(this.st!=='sit')this.walk=false;
     else if(this.wade(dt)){}
     else{this.tw-=dt;
@@ -1175,6 +1197,11 @@ class Shallow extends Entity {
 /** Ждёт, пока подплывут; ashore: сидит на берегу. */
 class Kid extends Entity {
   get floats(){return !this.ashore}
+  behave(dt){
+    if(this.ashore)return;
+    const to=cleanX(this.x,this.y);this.x+=Math.sign(to-this.x)*Math.min(Math.abs(to-this.x),160*dt); // из яда уплывает сам
+    this.wake??=new Wake(!S.skin);this.wake.update(dt,this.x,this.y+(S.skin?26:9),true,S.skin?60:40)
+  }
   interact(dt,y){
 const o=this;
 if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx('peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
@@ -1182,6 +1209,7 @@ if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.sk
   drawFloating(){
 const o=this;
 const {x,y}=o;
+if(!o.ashore)o.wake?.draw(x,y+(S.skin?26:9));
 g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));if(!S.skin&&!o.ashore&&!onLand(x,y))kidFeet(x,3);follower(0,0);g.restore();if(S.skin)label('She is waiting',x,y+56)
   }
 }
@@ -1371,6 +1399,8 @@ function add_(o){
  const under=(f,q)=>Math.abs(q.y-f.y)<(q.r||30)+55&&(q.x-f.edge)*(f.side?-1:1)<f.span*.65+(q.r||30);
  if(o.k==='catfish')S.list=S.list.filter(q=>!((q.k==='floe'||q.k==='log')&&under(o,q)));
  else if((o.k==='floe'||o.k==='log')&&S.list.some(f=>f.k==='catfish'&&under(f,o)))return;
+ // утята не появляются в стоках
+ if(o.k==='kid'&&S.list.some(z=>z.k==='toxic'&&inZone(z,o.x,o.y,1.25)))return;
  // личная зона хищника: то, что ещё за краем экрана, убираем; на виду ничего не пропадает
  if(PREY.includes(o.k)&&S.list.some(h=>LAIR.includes(h.k)&&inLair(h,o.x,o.y)))return;
  if(LAIR.includes(o.k)){const inside=S.list.filter(q=>PREY.includes(q.k)&&inLair(o,q.x,q.y));
@@ -1400,9 +1430,10 @@ function spawnAhead(step){
  */
 function lose(kind,n){const L=S.loss||(S.loss={}),b=L[kind];if(b&&b.t>0){b.n+=n;b.t=1.2}else L[kind]={n,t:1.2}}
 /** отнять здоровье; вода убивает до нуля, удары оставляют минимум min */
-function damage(n,min=1){const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);
+function damage(n,min=1,hit=true){const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);
+ if(hit&&n>=2)feathers(S.x,dy()); // удар, а не яд по капле и не хлеб
  if(sfxOnce('hurt',.9))globalThis.navigator?.vibrate?.(60)}
-function eat(c,rich){sfx('eat');S.hold=S.oy;S.energy=Math.max(0,S.energy-2);if(c===3){S.food=Math.max(0,S.food-1);damage(DAMAGE.bread);boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
+function eat(c,rich){sfx('eat');S.hold=S.oy;S.energy=Math.max(0,S.energy-2);if(c===3){S.food=Math.max(0,S.food-1);damage(DAMAGE.bread,1,false);boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
 const hurt=t=>{S.hurt=Math.max(S.hurt,t)}; // красная вспышка
 // еда делится: утке большая часть, остальное утятам
 /** сколько энергии достаётся самой утке: с утятами часть уходит им */
@@ -1454,12 +1485,12 @@ const follower=(x,y)=>S.skin?mateDuck(x,y):duckling(x,y);
 function duckling(x,y){if(kp.complete&&kp.width){const w=22,h=w*kp.height/kp.width;oval(x+2,y+3,12,13,'rgba(4,28,45,.35)');g.drawImage(kp,x-w/2,y-h/2,w,h)}}
 /** x следующего сзади: по следу мамы, а в проходе — по середине прохода */
 function followX(m,col,x,ky){if(S.chan){const s=S.list.find(o=>o.k==='sheet'&&o.ch&&ky>o.y&&ky<o.y+o.h);if(s)return chanX(s,ky)+col*14}return(S.trail[m]??x)+col*30}
-function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(S.skin)return{m,x:followX(m,0,x,y+135),y:y+135};const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;return{m,x:followX(m,col,x,y+64+row*31),y:y+64+row*31}}
+function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(S.skin)return{m,x:cleanX(followX(m,0,x,y+135),y+135),y:y+135};const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;return{m,x:cleanX(followX(m,col,x,y+64+row*31),y+64+row*31),y:y+64+row*31}}
 const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,dy());return{x:p.x,y:p.y+26}};
 function prints(){for(const p of S.prints||[]){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);g.fillStyle=p.wet?'rgba(122,88,32,'+(.55*Math.min(1,(3-p.t)/1.5))+')':'rgba(34,70,95,'+(.6*Math.min(1,(9-p.t)/4))+')';g.beginPath();g.moveTo(0,8);g.lineTo(-6,-6);g.quadraticCurveTo(0,-2,6,-6);g.fill();g.restore()}}
 // здоровье утки, которая плывёт за селезнем
 const matePos=()=>S.skin&&S.kids&&!S.fly?kidPos(0,S.x,dy()):null;
-function mateHurt(n,msg){sfxOnce('alarm',1.5);lose('mate',Math.min(n,S.mhp));S.mhp=Math.max(0,S.mhp-n);S.mhurt=Math.max(S.mhurt,n<1?.3:1.4);if(msg)say(msg);
+function mateHurt(n,msg){sfxOnce('alarm',1.5);lose('mate',Math.min(n,S.mhp));if(n>=2){const p=matePos();if(p)feathers(p.x,p.y)}S.mhp=Math.max(0,S.mhp-n);S.mhurt=Math.max(S.mhurt,n<1?.3:1.4);if(msg)say(msg);
  // погибла: не довели живой; следующая ждёт выше по течению
  if(S.mhp<=0){S.kids=0;S.mateIn=800;say('She did not make it. Another one waits upstream')}}
 function wakeUpdate(dt,step,v){const A=S.wake||(S.wake=[]),B=S.wake2||(S.wake2=[]);
@@ -1479,6 +1510,19 @@ function duckWake(W_,head,base=10,grow=30,thick=3){W_=W_||[];g.lineCap='round';g
   const side=(p,s,k)=>[p.x+s*(base+p.t*grow)*k,p.y];
   g.fillStyle=fade(.16);g.beginPath();g.moveTo(...side(r[0],-1,.7));for(const p of r)g.lineTo(...side(p,-1,.7));for(let i=r.length-1;i>=0;i--)g.lineTo(...side(r[i],1,.7));g.fill();
   g.strokeStyle=fade(.55);g.lineWidth=thick;for(const s of[-1,1]){g.beginPath();g.moveTo(...side(r[0],s,1));for(const p of r)g.lineTo(...side(p,s,1));g.stroke()}}}
+/**
+ * Префаб шлейфа: тот же пенный след, что у игрока, для любой утки и утёнка на реке.
+ * Точки привязаны к месту на реке и сносятся течением (drift, px/с; меньше нуля — вверх по экрану).
+ */
+class Wake {
+  constructor(small){this.pts=[];this.tm=0;[this.base,this.grow,this.thick,this.life]=small?[5,13,1.6,.8]:[10,30,3,1.7]}
+  update(dt,x,y,afloat=true,drift=70){
+    for(const p of this.pts){p.t+=dt;p.dy+=p.drift*dt}
+    while(this.pts.length&&this.pts[0].t>this.life)this.pts.shift();
+    this.tm+=dt;if(this.tm<.06)return;this.tm=0;
+    this.pts.push({x,w:S.d-y,dy:0,drift,t:0,wet:afloat&&!onLand(x,y)})}
+  draw(x,y){duckWake(this.pts.map(p=>({x:p.x,y:S.d-p.w+p.dy,t:p.t,wet:p.wet})),onLand(x,y)?null:{x,y},this.base,this.grow,this.thick)}
+}
 // за каждым утёнком такой же шлейф, только узкий и короткий
 function kidWakes(x,y){if(S.skin){const m=mateHead();if(m)duckWake(S.wake2,m);return}
  for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y),trail=(S.kwake||[])[n];if(!trail||S.fly||onLand(p.x,p.y))continue;
@@ -1505,7 +1549,7 @@ function duck(){
   let ang=(S.tilts[m]??0)+Math.sin(S.t*.8+n*2.3)*.28+Math.sin(S.t*.35+n*5)*.22,ox=Math.sin(S.t*1.1+n*1.9)*2.5,oy=Math.sin(S.t*2.4+n)*1.5;
   if(lost&&S.skin){ang=Math.sin(S.t*1.1)*.6;ox=0}else if(lost){if(n%2===0){ang=S.t*1.6+n*1.5;ox=Math.cos(S.t*1.6+n)*7;oy=Math.sin(S.t*1.6+n)*5}else ang=Math.sin(S.t*2+n)*1.3}
   const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;
-  const ky=y+(S.skin?135:64+row*31)+oy,kx=followX(m,S.skin?0:col,x,ky)+ox,hop=S.fed>0&&S.fed<.9?Math.abs(Math.sin(S.t*14+n))*6:0;
+  const ky=y+(S.skin?135:64+row*31)+oy,kx=cleanX(followX(m,S.skin?0:col,x,ky)+ox,ky),hop=S.fed>0&&S.fed<.9?Math.abs(Math.sin(S.t*14+n))*6:0;
   const h=lift();if(h){airShadow(kx,ky,S.skin?18:9,S.skin?34:11,h)}
   g.save();g.translate(kx,ky-hop-h*14);g.rotate(ang);if(h){g.scale(1+.2*h,1+.2*h);if(S.skin)wings(50,'#8a6a48','#4a3624','#3a55c8');else wings(24,'#f2c22e','#c9901a')}if(S.skin&&footw.width&&!S.fly&&!onLand(kx,ky))for(const k of[-1,1]){const f=Math.sin(S.t*4+1.3+(k>0?Math.PI:0));g.save();g.translate(k*8,10);g.rotate(-k*(.62+f*.14));if(k<0)g.scale(-1,1);g.drawImage(footw,-9.6,0,19.2,(27+f*6)*.8);g.restore()}if(!S.skin&&!S.fly&&!onLand(kx,ky))kidFeet(n*1.7,7);follower(0,0);g.restore();
   if(S.skin&&S.mhurt>0&&Math.floor(S.t*8)%2===0){g.strokeStyle='rgba(255,60,45,.85)';g.lineWidth=4;g.beginPath();g.ellipse(kx,ky,30,48,0,0,7);g.stroke()}
@@ -1657,7 +1701,7 @@ function hazards(dt,y){
  {const p=matePos();if(p&&poisoned(p.x,p.y))mateHurt(DAMAGE.toxic*dt,S.mhurt>0?null:'She is in toxic water!')}
  for(const o of S.list)o.hitMate?.(dt);
  for(const o of S.list)o.hitDuck?.(dt,y);
- for(const type of[Catfish,Pair,Gull,Fox,Boat])for(const o of S.list)if(o instanceof type)o.behave(dt);
+ for(const type of[Catfish,Pair,Gull,Fox,Cat,Kid,Boat])for(const o of S.list)if(o instanceof type)o.behave(dt);
  for(const o of S.list)o.melt?.(dt); // лёд в стоках тает
 }
 /** следы на льду и берегу */
@@ -1749,7 +1793,7 @@ function drawOverlays(){
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.9';
+const VERSION='v0.10';
 const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:120,y:688,w:300,h:78},BOOK={x:120,y:784,w:300,h:60},HOW={x:58,y:858,w:204,h:60},FULL={x:278,y:858,w:204,h:60},BOOKP={x:278,y:722,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:88,y:722,w:174,h:58},BACK={x:165,y:872,w:210,h:64},AGAIN={x:88,y:648,w:174,h:58},HOWP={x:278,y:648,w:174,h:58};
