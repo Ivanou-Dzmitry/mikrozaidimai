@@ -8,11 +8,19 @@ function water(){
 }
 /** размытое вытянутое пятно: мягкая волна или блик без резких краёв */
 function smear(k,x,y,len,h,alpha){g.globalAlpha=alpha;g.drawImage(spots[k],x-len/2,y-h/2,len,h)}
-/** широкие очень медленные волны: пары из тени и блика */
-function waves(){if(!spots?.[0])return;
- for(let i=0;i<18;i++){const y=((i*117+S.flow*.3)%(H+80)+H+80)%(H+80)-40,x=(i*211+60)%W+Math.sin(S.t*.16+i*1.7)*34,
-   len=(180+hash(i*5)*220)*(.85+.15*Math.sin(S.t*.22+i)),th=14+hash(i*7)*14,bob=Math.sin(S.t*.38+i*2.1)*4,up=Math.max(0,1-y/H); // up: у верха блики ярче
-  smear(0,x,y+th*.55+bob,len,th,.22);smear(1,x,y+bob,len*.85,th*.7,.1+.14*up)}
+/** мягкая волнистая лента: синусоида с размытыми краями и сходящими на нет концами; рисуется один раз */
+const waveSprite=rgb=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=384;c_.height=48;const q=c_.getContext('2d');
+ q.lineCap=q.lineJoin='round';
+ for(const[w_,a]of[[18,.07],[12,.1],[7,.18],[3,.34]]){q.strokeStyle='rgba('+rgb+','+a+')';q.lineWidth=w_;q.beginPath();for(let x=10;x<=374;x+=6)q.lineTo(x,24+Math.sin(x/384*Math.PI*5)*8);q.stroke()}
+ const f=q.createLinearGradient(0,0,384,0);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(.3,'#000');f.addColorStop(.7,'#000');f.addColorStop(1,'rgba(0,0,0,0)');
+ q.globalCompositeOperation='destination-in';q.fillStyle=f;q.fillRect(0,0,384,48);return c_};
+let swell=null;
+/** волны на воде: лежат на месте реки (едут только вместе с миром) и очень медленно покачиваются */
+function waves(){swell??=[waveSprite('4,44,78'),waveSprite('170,228,248')];if(!swell[0])return;
+ for(let i=0;i<16;i++){const y=(i*131+S.d)%(H+100)-50,x=(i*211+60)%W+Math.sin(S.t*.3+i*1.7)*22,
+   len=(170+hash(i*5)*170)*(.92+.08*Math.sin(S.t*.25+i)),th=34+hash(i*7)*16,bob=Math.sin(S.t*.45+i*2.1)*4,up=Math.max(0,1-y/H); // up: у верха блики ярче
+  g.globalAlpha=.5;g.drawImage(swell[0],x-len/2,y+7+bob-th/2,len,th);
+  g.globalAlpha=.3+.3*up;g.drawImage(swell[1],x-len/2,y+bob-th/2,len,th)}
  g.globalAlpha=1}
 /** отражения берегов: размытая тёмная зелень у кромки и редкие бледные блики */
 function reflections(){if(!spots?.[0])return;
@@ -69,18 +77,6 @@ function drawMurk(){
  // взвесь: мутные клубы, плывут вместе с миром
  for(let i=0;i<26;i++){const y=(i*149+S.d+S.t*14)%(H+160)-80,x=(i*211)%W+Math.sin(S.t*.4+i)*16,s=murk(S.d-y);
   if(s>0)oval(x,y,34+i%4*12,16+i%3*7,i%2?'rgba(140,128,70,'+(.22*s)+')':'rgba(70,72,44,'+(.2*s)+')')}
-}
-// мелкие льдинки плывут кучками по течению
-function bits(){
- // едут вместе с миром (S.d) и ещё сносятся течением вниз, поэтому никогда не плывут вверх
- for(let i=0,n=4+Math.round(cold()*10);i<n;i++){const y=(i*233+S.d+S.t*25)%(H+200)-100,L=edgeL(S.d-y),R=W-edgeR(S.d-y),cx=L+24+hash(i)*(R-L-48);
-  if(S.list.some(q=>((q.k==='sheet'||q.k==='fork')&&y>q.y-45&&y<q.y+q.h+35)))continue;
-  for(let j=0;j<1+i%3;j++){const x=cx+(j?(j===1?22:-17):0),yy=y+(j?(j===1?18:30):0),n=6;
-   // у стоков вода тёплая: подплывая, льдинка тает и исчезает
-   let warm=1;for(const z of S.list)if(z.k==='toxic')warm=Math.min(warm,Math.max(0,(Math.hypot((x-z.x)/z.rx,(yy-z.y)/z.ry)-1.05)/.4));
-   if(warm<=0)continue;const rr=((j?6:11)+hash(i*7+j)*5)*warm;
-   const path=d=>{g.beginPath();for(let k=0;k<n;k++){const an=k/n*Math.PI*2+i+j,q=.75+hash(i*31+j*7+k)*.4;g.lineTo(x+Math.cos(an)*rr*q,yy+d+Math.sin(an)*rr*q*.8)}g.closePath()};
-   g.strokeStyle='rgba(160,225,250,.45)';g.lineWidth=2;path(7);g.stroke();g.fillStyle='#9cc3d6';path(4);g.fill();g.fillStyle='#eef6fa';path(0);g.fill()}}
 }
 // полная энергия: обычная скорость, пустая: меньше половины
 const pace=()=>.45+.55*S.energy/100;

@@ -7,7 +7,6 @@ function draw(){
  layer('drawRiverbed');   // корм на дне
  layer('drawShoal');      // тени рыбок у удочек
  layer('drawIce');        // ледяные поля
- bits();
  drawCurrent();           // быстрые полоски в узких местах
  layer('drawToxic');
  layer('drawWhirl');     // воронки

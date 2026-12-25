@@ -11,13 +11,13 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clie
  if(S.book){if(hit(SHUT))S.book=0;else if(hit(PREV))S.book=S.book%(Math.ceil(ENEMIES.length/4)+1)+1;return}
  if(S.badges){badgesTap(hit);return}
  if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0)S.skin=i;else if(hit(PLAY))go();else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;return}
- // пока хватает жира на еду, заново только по кнопке: случайный тап не сотрёт партию
- if(S.mode==='over'){if(S.ot>.8){if(hit(REVIVE)&&S.fat>=FAT.revive)revive();else if(S.fat<FAT.revive||hit(AGAINB))go()}return}
+ // пока есть хоть немного жира, заново только по кнопке: случайный тап не сотрёт партию
+ if(S.mode==='over'){if(S.ot>.8){if(hit(REVIVE)&&S.fat>0)revive();else if(!(S.fat>0)||hit(AGAINB))go()}return}
  if(S.mode!=='play'){go();return}
  if(Math.hypot(x-W+42,y-42)<36){pause();return}
  if(tutOn()&&!S.paused&&hit(SKIP)){tutEnd();return}
  if(S.paused){
-  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;
+  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}
   return}
  if(canHeal()&&hit(HEALB)){heal();return}
  if(Math.hypot(x-b.x,y-b.y)<50){dive();return}

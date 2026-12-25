@@ -25,7 +25,7 @@ function carrotArt(x,y){g.save();g.translate(x,y);g.lineCap='round';
  g.lineCap='butt';g.restore()}
 /** корм на льду и берегу: тёмный овал для контраста и подпись */
 function snack(x,y,c){
-label(SNACK[c],x,y+34);g.save();g.translate(x,y);g.scale(1.35,1.35);g.translate(-x,-y);oval(x,y+1,23,19,'rgba(12,34,50,.62)');
+foodLabel(SNACK[c],x,y+34);g.save();g.translate(x,y);g.scale(1.35,1.35);g.translate(-x,-y);oval(x,y+1,23,19,'rgba(12,34,50,.62)');
  const art=[peasPic,cornPic,oatsPic][c];
  if(art){if(art.width){const k=36/Math.max(art.width,art.height);g.drawImage(art,x-art.width*k/2,y-art.height*k/2,art.width*k,art.height*k)}}
  else if(c===4)carrotArt(x,y);
@@ -65,7 +65,7 @@ foodAt(o.x,o.y,o.f,left(d<75)*(1-murk(S.d-o.y)*(d<120?.5:.68)))
   drawLabels(){
 const o=this;
 if(!o.got){const d=Math.hypot(o.x-S.x,o.y-dy());if(d>120&&murkyAt(S.d-o.y))return; // издалека в мути не разобрать, что там
-g.globalAlpha=left(d<75);label(FOOD[o.f],o.x,o.y+44);g.globalAlpha=1}
+g.globalAlpha=left(d<75);foodLabel(FOOD[o.f],o.x,o.y+44);g.globalAlpha=1}
   }
 }
 /** Горох, кукуруза, овёс или хлеб у берега. */
@@ -124,6 +124,6 @@ class Tuft extends Entity {
     if(tuftPic.width){const w=104,h=w*tuftPic.height/tuftPic.width;g.save();g.translate(x,y+10);
       g.transform(this.side?-1:1,0,Math.sin(S.t*1.6+x)*.06,done?.45:1,0,0);if(done)g.globalAlpha=.55;g.drawImage(tuftPic,-w/2,-h,w,h);g.restore()}
     g.strokeStyle='rgba(225,248,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(x,y+9,44+Math.sin(S.t*2+x)*2,9,0,.1,3.04);g.stroke(); // вода у основания
-    if(!done)label(this.food>=0&&!this.murky?'Grass · '+FOOD[this.food]:'Grass',x,y+42)
+    if(!done){const seen=this.food>=0&&!this.murky;foodLabel(seen?'Grass · '+FOOD[this.food]:'Grass',x,y+42,seen?FOOD[this.food]:'Grass')}
   }
 }

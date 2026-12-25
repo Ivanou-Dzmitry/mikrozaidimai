@@ -113,9 +113,9 @@ if(buried())for(const i of o.items||[])if(!i.got)mound(i.x,o.y+i.y)
   }
   drawLabels(){
 const o=this;
-for(const h of o.holes)if(!h.got)label(FOOD[h.f],h.x,o.y+h.y+36)
-for(const q of o.light||[])if(!q.got)label('Snail · light',q.x,o.y+q.y+36)
+for(const h of o.holes)if(!h.got)foodLabel(FOOD[h.f],h.x,o.y+h.y+36)
+for(const q of o.light||[])if(!q.got)foodLabel('Snail · light',q.x,o.y+q.y+36,FOOD[1])
 // подсказка у входа: два пути
-if(o.ch){const y=o.y+o.h-34;label('Swim · light food',Math.max(80,Math.min(W-80,chanX(o,o.y+o.h))),y+62);if(!buried())label('Walk · rich food',o.items[1].x,o.y+o.items[1].y+56)}
+if(o.ch){const y=o.y+o.h-34;foodLabel('Swim · light food',Math.max(80,Math.min(W-80,chanX(o,o.y+o.h))),y+62);if(!buried())foodLabel('Walk · rich food',o.items[1].x,o.y+o.items[1].y+56)}
   }
 }

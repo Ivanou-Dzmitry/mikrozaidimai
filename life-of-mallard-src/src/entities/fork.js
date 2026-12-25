@@ -58,10 +58,24 @@ class Fork extends Entity {
     g.strokeStyle='#f4fbff';g.lineWidth=5;for(const o of s.holes){g.beginPath();g.ellipse(o.x,y+o.y,o.rx,o.ry,0,0,Math.PI*2);g.stroke()}
     // быстрый поток в другом рукаве: частые струи несутся навстречу и огибают остров
     const d=ice?-1:1;g.lineCap='round';
-    for(let i=0;i<34;i++){const len=30+hash(i*3)*50,py=y+((hash(i*7)*h+S.t*(230+i%5*25))%(h-len)),lane=hash(i*11+4),
-      at=yy=>mid+d*(spitHalf(s,yy,d)+12+lane*(W/2-FORK.bank-24-spitHalf(s,yy,d))),fade=Math.max(0,Math.min(1,(py-y)/80,(y+h-py-len)/80));
-      g.strokeStyle='rgba(225,248,255,'+(.5*fade)+')';g.lineWidth=2+i%3;g.beginPath();g.moveTo(at(py),py);g.quadraticCurveTo(at(py+len/2)+Math.sin(i+S.t*4)*4,py+len/2,at(py+len),py+len);g.stroke()}
-    g.lineCap='butt'}
+    // рыбки в быстром рукаве: стоят носом против течения и чуть играют
+    for(let i=0;i<9;i++){const yy=y+70+(i+hash(i*5+1)*.7)/9*(h-150)+Math.sin(S.t*.9+i*2)*12,half=spitHalf(s,yy,d),
+      x=mid+d*(half+30+hash(i*11+2)*Math.max(0,W/2-FORK.bank-60-half))+Math.sin(S.t*(.7+hash(i))+i*2)*9;
+      minnow(x,yy,-Math.PI/2+Math.sin(S.t*2.2+i*3)*.18,.9+hash(i*9)*.45,Math.sin(S.t*11+i*2)*4)}
+    // струи: мягкие, прозрачные, разной длины, тают на концах и огибают камни
+    const rocks=this.stones();
+    for(let i=0;i<30;i++){const len=24+hash(i*3)*hash(i*13+1)*150,py=y+((hash(i*7)*h+S.t*(190+i%5*28))%(h-len)),lane=hash(i*11+4),
+      at=yy=>{let x=mid+d*(spitHalf(s,yy,d)+12+lane*(W/2-FORK.bank-24-spitHalf(s,yy,d)));
+        for(const q of rocks){const dx=(x-q.x)||1,near=Math.max(0,q.r+9-Math.abs(dx));x+=Math.sign(dx)*near*Math.exp(-(((yy-q.y)/(q.r*1.3))**2))}
+        return x+Math.sin(yy*.045-S.t*3+i)*3},
+      a=(.14+hash(i*17)*.18)*Math.max(0,Math.min(1,(py-y)/80,(y+h-py-len)/80));
+      const gr=g.createLinearGradient(0,py,0,py+len);gr.addColorStop(0,'rgba(225,248,255,0)');gr.addColorStop(.6,'rgba(225,248,255,'+a+')');gr.addColorStop(1,'rgba(225,248,255,0)');
+      g.strokeStyle=gr;g.lineWidth=1.4+hash(i*19)*2;g.beginPath();for(let k=0;k<=8;k++){const yy=py+len*k/8;g.lineTo(at(yy),yy)}g.stroke()}
+    g.lineCap='butt';
+    rocks.forEach((q,n)=>boulder(q,n,0,1))}
+  /** камни в быстром рукаве: пара, один ближе к острову, другой к берегу */
+  stones(){const d=this.ice?-1:1;
+    return ARMSTONES.map(q=>{const yy=this.y+this.h*q.k,half=spitHalf(this,yy,d);return{x:this.mid+d*(half+q.r+8+q.lane*Math.max(0,W/2-FORK.bank-half-2*q.r-16)),y:yy,r:q.r}})}
   /** остров между рукавами: берег как у реки, снег и сухая трава */
   drawIsland(){
     const{y,h,mid}=this,L=h-60,
@@ -79,6 +93,17 @@ class Fork extends Entity {
     const y=this.y+this.h+10;label('Fast stream',this.arm(1-this.ice),y);label('Ice · food in holes',this.arm(this.ice),y)
   }
 }
+/** камень с пеной и шлейфом; (ux,uy) куда течёт вода */
+function boulder({x,y:cy,r},n,ux,uy){
+  for(let i=0;i<16;i++){const k=(S.t*(.8+hash(i+n)*.5)+hash(i*7+n))%1,a=(i%2?1:-1)*(.35+hash(i*3)*.55),go=r*(.55+k*1.7),side=a*r*(.55+k*.45)+Math.sin(S.t*5+i)*2;
+    oval(x+ux*go-uy*side,cy+uy*go*.75+ux*side,(1-k)*7+2,(1-k)*4+1.5,'rgba(240,252,255,'+(.75*(1-k))+')')}
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,front=Math.cos(a)*ux+Math.sin(a)*uy<0?1.5:1; // пена кольцом, гуще навстречу потоку
+    oval(x+Math.cos(a)*r*1.02,cy+r*.14+Math.sin(a)*r*.74,(4+Math.sin(S.t*6+i*2+n)*1.5)*front,3*front,'rgba(235,250,255,.7)')}
+  oval(x+3,cy+r*.24,r*1.02,r*.72,'rgba(4,28,45,.35)');oval(x,cy,r,r*.72,'#56707f');oval(x-r*.12,cy-r*.13,r*.76,r*.5,'#718c9c');oval(x-r*.3,cy-r*.3,r*.32,r*.17,'#9db3bf');
+  for(const[sx,sy,k]of[[.8,.42,.42],[-.45,.56,.3]]){const px=x+sx*r*(ux||1),py=cy+sy*r,q=r*k;oval(px,py+q*.2,q,q*.7,'rgba(4,28,45,.35)');oval(px,py,q,q*.72,'#4d6675');oval(px-q*.2,py-q*.2,q*.55,q*.34,'#718c9c')}
+}
+/** камни в рукаве развилки: k доля длины, lane 0 у острова, 1 у берега */
+const ARMSTONES=[{k:.36,lane:.12,r:29},{k:.68,lane:.85,r:33}];
 /** приток, в струю которого попала высота y */
 const inflowAt=y=>S.list.find(s=>s.k==='inflow'&&Math.abs(y-s.y)<INFLOW.half);
 const INFLOW={half:75,near:230,far:130,cost:12,weak:.35,strong:60};
@@ -124,15 +149,12 @@ class Inflow extends Entity {
       const gr=g.createLinearGradient(edge+d*len*(head-l),0,edge+d*len*head,0);gr.addColorStop(0,'rgba(228,248,255,0)');gr.addColorStop(.7,'rgba(228,248,255,.5)');gr.addColorStop(1,'rgba(228,248,255,0)');
       g.strokeStyle=gr;g.lineWidth=1.6+i%3*.8;g.beginPath();g.moveTo(...at(from));for(let j=1;j<=14;j++)g.lineTo(...at(from+(to-from)*j/14));g.stroke()}
     // камни: пена у основания и шлейф ниже по течению
-    for(const[n,s]of rocks.entries()){const{x,r}=s,cy=s.y;
-      for(let i=0;i<16;i++){const k=(S.t*(.8+hash(i+n)*.5)+hash(i*7+n))%1,a=(i%2?1:-1)*(.35+hash(i*3)*.55),fx=x+d*(r*.55+k*r*1.7),fy=cy+a*r*(.55+k*.45)+Math.sin(S.t*5+i)*2;
-        oval(fx,fy,(1-k)*7+2,(1-k)*4+1.5,'rgba(240,252,255,'+(.75*(1-k))+')')}
-      for(let i=0;i<14;i++){const a=i/14*Math.PI*2,front=Math.cos(a)*d<0?1.5:1; // пена кольцом, гуще навстречу потоку
-        oval(x+Math.cos(a)*r*1.02,cy+r*.14+Math.sin(a)*r*.74,(4+Math.sin(S.t*6+i*2+n)*1.5)*front,3*front,'rgba(235,250,255,.7)')}
-      oval(x+3,cy+r*.24,r*1.02,r*.72,'rgba(4,28,45,.35)');oval(x,cy,r,r*.72,'#56707f');oval(x-r*.12,cy-r*.13,r*.76,r*.5,'#718c9c');oval(x-r*.3,cy-r*.3,r*.32,r*.17,'#9db3bf');
-      for(const[sx,sy,k]of[[d*.8,.42,.42],[-d*.45,.56,.3]]){const px=x+sx*r,py=cy+sy*r,q=r*k;oval(px,py+q*.2,q,q*.7,'rgba(4,28,45,.35)');oval(px,py,q,q*.72,'#4d6675');oval(px-q*.2,py-q*.2,q*.55,q*.34,'#718c9c')}}
+    rocks.forEach((s,n)=>boulder(s,n,d,0))
     g.lineCap='butt';
     label('Side stream',Math.max(66,Math.min(W-66,m+d*50)),y+H_+8)
   }
 }
 for(const m of['interact','foodBelow','attract','harvest','drawRiverbed'])Fork.prototype[m]=Sheet.prototype[m];
+// на камень в рукаве можно залезть и отдохнуть, как в боковом притоке
+Fork.prototype.interact=function(dt,y){Sheet.prototype.interact.call(this,dt,y);
+  if(this.stones().some(s=>Math.hypot(S.x-s.x,(y-s.y)/.75)<s.r))S.isle=1};

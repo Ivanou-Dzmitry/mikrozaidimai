@@ -17,7 +17,7 @@ const BADGES=[
 const DECOR=[{id:'wreath',name:'Flower wreath',by:['k10','m5']},{id:'gold',name:'Golden wake',by:['p2']}];
 const AWARDS_KEY='mallard.awards';
 const Awards={
- data:{kids:0,mates:0,dist:0,nobread:0,swamp:0,got:{},off:{}},queue:[],save_in:0,
+ data:{kids:0,mates:0,dist:0,nobread:0,swamp:0,got:{},off:{},names:0,ate:{}},queue:[],save_in:0,
  load(){try{Object.assign(this.data,JSON.parse(localStorage.getItem(AWARDS_KEY))||{})}catch(e){}},
  save(){try{localStorage.setItem(AWARDS_KEY,JSON.stringify(this.data))}catch(e){}},
  has(id){return!!this.data.got[id]},
