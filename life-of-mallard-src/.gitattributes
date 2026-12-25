@@ -1,3 +1,2 @@
-# Обычные файлы, без Git LFS: сборке нужны настоящие картинки
-* -filter -diff -merge
-*.webp binary
+# Картинки обычными файлами, без Git LFS: сборке нужны настоящие webp
+*.webp -filter binary
