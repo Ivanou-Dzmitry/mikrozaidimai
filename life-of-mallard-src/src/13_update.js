@@ -6,6 +6,7 @@ function update(dt){
  if(S.boost)S.boost.t-=dt;
  for(const k in S.loss)S.loss[k].t-=dt;
  for(const p of S.pop){p.a-=dt;p.y-=18*dt}S.pop=S.pop.filter(p=>p.a>0);
+ if(S.fatNote&&!S.pop.length){S.fatNote=0;say('Extra food is stored as fat')}
  S.sick=Math.max(0,S.sick-dt);
  if(!updateVitals(dt))return;
  if(S.fly>0){S.fly-=dt;if(S.fly<=0){S.fly=0;if(S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)<0&&logGap(o)>-100)||rapidsAt())S.fly=.3}} // на бревно не садимся
@@ -64,11 +65,22 @@ function moveDuck(dt,slow){
  if(S.dive<=0&&!S.fly&&S.list.some(o=>o.beam&&Math.abs(o.y-dy())<40&&logCovers(o,S.x)&&!logCovers(o,px))){S.x=px;S.tx=px}
  // по дну вбок тоже не разгонишься
  if(S.ford&&!S.fly){const m=95*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-50,Math.min(S.x+50,S.tx))}
- // на льду и берегу вбок только шагом
- if(S.walk||S.isle){const m=60*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-40,Math.min(S.x+40,S.tx))}
+ // на льду и берегу идём пешком: ровной скоростью, пока джойстик отведён вбок
+ if(S.walk||S.isle)walkSide(dt,px);else S.walkV=0;
  if(!eating){S.vy+=((S.hold-S.oy)*60-S.vy*9)*dt;S.oy+=S.vy*dt}
  return px
 }
+/** шаг вбок по суше: скорость задаёт отклонение джойстика (или стрелки), а не пройденный пальцем путь, поэтому без рывков */
+const WALK_SIDE=140;
+function walkSide(dt,px){
+ const key=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),push=key||(main!==null&&Math.abs(jx)>.25?jx:0),max=WALK_SIDE*pace();
+ if(!push&&S.walkPush){S.tx=px;S.walkV=0} // отпустили: встаём на месте, назад не возвращаемся
+ S.walkPush=!!push;
+ // без команды доходим до цели (например, до корма) тем же шагом
+ const want=S.dive>0?0:push?push*max:Math.max(-max,Math.min(max,(S.tx-px)*4));
+ S.walkV=(S.walkV||0)+(want-(S.walkV||0))*Math.min(1,dt*10);
+ S.x=Math.max(40,Math.min(W-40,px+S.walkV*dt));
+ if(push||S.dive>0)S.tx=S.x}
 /** продвижение вверх по реке; step — на сколько сдвинулся мир */
 function advance(dt,slow){
  // вперёд только когда толкаешь вверх; иначе стоим, а вода течёт мимо
@@ -114,8 +126,10 @@ function scrollWorld(dt,step){
 }
 /** наклон утки, история движения (для тех, кто следом) и шлейф */
 function updatePose(dt,step,v,px){
- const turn=S.walk?Math.max(-1.15,Math.min(1.15,Math.atan2((S.x-px)/(dt||.016),18+v))):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
- S.tilt+=(turn-S.tilt)*Math.min(1,dt*6);
+ // на суше утка разворачивается туда, куда идёт (вбок — боком к реке), а встав, так и остаётся
+ const side=(S.x-px)/(dt||.016),still=Math.abs(side)<12&&v<5,
+  turn=S.walk?(still?S.tilt:Math.atan2(side,v)):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
+ S.tilt+=(turn-S.tilt)*Math.min(1,dt*(S.walk?11:6));
  wakeUpdate(dt,step,v);
  S.tilts.unshift(S.tilt);S.trail.unshift(S.x);S.tilts.length=Math.min(S.tilts.length,200);S.trail.length=Math.min(S.trail.length,200);
 }

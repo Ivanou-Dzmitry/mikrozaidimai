@@ -33,11 +33,11 @@ function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((for
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
   init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
-    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}))}
+    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}));this.holes.forEach(shapeHole)}
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */
   arm(k){const x=(FORK.half+W/2-FORK.bank)/2;return this.mid+(k?x:-x)}
-  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)}
+  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)+(h.dx||0)}
   /** лежит ли точка на льду этой развилки */
   icy(x,y){return y>this.y&&y<this.y+this.h&&(this.ice?x>this.mid:x<this.mid)&&!this.holes.some(h=>inHole(this,h,x,y))}
   /** сквозь остров не проплыть: утка остаётся в своём рукаве */

@@ -3,7 +3,7 @@ const FAT={food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,
 const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:90,y:452,w:360,h:76},AGAINB={x:150,y:548,w:240,h:56};
 const addFat=n=>{S.fat=(S.fat||0)+Math.round(n)};
 /** лишнее сверх полной шкалы уходит в жир */
-function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;say('Extra food is stored as fat')}}
+function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;S.fatNote=1}} // скажем после надписи о еде, отдельно
 const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
 // тратится столько жира, сколько есть (но не больше полной порции): здоровье по доле
 const spend=max=>{const n=Math.min(S.fat||0,max);S.fat-=n;return n};

@@ -14,7 +14,7 @@ function familyTie(x,y){
  for(let i=1;i<tiePts.length;i++){const a=tiePts[i-1],b=tiePts[i];g.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.12,(a.y+b.y)/2-(b.x-a.x)*.12,b.x,b.y)}
  g.stroke();g.setLineDash?.([]);g.lineCap='butt'}
 function duck(){
- const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
+ const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||Math.abs(S.walkV||0)>8||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
  if(S.dive<=0)kidWakes(x,y);
  familyTie(x,y);

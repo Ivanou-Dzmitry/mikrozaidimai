@@ -540,6 +540,9 @@ for(let x=a+20;x<b-30;x+=52)oval(x+hash(x|0)*10,y-13,16,5,'#f4fbff');
 
 // ===== entities/sheet.js =====
 // Ледяное поле поперёк реки: полыньи с кормом, затор сверху, осколки снизу.
+/** лунка с кормом ровная, круглая; пустая поменьше и овальная, то лёжа, то стоя */
+function shapeHole(h){if(!h.got){h.rx=h.ry=rnd(44,50);return}
+ const a=rnd(30,42),b=a*rnd(.55,.75),flat=Math.random()<.7;h.rx=flat?a:b;h.ry=flat?b:a*1.1;h.dx=rnd(-14,14)}
 const inHole=(s,h,x,y)=>((x-h.x)/h.rx)**2+((y-s.y-h.y)/h.ry)**2<1;
 /** середина извилистого прохода на высоте y (плавная волна) */
 const chanX=(s,y)=>{return s.ch.x-s.ch.amp*Math.cos(Math.PI*(y-s.y)/s.ch.half)};
@@ -561,7 +564,7 @@ class Sheet extends Entity {
 const o=this;
 o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o.h-40;const n=o.solid?0:2+(Math.random()<.5);o.holes=[];for(let i=0;i<n;i++)o.holes.push({x:rnd(90,W-90),y:o.h*(i+.5)/n,rx:rnd(58,80),ry:rnd(44,56),got:0,f:rnd(0,3)|0});
   // корм только в одной-двух полыньях, остальные пустые
-  let fill=1+(Math.random()<.5);o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});
+  let fill=1+(Math.random()<.5);o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
   o.items=o.holes.map(h=>({x:h.x<W/2?rnd(W*.68,W-70):rnd(70,W*.32),y:h.y+rnd(-30,30),c:snackType(S.d+o.h-h.y),got:0}))
   const chunk=(x,dy,rr)=>{const q={k:'floe',x,dy,r:rr,a:rnd(0,6),jag:Math.random()<.5,p:[]};for(let i=0;i<7;i++)q.p.push(rnd(.9,1.08));return q};
   // затор: всего три-четыре льдины, для понимания
@@ -1613,11 +1616,11 @@ function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((for
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
   init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
-    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}))}
+    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}));this.holes.forEach(shapeHole)}
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */
   arm(k){const x=(FORK.half+W/2-FORK.bank)/2;return this.mid+(k?x:-x)}
-  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)}
+  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)+(h.dx||0)}
   /** лежит ли точка на льду этой развилки */
   icy(x,y){return y>this.y&&y<this.y+this.h&&(this.ice?x>this.mid:x<this.mid)&&!this.holes.some(h=>inHole(this,h,x,y))}
   /** сквозь остров не проплыть: утка остаётся в своём рукаве */
@@ -2018,7 +2021,8 @@ const energyGain=en=>S.kids?Math.round(en*.7):en;
 /** показать значок «+энергия» рядом с уткой */
 const boost=n=>{S.boost={n:Math.round(n),t:1.1}};
 function feed(n,en){const before=S.energy,part=S.kids?.7:1;addFat(FAT.food);store(Math.max(0,energyGain(en)-(100-S.energy))+Math.max(0,n*part-(100-S.hp)));if(S.skin&&S.kids)S.mhp=Math.min(100,S.mhp+10);S.energy=Math.min(100,S.energy+energyGain(en));boost(S.energy-before);if(S.kids){S.hp=Math.min(100,S.hp+n*.7);S.kfed=Math.min(100,S.kfed+70-6*S.kids);S.fed=1.5}else S.hp=Math.min(100,S.hp+n)}
-function say(t){S.pop.push({t,x:S.x,y:dy()-70,a:1.6})}
+// над уткой одна надпись за раз: новая заменяет прежнюю, иначе они ложатся друг на друга
+function say(t){S.pop=[{t,x:S.x,y:dy()-70,a:1.6}]}
 const dy=()=>BY+S.oy;
 /** взлёт: пока S.fly>0, ничто внизу не задевает */
 function fly(){if(S.mode!=='play'||S.paused||S.dive>0||S.fly>0)return;
@@ -2061,7 +2065,7 @@ const FAT={food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,
 const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:90,y:452,w:360,h:76},AGAINB={x:150,y:548,w:240,h:56};
 const addFat=n=>{S.fat=(S.fat||0)+Math.round(n)};
 /** лишнее сверх полной шкалы уходит в жир */
-function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;say('Extra food is stored as fat')}}
+function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;S.fatNote=1}} // скажем после надписи о еде, отдельно
 const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
 // тратится столько жира, сколько есть (но не больше полной порции): здоровье по доле
 const spend=max=>{const n=Math.min(S.fat||0,max);S.fat-=n;return n};
@@ -2147,7 +2151,7 @@ function familyTie(x,y){
  for(let i=1;i<tiePts.length;i++){const a=tiePts[i-1],b=tiePts[i];g.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.12,(a.y+b.y)/2-(b.x-a.x)*.12,b.x,b.y)}
  g.stroke();g.setLineDash?.([]);g.lineCap='butt'}
 function duck(){
- const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
+ const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||Math.abs(S.walkV||0)>8||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
  if(S.dive<=0)kidWakes(x,y);
  familyTie(x,y);
@@ -2192,6 +2196,7 @@ function update(dt){
  if(S.boost)S.boost.t-=dt;
  for(const k in S.loss)S.loss[k].t-=dt;
  for(const p of S.pop){p.a-=dt;p.y-=18*dt}S.pop=S.pop.filter(p=>p.a>0);
+ if(S.fatNote&&!S.pop.length){S.fatNote=0;say('Extra food is stored as fat')}
  S.sick=Math.max(0,S.sick-dt);
  if(!updateVitals(dt))return;
  if(S.fly>0){S.fly-=dt;if(S.fly<=0){S.fly=0;if(S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)<0&&logGap(o)>-100)||rapidsAt())S.fly=.3}} // на бревно не садимся
@@ -2250,11 +2255,22 @@ function moveDuck(dt,slow){
  if(S.dive<=0&&!S.fly&&S.list.some(o=>o.beam&&Math.abs(o.y-dy())<40&&logCovers(o,S.x)&&!logCovers(o,px))){S.x=px;S.tx=px}
  // по дну вбок тоже не разгонишься
  if(S.ford&&!S.fly){const m=95*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-50,Math.min(S.x+50,S.tx))}
- // на льду и берегу вбок только шагом
- if(S.walk||S.isle){const m=60*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-40,Math.min(S.x+40,S.tx))}
+ // на льду и берегу идём пешком: ровной скоростью, пока джойстик отведён вбок
+ if(S.walk||S.isle)walkSide(dt,px);else S.walkV=0;
  if(!eating){S.vy+=((S.hold-S.oy)*60-S.vy*9)*dt;S.oy+=S.vy*dt}
  return px
 }
+/** шаг вбок по суше: скорость задаёт отклонение джойстика (или стрелки), а не пройденный пальцем путь, поэтому без рывков */
+const WALK_SIDE=140;
+function walkSide(dt,px){
+ const key=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),push=key||(main!==null&&Math.abs(jx)>.25?jx:0),max=WALK_SIDE*pace();
+ if(!push&&S.walkPush){S.tx=px;S.walkV=0} // отпустили: встаём на месте, назад не возвращаемся
+ S.walkPush=!!push;
+ // без команды доходим до цели (например, до корма) тем же шагом
+ const want=S.dive>0?0:push?push*max:Math.max(-max,Math.min(max,(S.tx-px)*4));
+ S.walkV=(S.walkV||0)+(want-(S.walkV||0))*Math.min(1,dt*10);
+ S.x=Math.max(40,Math.min(W-40,px+S.walkV*dt));
+ if(push||S.dive>0)S.tx=S.x}
 /** продвижение вверх по реке; step — на сколько сдвинулся мир */
 function advance(dt,slow){
  // вперёд только когда толкаешь вверх; иначе стоим, а вода течёт мимо
@@ -2300,8 +2316,10 @@ function scrollWorld(dt,step){
 }
 /** наклон утки, история движения (для тех, кто следом) и шлейф */
 function updatePose(dt,step,v,px){
- const turn=S.walk?Math.max(-1.15,Math.min(1.15,Math.atan2((S.x-px)/(dt||.016),18+v))):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
- S.tilt+=(turn-S.tilt)*Math.min(1,dt*6);
+ // на суше утка разворачивается туда, куда идёт (вбок — боком к реке), а встав, так и остаётся
+ const side=(S.x-px)/(dt||.016),still=Math.abs(side)<12&&v<5,
+  turn=S.walk?(still?S.tilt:Math.atan2(side,v)):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
+ S.tilt+=(turn-S.tilt)*Math.min(1,dt*(S.walk?11:6));
  wakeUpdate(dt,step,v);
  S.tilts.unshift(S.tilt);S.trail.unshift(S.x);S.tilts.length=Math.min(S.tilts.length,200);S.trail.length=Math.min(S.trail.length,200);
 }
