@@ -1,0 +1,48 @@
+// Настройки баланса в одном месте: урон, погода, названия еды.
+// Частота появления объектов настраивается в префабах (08_prefabs.js).
+/** Сколько энергии в секунду возвращает отдых на островке */
+const ISLE_REST=.8;
+/** расход энергии в секунду: стоять, плыть, идти по отмели, идти по суше/снегу/льду, грести против течения. Полёт разовый: FLY.cost */
+const EFFORT={rest:.45,swim:1.4,ford:1.8,walk:2.2,current:2.2};
+/** расход сейчас: от «стою» до значения поверхности, смотря как сильно отклонён джойстик */
+const effort=(v,cur)=>{const push=v>0?Math.min(1,-S.ty/110):S.moving?.25:0;return EFFORT.rest+(EFFORT[S.walk?'walk':S.ford?'ford':cur?'current':'swim']-EFFORT.rest)*push};
+/** на отмели утка идёт по дну: медленнее, чем плывёт (1), но быстрее, чем по льду (0.5) */
+const SHALLOW_SPEED=.72;
+/**
+ * Проход в сплошном льду: плавная волна. Средний наклон = 2*amp/half = 1.15, поэтому путь по воде
+ * примерно в 1.5 раза длиннее прямого; плюс два нырка — по времени выходит как пешком по льду (вдвое медленнее).
+ */
+const CHANNEL={width:96,amp:75,half:130};
+/** Перелёт по двойному касанию джойстика: цена в энергии, время (с), скорость вперёд (px/с) */
+const FLY={cost:25,overLog:6,time:1.2,speed:420};
+/** Урон по здоровью. toxic: в секунду. */
+const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
+/** Время нырка за донным кормом по видам (водоросли, улитка, семена) и без корма, с */
+const DIVE_TIME={food:[1,.5,.75,.8],empty:.5};
+/** Шанс найти еду в пучке травы */
+const TUFT_CHANCE=.5;
+const FOOD=['Algae','Snail','Seeds'];            // донный корм
+const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на берегу и льду; вреден только хлеб (номер 3)
+/** польза берегового корма: [здоровье, энергия] */
+const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
+/** зоны реки: тепло, снег, что объявить и кого позвать пораньше */
+const ZONES={
+ wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},
+ swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
+ village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},
+ city:   {warm:6, snow:.3,msg:['City canal','Warm, but boats, lines and sewage'],soon:['rod','toxic','boat','snack']}};
+// погода по кругу: ясно, снег, ясно, мороз, снег с морозом
+const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
+ {n:'Snowfall',s:'Food on the banks is buried. Dive!',t:-7,snow:1,frost:0,dur:45},
+ {n:'Clear sky',s:'The snow is melting',t:-5,snow:0,frost:0,dur:45},
+ {n:'Frost',s:'You freeze faster',t:-17,snow:0,frost:1,dur:45},
+ {n:'Snow + Frost',s:'Dive for food and keep warm',t:-19,snow:1,frost:1,dur:40},
+ {n:'Clear sky',s:'It is getting warmer',t:-4,snow:0,frost:0,dur:50}];
+
+// зона течения: width — река уже этого считается узкой; log — сколько до и после бревна;
+// speed — во сколько раз медленнее утка; cost — во сколько раз дороже; flow — скорость полосок
+const CURRENT={width:335,log:130,speed:.55,flow:150};
+
+// перья: после max нырков намокают, и здоровье уходит в cold раз быстрее; сохнут за dry секунд чистки на суше
+const WET={max:10,dry:3,cold:1.2};
+const soaked=()=>(S.wet||0)>=WET.max;

@@ -1,0 +1,26 @@
+// Картинки. Метка img:... при сборке заменяется содержимым файла из assets/ (см. tools/build.py).
+const img=src=>{const i=new Image();i.src='data:image/webp;base64,'+src;return i};
+const som=img('{{img:som}}'); // сом
+const eggs=img('{{img:eggs}}'); // гнездо с яйцами
+const drake=img('{{img:drake}}'); // селезень
+const pic=img('{{img:duck_brown}}'); // бурая утка
+const kp=img('{{img:duckling}}'); // утёнок
+const butt=img('{{img:duck_dive}}'); // хвост при нырке
+const footw=img('{{img:feet_underwater}}'); // лапа под водой
+const nest=img('{{img:nest}}'); // утка на гнезде
+const bread=img('{{img:bread}}');
+const bio=img('{{img:biohazard}}'); // знак опасности
+const boatPic=img('{{img:boat}}');
+const logoPic=img('{{img:logo}}');
+const algaePic=img('{{img:algae}}');
+const snailPic=img('{{img:snail}}');
+const peasPic=img('{{img:peas}}');
+const oatsPic=img('{{img:oats}}');
+// сухая трава на берегах: цвета чуть приглушены, это не еда
+const grassPics=[img('{{img:grass1_bank}}'),img('{{img:grass2_bank}}')];
+const snowPics=[img('{{img:grass_snow}}'),img('{{img:cattail_snow}}')]; // трава и рогоз под снегом
+const tuftPic=img('{{img:tuft_water}}'); // пучок в воде: здесь ищут корм
+const cattail=img('{{img:cattail}}'); // рогоз
+/** куст сухой травы: (x,y) — низ середины, w — ширина */
+function grassAt(p,x,y,w){if(p.width){const h=w*p.height/p.width;g.drawImage(p,x-w/2,y-h*.82,w,h)}}
+const cornPic=img('{{img:corn}}');

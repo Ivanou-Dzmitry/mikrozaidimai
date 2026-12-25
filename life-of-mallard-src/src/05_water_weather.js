@@ -1,0 +1,89 @@
+// Вода, плывущие льдинки, погода, снег и метель.
+function water(){
+ const wg=g.createLinearGradient(0,0,W,0);wg.addColorStop(0,'#1c83b0');wg.addColorStop(.25,'#15709f');wg.addColorStop(.5,'#0d5785');wg.addColorStop(.75,'#15709f');wg.addColorStop(1,'#1c83b0');g.fillStyle=wg;g.fillRect(0,0,W,H);
+ deeps();weeds();ripples();
+}
+/** мягкое круглое пятно: рисуется один раз, потом только растягивается */
+const softSpot=rgb=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=64;const q=c_.getContext('2d'),f=q.createRadialGradient(32,32,0,32,32,32);
+ f.addColorStop(0,'rgba('+rgb+',1)');f.addColorStop(.55,'rgba('+rgb+',.5)');f.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=f;q.fillRect(0,0,64,64);return c_};
+let spots=null;
+/** глубина и отблески: большие пятна без резких краёв медленно плывут вниз */
+function deeps(){
+ spots??=[softSpot('3,48,84'),softSpot('84,196,226')];if(!spots[0])return;
+ for(let i=0;i<20;i++){const dark=i%3!==0,w_=dark?120+i%4*35:60+i%3*22,h=w_*(2+i%3*.5),y=(i*149+S.flow*.55)%(H+h+80)-h/2-40,x=(i*173)%W+Math.sin(S.t*.25+i)*18;
+  g.globalAlpha=dark?.34:.2;g.drawImage(spots[dark?0:1],x-w_/2,y-h/2,w_,h)}
+ g.globalAlpha=1}
+/** длинные водоросли на дне: пряди, как волосы, вытянуты по течению и медленно колышутся */
+const WEED=260; // шаг куртин вдоль реки
+function weeds(){
+ g.lineCap='round';
+ for(let n=Math.floor((S.d-H-220)/WEED);n<=Math.floor((S.d+20)/WEED);n++)for(let j=0;j<2;j++){
+  const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5)continue; // в бетонном канале не растут
+  const L=edgeL(w_),R=W-edgeR(w_),x0=L+25+hash(k+2)*(R-L-50);
+  for(let i=0;i<9;i++){const len=80+hash(k+i*5)*130,ph=hash(k+i)*6.28,sx=x0+(i-4)*4.5,sy=y0+hash(k+i*3)*22,fan=(i-4)*5+(hash(n+j)-.5)*50;
+   const P=[];for(let m=0;m<=10;m++){const q=m/10;P.push([sx+fan*q+Math.sin(S.t*.55-q*4+ph)*15*q+Math.sin(S.t*.23+ph*2)*9*q*q,sy+len*q])}
+   const line=(a,b,wd)=>{g.lineWidth=wd;g.beginPath();g.moveTo(...P[a]);for(let m=a+1;m<b;m++)g.quadraticCurveTo(...P[m],(P[m][0]+P[m+1][0])/2,(P[m][1]+P[m+1][1])/2);g.lineTo(...P[b]);g.stroke()};
+   g.strokeStyle=i%3?'rgba(30,96,124,.5)':'rgba(96,150,176,.22)';line(0,10,1.6);line(0,6,3)}
+ }
+ g.lineCap='butt'}
+/** рябь на поверхности: плавные волнистые блики и редкие искорки */
+function ripples(){
+ g.lineCap='round';g.lineWidth=1.8;
+ for(let i=0;i<18;i++){const y=(i*109+S.flow)%(H+120)-60,x=(i*137)%W+Math.sin(S.t*.35+i)*8,len=34+i%4*14,a=.07+.17*(.5+.5*Math.sin(S.t*.9+i*2.3));
+  g.strokeStyle='rgba(205,242,255,'+a+')';g.beginPath();
+  for(let m=0;m<=8;m++){const q=m/8,px=x+Math.sin(q*5+S.t*1.1+i)*4,py=y+(q-.5)*len;m?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+ for(let i=0;i<16;i++){const k=(S.t*.22+hash(i*9))%1,a=Math.sin(Math.PI*k);if(a<.55)continue;
+  const y=(i*211+S.flow)%(H+40)-20,x=(i*97+40)%W,r=3.5*(a-.55)/.45;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
+ g.lineCap='butt'}
+// участки мутной воды: дна не видно. 0 прозрачная, 1 мутная, между ними мягкая кромка
+// мутная вода — только в болоте
+const murk=swampAt;
+const murkyAt=w=>murk(w)>.5;
+function drawMurk(){
+ for(let y=-((8-S.d%8)%8)-8;y<H+8;y+=8){const s=murk(S.d-y);if(s>0){g.fillStyle='rgba(112,108,62,'+(.62*s)+')';g.fillRect(0,y,W,8)}}
+ // взвесь: мутные клубы, плывут вместе с миром
+ for(let i=0;i<26;i++){const y=(i*149+S.d+S.t*14)%(H+160)-80,x=(i*211)%W+Math.sin(S.t*.4+i)*16,s=murk(S.d-y);
+  if(s>0)oval(x,y,34+i%4*12,16+i%3*7,i%2?'rgba(140,128,70,'+(.22*s)+')':'rgba(70,72,44,'+(.2*s)+')')}
+}
+// мелкие льдинки плывут кучками по течению
+function bits(){
+ // едут вместе с миром (S.d) и ещё сносятся течением вниз, поэтому никогда не плывут вверх
+ for(let i=0,n=4+Math.round(cold()*10);i<n;i++){const y=(i*233+S.d+S.t*25)%(H+200)-100,L=edgeL(S.d-y),R=W-edgeR(S.d-y),cx=L+24+hash(i)*(R-L-48);
+  if(S.list.some(q=>((q.k==='sheet'||q.k==='fork')&&y>q.y-45&&y<q.y+q.h+35)))continue;
+  for(let j=0;j<1+i%3;j++){const x=cx+(j?(j===1?22:-17):0),yy=y+(j?(j===1?18:30):0),n=6;
+   // у стоков вода тёплая: подплывая, льдинка тает и исчезает
+   let warm=1;for(const z of S.list)if(z.k==='toxic')warm=Math.min(warm,Math.max(0,(Math.hypot((x-z.x)/z.rx,(yy-z.y)/z.ry)-1.05)/.4));
+   if(warm<=0)continue;const rr=((j?6:11)+hash(i*7+j)*5)*warm;
+   const path=d=>{g.beginPath();for(let k=0;k<n;k++){const an=k/n*Math.PI*2+i+j,q=.75+hash(i*31+j*7+k)*.4;g.lineTo(x+Math.cos(an)*rr*q,yy+d+Math.sin(an)*rr*q*.8)}g.closePath()};
+   g.strokeStyle='rgba(160,225,250,.45)';g.lineWidth=2;path(7);g.stroke();g.fillStyle='#9cc3d6';path(4);g.fill();g.fillStyle='#eef6fa';path(0);g.fill()}}
+}
+// полная энергия: обычная скорость, пустая: меньше половины
+const pace=()=>.45+.55*S.energy/100;
+function weather(dt){S.wxt+=dt;if(S.wxt>WX[S.wx].dur){S.wxt=0;S.wx=(S.wx+1)%WX.length;S.banner=4;S.msg=null}
+ const zone=zoneAt(S.d-dy());
+ if(zone!==S.zone){S.zone=zone;S.city=zone==='city'?1:0;S.banner=4;S.msg=ZONES[zone].msg;
+  for(const k of ZONES[zone].soon)S.next[k]=Math.min(S.next[k],400)}
+ const w=WX[S.wx],to=(v,t,k)=>v+Math.max(-k*dt,Math.min(k*dt,t-v));
+ S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
+// под глубоким снегом корм на берегу и льду не достать
+const buried=()=>S.snow>.5;
+function mound(x,y){oval(x,y+7,24,12,'rgba(90,140,170,.3)');oval(x,y+3,23,13,'#fbfeff')}
+function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
+ for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
+  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(E(S.d-y)+3),y);g.lineTo(X(0),H+32);g.fill();
+  for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
+   if(e>24&&townAt(w)<.5&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;grassAt(snowPics[k],X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),S.d-w,sw)}}
+  for(let n=Math.floor((S.d-H-40)/70);n<=(S.d+40)/70;n++){const w=n*70,y=S.d-w,e=E(w);oval(X(e*hash(n*3+side)),y,14+hash(n+side)*18,8+hash(n*5)*6,'#e3eef4');oval(X(e*hash(n*3+side)),y-3,13+hash(n+side)*16,7+hash(n*5)*5,'#ffffff')}}
+ for(const sh of S.list)if(sh.k==='sheet')for(let i=0;i<Math.floor(sh.h/38);i++){const x=40+hash(i*7+1)*(W-80),y=sh.y+20+hash(i*13+2)*(sh.h-40);
+  if(!inChannel(sh,x,y)&&!inChannel(sh,x-30,y)&&!inChannel(sh,x+30,y)&&!sh.holes.some(h=>((x-h.x)/(h.rx+36))**2+((y-sh.y-h.y)/(h.ry+22))**2<1)&&x>edgeL(S.d-y)&&x<W-edgeR(S.d-y))oval(x,y,24+hash(i)*22,9+hash(i*3)*7,'#fbfeff')}
+ g.globalAlpha=1}
+function weatherFx(){
+ const a=S.snow,f=S.frost;
+ if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';g.fillRect(0,0,W,H);
+  const v=g.createRadialGradient(W/2,H/2,W*.45,W/2,H/2,H*.6);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
+  for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
+   for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
+ for(let i=0,n=Math.round(30+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.65+.3*a)+')')}
+}
+const cold=()=>Math.max(0,Math.min(1,(-3-S.temp)/16));

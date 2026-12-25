@@ -1,0 +1,182 @@
+// Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
+/** палитра: тёплый крем, какао и мягкие пастельные цвета */
+const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
+const VERSION='v0.25';
+const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
+/** кнопки: играть, правила, назад; в паузе — заново и правила */
+const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:88,y:796,w:354,h:52},HOW={x:58,y:858,w:204,h:60},FULL={x:278,y:858,w:204,h:60},BOOKP={x:278,y:722,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:88,y:722,w:174,h:58},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:648,w:174,h:58},HOWP={x:278,y:648,w:174,h:58};
+// полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
+let fsFail=-1e9;
+const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsLabel=()=>performance.now()-fsFail<2500?'Not available here':fsElement()?'Exit full screen':'Full screen';
+function toggleFullscreen(){const fail=()=>{fsFail=performance.now()};
+ try{const el=document.documentElement,on=fsElement(),f=on?document.exitFullscreen||document.webkitExitFullscreen:el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!f){fail();return}f.call(on?document:el)?.catch?.(fail)}catch(e){fail()}}
+/** прямоугольник со скруглёнными краями */
+function rr(x,y,w,h,r,col){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
+/** мягкая «подушечка» с тенью */
+function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,'rgba(20,50,70,.22)');rr(x,y,w,h,r,col)}
+function ink(t,x,y,px,col=UI.ink,weight=700,align='center'){g.fillStyle=col;g.font=weight+' '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign=align;g.fillText(t,x,y)}
+function button(r,t,col,px=22,tcol=UI.ink){card(r.x,r.y,r.w,r.h,r.h/2,col);ink(t,r.x+r.w/2,r.y+r.h/2+px*.36,px,tcol,800)}
+function menu(){g.fillStyle='rgba(30,70,100,.66)';g.fillRect(0,0,W,H);
+ if(logoPic.width){oval(W/2,114,76,76,UI.cream);g.drawImage(logoPic,W/2-68,46,136,136)}
+ ink('Life of Mallard',W/2,238,46,'#ffe08a',800);ink('A cozy winter river journey',W/2,274,20,UI.cream,600);
+ CARDS.forEach((c,i)=>{const on=S.skin===i,im=i?drake:pic;card(c.x,c.y,CW,CH,30,on?UI.cream:'rgba(255,247,234,.62)');
+  if(on){g.strokeStyle=UI.mint;g.lineWidth=7;g.beginPath();g.roundRect?g.roundRect(c.x,c.y,CW,CH,30):g.rect(c.x,c.y,CW,CH);g.stroke()}
+  if(im.width){const h=182,w=h*46/105;g.drawImage(im,c.x+CW/2-w/2,c.y+18,w,h)}ink(c.n,c.x+CW/2,c.y+CH-22,18,UI.ink,800)});
+ // миссия выбранной утки
+ const about=S.skin?['Find a female, keep her safe','and lead her to the nest']:['Feed your ducklings','and lead them to the nest'];
+ card(70,576,400,90,26);ink(about[0],W/2,614,21);ink(about[1],W/2,644,21);
+ button(PLAY,'PLAY',UI.sun,32);button(BOOK,'Duck book',UI.mint,21);button(MEDALS,'My badges',UI.mint,21);button(HOW,'How to play',UI.cream,21);button(FULL,fsLabel(),UI.cream,21);
+ ink(VERSION,W/2,944,15,'rgba(255,247,234,.7)',600)}
+const RULES=[
+ ['Move','Drag the paw up to swim, sideways to steer.'],
+ ['Dive','Tap Dive to find food under water.'],
+ ['Fly','Double tap the paw. It costs lots of energy.'],
+ ['Four places','River, swamp, village, city. Each is different.'],
+ ['Save energy','Walking and strong current tire you out.'],
+ ['Dry feathers','Dives soak them. Rest on land to preen.'],
+ ['Stay safe','Fox, gull, cat, catfish, whirlpools, lines, boats.'],
+ ['Family','Lead ducklings, or your female, to the nest.'],
+ ['Pause','Sound and restart live in the pause menu.']];
+function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(20,30,W-40,H-60,34);
+ ink('How to play',W/2,86,34,UI.ink,800);
+ RULES.forEach(([t,d],i)=>{const y=118+i*81;oval(62,y+26,19,19,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,19,UI.ink,800);
+  ink(t,96,y+21,21,UI.ink,800,'left');ink(d,96,y+47,17,'#7d6453',600,'left')});
+ button(TUTB,'Tutorial',UI.mint,23);button(BACK,'Got it',UI.sun,24)}
+/** энциклопедия врагов: как спастись и интересный факт (по четыре на страницу) */
+const creature=(type,x,y,s)=>{g.save();g.translate(x,y);g.scale(s,s);type.prototype.body.call({st:'sit',walk:false,side:0,a:0},0,0,false);g.restore()};
+const ENEMIES=[
+ ['Fox','Bites the duck and grabs ducklings.','Stay away from the bank.',['It can hear a mouse moving','under deep snow.'],(x,y)=>creature(Fox,x,y+4,.85)],
+ ['Gull','Snatches ducklings.','Keep ducklings off its bank.',['Gulls can drink sea water:','glands remove the salt.'],(x,y)=>creature(Gull,x,y,.95)],
+ ['Catfish','Pulls ducklings under water.','Swim away when it shows up.',['It can taste with the skin','all over its body.'],(x,y)=>{g.save();g.translate(x,y);g.rotate(.5);picture(som,0,0,34);g.restore()}],
+ ['Pike','Bites and grabs, even under water.','Fly over or keep far away.',['A pike can swallow prey','half as long as itself.'],(x,y)=>{g.save();g.translate(x,y);g.scale(.4,.4);g.translate(-106,0);Pike.prototype.body.call({a:-Math.PI/2},0,0,true);g.restore()}],
+ ['Cat','Snatches ducklings from the bank.','Keep ducklings off its bank.',['Its whiskers help it feel','the way in the dark.'],(x,y)=>creature(Cat,x,y+4,.95)],
+ ['Rival drake','Pecks anyone who gets close.','Do not swim near a pair.',['In summer drakes turn brown','and look like females.'],(x,y)=>picture(drake,x,y,84)],
+ ['Fishing line','Tangles and hurts the duck.','Wait, go around or dive under.',['Lost line can stay in water','for hundreds of years.'],(x,y)=>{g.lineCap='round';g.strokeStyle=UI.ink;g.lineWidth=3;g.beginPath();g.moveTo(x-22,y-36);g.quadraticCurveTo(x+6,y-20,x+8,y+2);g.arc(x-4,y+12,15,-.6,Math.PI+.3);g.stroke();g.lineCap='butt';oval(x+6,y-6,8,11,UI.coral)}],
+ ['Boat','Crashes into the duck.','Move aside or dive under it.',['Boat waves can flood nests','built close to the water.'],(x,y)=>picture(boatPic,x,y,86)],
+ ['Whirlpool','Spins a lone duck, splits a family.','Fly away or swim around it.',['Some ducks spin in circles','to stir up food.'],(x,y)=>{g.save();g.translate(x,y);g.scale(.42,.42);Whirl.prototype.drawWhirl.call({x:0,y:0,held:true});g.restore()}],
+ ['Rapids','Four times slower and very tiring.','Fly over: same energy, much faster.',['Torrent ducks live among','waterfalls in the Andes.'],(x,y)=>{for(let i=0;i<14;i++)oval(x-30+hash(i*3)*60,y-18+hash(i*7)*36,4+hash(i)*7,3+hash(i)*5,i%2?'#ffffff':'#8fd0e8')}],
+ ['Rocks','Block the way near the bank.','Swim around, dive or fly over.',['Ducks swallow small stones','to help grind their food.'],(x,y)=>{for(const[dx,dy_,r]of[[0,0,22],[20,12,13],[-18,14,10]]){oval(x+dx,y+dy_,r,r*.76,'#56707f');oval(x+dx-r*.2,y+dy_-r*.2,r*.6,r*.4,'#7590a0')}}],
+ ['Side stream','Pushes the duck to the other bank.','Fly over, or paddle and tire.',['Ducks angle their bodies','to cross a fast current.'],(x,y)=>{g.lineCap='round';g.strokeStyle='#2f8fc4';g.lineWidth=5;for(const k of[-14,0,14]){g.beginPath();g.moveTo(x-28,y+k);g.quadraticCurveTo(x-4,y+k-8,x+26,y+k*1.3);g.stroke()}g.lineCap='butt'}],
+ ['Sewage','Poisons the duck fast.','Never swim in the brown water.',['Dirt spoils waterproof feathers,','and the duck gets cold.'],(x,y)=>picture(bio,x,y,58)]];
+/** страница «меню утки»: что можно и что нельзя */
+const lettuce=(x,y)=>{oval(x,y,19,17,'#7fbf5a');oval(x-5,y-3,11,10,'#9ed474');g.strokeStyle='#e3f3cf';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y+14);g.lineTo(x-4,y-8);g.moveTo(x+1,y+4);g.lineTo(x+11,y-4);g.stroke()};
+const seeds=(x,y)=>{for(let i=0;i<8;i++){const a=x+Math.cos(i*2.4)*(3+i*1.8),b=y+Math.sin(i*2.4)*(3+i*1.6);oval(a,b,4,6,'#8a6a2c');oval(a,b-1,2.6,4,'#f2d27a')}};
+const MENU=[
+ ['Peas','village',(x,y)=>picture(peasPic,x,y,40)],['Corn','village, anglers',(x,y)=>picture(cornPic,x,y,42)],
+ ['Oats','city, a little',(x,y)=>picture(oatsPic,x,y,44)],['Carrot','village, city',(x,y)=>{g.save();g.translate(x,y);g.scale(1.3,1.3);carrotArt(0,0);g.restore()}],
+ ['Algae','river, swamp',(x,y)=>picture(algaePic,x,y,44)],['Snails','river, swamp',(x,y)=>picture(snailPic,x,y,22)],
+ ['Seeds','wild river',seeds],['Salad','village',lettuce]];
+function menuPage(){
+ ink('Good for ducks',W/2,118,23,'#3f8f62',800);
+ MENU.forEach(([n,where,icon],i)=>{const x=36+(i%2)*238,y=132+(i>>1)*98;rr(x,y,230,90,22,'#f4e8d8');oval(x+46,y+45,34,34,'#d8efe0');icon(x+46,y+45);
+  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left')});
+ ink('Also: insects, worms, duckweed, small fish',W/2,546,17,UI.ink,700);
+ rr(36,568,468,276,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
+ picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
+ ['Fills the belly,','but has little goodness.','It pollutes the water too.'].forEach((t,k)=>ink(t,150,692+k*24,17,UI.ink,600,'left'));
+ ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
+function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(20,24,W-40,H-46,34);
+ const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
+ ink(menu?'Duck menu':'Enemies',W/2,78,34,UI.ink,800);
+ const first=(S.book-1)*4;
+ if(menu)menuPage();else
+ ENEMIES.slice(first,first+4).forEach(([name,danger,tip,fact,icon],i)=>{const y=100+i*188;rr(36,y,468,176,24,'#f4e8d8');
+  oval(92,y+88,48,48,['#d8efe0','#ffe9b8','#d3ecfa','#fbdbe7'][i]);icon(92,y+88);
+  ink(name,154,y+31,22,UI.ink,800,'left');ink(danger,154,y+56,16,'#c22f27',800,'left');ink(tip,154,y+80,16,'#3f8f62',800,'left');
+  ink('Did you know?',154,y+112,14,UI.soft,800,'left');fact.forEach((t,k)=>ink(t,154,y+135+k*22,16,UI.ink,600,'left'))});
+ button(PREV,menu?'Enemies':S.book===pages?'Duck menu':'Page '+(S.book+1),UI.track,21);button(SHUT,'Got it',UI.sun,24)}
+
+// ручка джойстика: утиная лапка
+const PAW=[[-0.3,-33],[-1.1,-32.7],[-3.2,-30.9],[-7.4,-23.8],[-10.8,-20.3],[-13.2,-19],[-15,-18.5],[-19,-18.5],[-24,-20.6],[-26.7,-20.3],[-28.2,-18.2],[-28.5,-14],[-27.2,-8.2],[-25.1,-2.4],[-23,1.6],[-23,2.1],[-19,9],[-8.7,24.8],[-5,29.6],[-1.3,32.7],[1.1,32.7],[2.9,31.7],[6.1,28.2],[9.5,22.4],[18.2,9.8],[21.4,4.5],[24.6,-1.8],[26.1,-6.6],[26.7,-7.4],[28,-12.7],[28.2,-16.9],[27.2,-19.5],[25.6,-20.6],[23.8,-20.6],[18.7,-18.5],[14.8,-18.5],[11.4,-19.8],[7.9,-22.7],[6.1,-25.3],[4.5,-28.5],[2.4,-31.4],[0.8,-32.7]];
+function knob(x,y){g.save();g.translate(x,y);g.beginPath();g.moveTo(...PAW[0]);for(const p of PAW)g.lineTo(...p);g.closePath();g.fillStyle='#f39a3d';g.fill();g.strokeStyle=UI.cream;g.lineWidth=4;g.lineJoin='round';g.stroke();g.restore()}
+const btn=()=>({x:W-60,y:H-92});
+function heartIcon(x,y,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y+8);g.bezierCurveTo(x-13,y-1,x-7,y-12,x,y-4);g.bezierCurveTo(x+7,y-12,x+13,y-1,x,y+8);g.closePath();g.fill()}
+function boltIcon(x,y,col){g.fillStyle=col;g.beginPath();g.moveTo(x+2,y-10);g.lineTo(x-7,y+2);g.lineTo(x-1,y+2);g.lineTo(x-3,y+10);g.lineTo(x+7,y-3);g.lineTo(x+1,y-3);g.closePath();g.fill()}
+function picture(im,x,y,h){if(im.width){const w=h*im.width/im.height;g.drawImage(im,x-w/2,y-h/2,w,h)}}
+function featherIcon(x,y){g.save();g.translate(x,y);g.rotate(.6);oval(0,-1,5,11,'#d9b98c');g.strokeStyle=UI.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(0,-10);g.lineTo(0,13);for(let i=-5;i<6;i+=4){g.moveTo(0,i);g.lineTo(-4,i-3);g.moveTo(0,i);g.lineTo(4,i-3)}g.stroke();g.restore()}
+/** шкала с круглыми краями и значком слева */
+function bar(y,k,col,icon,flash){card(12,y,178,28,14,flash?'#ffd3cf':UI.cream);icon(29,y+14);rr(46,y+8,134,12,6,UI.track);if(k>0)rr(46,y+8,Math.max(12,134*Math.min(1,k)),12,6,col)}
+/** кружок-индикатор: кольцо показывает долю k */
+function dial(x,y,k,col,icon,flash){oval(x,y+4,27,27,'rgba(20,50,70,.22)');oval(x,y,27,27,flash?'#ffd3cf':UI.cream);
+ g.lineWidth=5;g.lineCap='round';g.strokeStyle=UI.track;g.beginPath();g.arc(x,y,22,0,Math.PI*2);g.stroke();
+ if(k>0){g.strokeStyle=col;g.beginPath();g.arc(x,y,22,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,k));g.stroke()}g.lineCap='butt';icon?.(x,y)}
+/** перо в кружке: каждый нырок закрашивает один сегмент */
+function featherDial(x,y){const full=soaked(),n=WET.max,wet=Math.ceil((S.wet||0)-.01);dial(x,y,0,UI.blue,featherIcon,full&&Math.floor(S.t*4)%2===0);
+ g.lineWidth=5;for(let i=0;i<n;i++){const a=-Math.PI/2+i*Math.PI*2/n;g.strokeStyle=i<wet?(S.preen?UI.mint:'#3f9ae0'):UI.track;g.beginPath();g.arc(x,y,22,a+.07,a+Math.PI*2/n-.07);g.stroke()}}
+/** одно самое важное предупреждение */
+function warning(){
+ if(S.hp<25)return'Freezing! Find food';
+ if(S.skin&&S.kids&&S.mhp<30)return'She is hurt';
+ if(S.preen)return'Preening…';
+ if(soaked())return'Wet feathers · rest on land';
+ if(S.kids&&S.kfed<30)return S.skin?'She is hungry':'Ducklings are hungry';
+ if(S.energy<25)return'Tired · eat something';
+ return null}
+function meters(){
+ const flash=S.hurt>0&&Math.floor(S.t*8)%2===0;
+ bar(16,S.hp/100,S.hurt>0?'#e5342b':S.hp>25?UI.coral:'#e5342b',(x,y)=>heartIcon(x,y,'#ff5a52'),flash);
+ // пока утка ест, шкала растёт на глазах
+ const grow=S.dive>0&&S.eat&&S.gain!==undefined?S.gain*Math.min(1,1-S.dive/S.dur):0;
+ bar(52,Math.min(100,S.energy+grow)/100,S.energy<25&&!grow?'#c49af0':UI.sun,(x,y)=>boltIcon(x,y,'#f2a81d'),false);
+ let x=40;const y=116,next=()=>{x+=62};
+ featherDial(x,y);next();
+ if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>picture(S.skin?pic:kp,cx,cy,S.skin?32:24),low&&Math.floor(S.t*3)%2===0);
+  if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}next()}
+ if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);next()}
+ const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));
+}
+/** сверху по центру: метры и утята дома (у селезня — путь до гнезда) */
+function tally(){const x=205,y=16;card(x,y,220,40,20);
+ ink(Math.floor(S.d/40)+' m',x+40,y+27,18,UI.ink,800);
+ picture(cornPic,x+92,y+20,26);ink(S.food,x+115,y+27,18,UI.ink,800);
+ const nst=S.list.find(o=>o.k==='nest'&&o.y<dy()+80),left=Math.max(0,Math.floor((nst?dy()-nst.y:S.next.nest+dy()+130)/40));
+ picture(S.skin?eggs:kp,x+152,y+20,S.skin?26:26);ink(S.skin?left+'m':S.home,x+190,y+27,S.skin?15:18,UI.ink,800);
+ if(S.skin&&S.home){card(x+140,y+48,80,28,14);ink('Home '+S.home,x+180,y+67,14,UI.ink,800)}}
+function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
+// корм прямо под уткой: можно нырять
+function hint(f,b){const p=.5+.5*Math.sin(S.t*6),x=S.x,y=dy();
+ g.strokeStyle='rgba(152,220,174,.95)';g.lineWidth=5;g.beginPath();g.ellipse(x,y,36+p*7,52+p*7,0,0,7);g.stroke();
+ g.strokeStyle='rgba(152,220,174,'+(1-p)+')';g.beginPath();g.arc(b.x,b.y,46+p*10,0,7);g.stroke();
+ const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
+ pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
+/** меню паузы: громкость, звук, продолжить, заново, правила */
+function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';g.fillRect(0,0,W,H);card(50,276,W-100,624,34);
+ ink('Paused',W/2,338,34,UI.ink,800);
+ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;ink('Volume '+Math.round(vol*100)+'%',W/2,403,20);
+ rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);
+ button(SND,on?'Sound: On':'Sound: Off',on?UI.blue:UI.track);button(RESUME,'Resume',UI.mint,26);
+ button(AGAIN,'Restart',UI.track,20);button(HOWP,'How to play',UI.track,20);button(FULLP,fsLabel()==='Exit full screen'?'Exit full':fsLabel()==='Full screen'?'Full screen':'Not here',UI.track,20);button(BOOKP,'Duck book',UI.track,20);
+ button(BADGEP,'My badges',UI.mint,20);
+ ink(VERSION+' · FPS '+fps,W/2,880,13,UI.soft,600)}
+function ui(){
+ if(S.help){helpScreen();return}
+ if(S.book){bookScreen();return}
+ if(S.badges){badgesScreen();return}
+ if(S.mode==='start'){menu();return}
+ if(S.mode==='over'){g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,H*.3,W-100,240,34);ink('The duck froze',W/2,H*.3+64,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,H*.3+116,22);ink('Tap to warm her up',W/2,H*.3+170,20,UI.soft);ink('and start again',W/2,H*.3+200,20,UI.soft);return}
+ meters();tally();badgeToast();
+ const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
+ if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
+ // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
+ let kx=W/2,ky=H-90,ox=0,oy=0;
+ if(main!==null){kx=Math.max(40,Math.min(W-40,fx));ky=Math.max(H-200,Math.min(H-30,fy));ox=jx*34;oy=S.ty<0?S.ty/110*45:S.ty/60*30}
+ oval(kx-ox,ky-oy,60,60,'rgba(255,247,234,.32)');
+ // полный ход: кольцо подсвечивается, дальше тянуть незачем
+ if(main!==null&&S.ty<=-108){g.strokeStyle=UI.sun;g.lineWidth=6;g.beginPath();g.arc(kx-ox,ky-oy,60,0,7);g.stroke()}
+ knob(kx,ky);
+ // кнопка нырка: кольцо вокруг показывает воздух
+ {const air=S.dive>0?S.dive/S.dur:S.air;g.globalAlpha=dry?.35:1;oval(b.x,b.y+5,46,46,'rgba(20,50,70,.22)');oval(b.x,b.y,46,46,UI.cream);oval(b.x,b.y,35,35,ready?UI.blue:UI.track);
+  g.lineCap='round';g.lineWidth=6;g.strokeStyle=air>=1?UI.mint:UI.blue;if(air>0){g.beginPath();g.arc(b.x,b.y,40.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,air));g.stroke()}g.lineCap='butt';
+  ink('Dive',b.x,b.y+7,20,ready?'#173f58':UI.soft,800);g.globalAlpha=1}
+ const blocked=S.dive<=0&&ready&&!S.paused&&!!logAhead(),fh=S.dive<=0&&ready&&!S.paused&&!blocked?foodHere():0;
+ if(blocked)hint(0,b);
+ if(fh)hint(fh,b);
+ tutDraw();
+ if(S.paused)pauseMenu();
+ // пауза
+ oval(W-42,46,29,29,'rgba(20,50,70,.22)');oval(W-42,42,29,29,UI.cream);g.fillStyle=UI.ink;
+ if(S.paused){g.beginPath();g.moveTo(W-48,29);g.lineTo(W-29,42);g.lineTo(W-48,55);g.fill()}else{rr(W-52,30,7,24,3.5,UI.ink);rr(W-39,30,7,24,3.5,UI.ink)}
+}

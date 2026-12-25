@@ -1,0 +1,69 @@
+// Геометрия реки и берегов (город и загород) и их отрисовка.
+// w: координата вдоль реки = пройденный путь минус экранный y.
+// извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
+// 0 за городом, 1 город, с плавным переходом
+// по пути по кругу: дикая природа 0–3000, болото 3000–5500, деревня 5500–8450, город 8450–11550, снова природа
+const CYCLE=12000,phase=w=>w<0?0:w%CYCLE;
+const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-8300)/300,(11700-p)/300))};
+/** 'wild' | 'swamp' | 'village' | 'city' */
+const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=5500&&p<8450?'village':p>=3000&&p<5500?'swamp':'wild'};
+/** 1 в болоте, с мягким переходом по краям */
+const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-3000)/200,(5500-p)/200))};
+const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
+const wildR=w=>Math.max(16,Math.min(155,74+40*Math.sin(w/215+3.4)+25*Math.sin(w/83+.7)+10*Math.sin(w/37+1)));
+/** 0..1: насколько берега раздвинуты развилкой в точке реки w */
+function widen(w){let k=0;for(const f of S?.list||[])if(f.k==='fork'){const y=S.d-w,k_=Math.min(y-f.y+90,f.y+f.h+90-y)/200;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
+const bankL=w=>{const c=townAt(w);return wildL(w)*(1-c)+68*c},bankR=w=>{const c=townAt(w);return wildR(w)*(1-c)+68*c};
+/** 0..1: старица щуки, старое глубокое русло: берега расступаются до краёв экрана */
+function bayAt(w){let k=0;for(const f of S?.list||[])if(f.k==='pike'){const k_=(OXBOW.half-Math.abs(S.d-w-f.y))/OXBOW.soft;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
+const bank=(e,w)=>{const k=widen(w),a=e+(18-e)*k,b=bayAt(w);return a+(-14-a)*b};
+const edgeL=w=>bank(bankL(w),w),edgeR=w=>bank(bankR(w),w);
+const water_=(x,y,m)=>Math.max(edgeL(S.d-y)+m,Math.min(W-edgeR(S.d-y)-m,x));
+const onBank=(x,y)=>x<edgeL(S.d-y)-8||x>W-edgeR(S.d-y)+8;
+// 0 снег, 1 лёд, 2 пляжик, 3 сухая трава, 4 городская набережная
+const wildKind=(w,side)=>hash(Math.floor((w+side*237)/380)*3+side*17)*4|0;
+const kindAt=(w,side)=>townAt(w)>.5?4:swampAt(w)>.5?3:wildKind(w,side); // в болоте берега всегда в сухой траве и камыше
+function banks(){
+ const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
+ for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?hash(Math.round(w/16)+side*91)*11-4:0),X=v=>side?W-v:v,off=S.d%16;
+  // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
+  const warm=S.list.find(q=>q.k==='toxic'&&q.side===side),kind=y=>{const k=kindAt(S.d-y,side);return k<2&&warm&&Math.abs(y-warm.y)<warm.ry+30?2:k};
+  for(let y=off-32;y<H+16;y+=16){const k=kind(y),a=k===4?E0(S.d-y):E(S.d-y),b=k===4?E0(S.d-y-16):E(S.d-y-16);
+   g.fillStyle='rgba(2,40,70,.28)';g.beginPath();g.moveTo(X(a),y);g.lineTo(X(a+16),y+5);g.lineTo(X(b+16),y+22);g.lineTo(X(b),y+17);g.fill();
+   if(k<2){g.fillStyle=k?'#86b8cf':'#c3d3dc';g.beginPath();g.moveTo(X(a-2),y);g.lineTo(X(a+9),y+3);g.lineTo(X(b+9),y+20);g.lineTo(X(b-2),y+17);g.fill()}
+   g.fillStyle=col[k];g.beginPath();g.moveTo(X(0),y);g.lineTo(X(a),y);g.lineTo(X(b),y+17);g.lineTo(X(0),y+17);g.fill();
+   const k2=kind(y-16);if(k2!==k)for(let i=0;i<6;i++)oval(X(a*i/6+6),y+hash(i+side*3)*14-3,a/11+5,9+hash(i*3)*9,col[k]);
+   g.strokeStyle=rim[k];g.lineWidth=k===4?10:7;g.beginPath();g.moveTo(X(a),y);g.lineTo(X(b),y+17);g.stroke();
+   // бетонная стенка канала
+   if(k===4){g.strokeStyle='#6d7173';g.lineWidth=11;g.beginPath();g.moveTo(X(a+10),y);g.lineTo(X(b+10),y+17);g.stroke()}}
+  // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
+  const grass=[],reeds=[];
+  for(let n=Math.floor((S.d-H-80)/46);n<=(S.d+80)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
+   if(e<24)continue; // в устье старицы берега нет
+   if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: забор вдоль берега и крыши домов
+    g.fillStyle='#8a5f3a';g.fillRect(X(e-24)-3,y-12,6,24);g.strokeStyle='#8a5f3a';g.lineWidth=3;g.beginPath();g.moveTo(X(e-24),y-6);g.lineTo(X(e-24),y+40);g.stroke();
+    if(n%6===3&&e>66){const hx=X(Math.max(24,(e-30)*.5));g.fillStyle='rgba(20,40,55,.25)';g.fillRect(hx-20,y-18,46,52);g.fillStyle=n%12===3?'#c8553d':'#4f7a8a';g.fillRect(hx-23,y-26,46,52);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(hx-23,y-26,23,52);g.fillStyle='#5d3820';g.fillRect(hx+8,y-20,8,8)}}
+   if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}
+    for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)');
+    if(n%4===1){oval(X(e+10),y,5,7,'#33383b');g.fillStyle='rgba(70,60,40,.3)';g.fillRect(X(e+10)-3,y+5,6,22)}
+    g.strokeStyle='#2f3a44';g.lineWidth=3;g.beginPath();g.moveTo(X(e-10),y);g.lineTo(X(e-10),y+46);g.stroke();oval(X(e-10),y,4,4,'#2f3a44');
+    if(n%5===0){const lx=X(e-24);oval(lx,y,19,19,'rgba(255,214,110,.3)');oval(lx,y,8,8,'#2f3a44');oval(lx,y,5,5,'#ffe08a')}
+    else if(n%5===2){const bx=side?W-20:6;g.fillStyle='#7a4a2a';g.fillRect(bx,y,14,34);g.fillStyle='#5d3820';g.fillRect(bx+(side?10:0),y,4,34)}}
+   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;grass.push([y+18,()=>grassAt(snowPics[k],X(Math.min(hash(n*11+side)*(e-26),e-sw*.4)),y+18,sw)])}}
+   else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke();oval(X(e*q2),y+20,14,5,'rgba(255,255,255,.7)')}
+   else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
+   else if(!(zoneAt(w)==='village'&&n%6>1&&n%6<5)){ // редко: берег не должен быть сплошной травой; крыши не закрываем
+    if(q2<.4)grass.push([y,()=>tuft(X(Math.min(q*(e-14),e-36)),y,12,GRASS)]);
+    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n)])}
+  }
+  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0]))p[1]();
+ }
+}
+function drift(x,y,s,n){const path=d=>{g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,q=.7+hash(n*17+k)*.5;g.lineTo(x+Math.cos(a)*s*q,y+d+Math.sin(a)*s*q*.6)}g.closePath()};g.fillStyle='#cddbe4';path(7);g.fill();g.fillStyle='#fbfdfe';path(0);g.fill()}
+function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.4:5)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
+  g.save();g.translate(x+(hash(k*5+2)-.5)*14,y+4);if(q<.5)g.scale(-1,1);grassAt(grassPics[n],0,0,w);g.restore()}
+const GRASS=1.6; // во сколько раз крупнее кусты на берегах
+// рогоз: картинка, верхушки чуть качаются, низ стоит на месте
+function reed(x,y,n){const h=110+(Math.abs(Math.floor(n))%3)*11,w=h*cattail.width/cattail.height;if(!w)return;
+  g.save();g.translate(x,y+10);g.transform(Math.abs(Math.floor(n))%2?-1:1,0,Math.sin(S.t+n)*.05,1,0,0);g.drawImage(cattail,-w/2,-h,w,h);g.restore()}
+// круг льда/обрезки в 4 слоя рисует drawFloeShape (entities/floe.js)

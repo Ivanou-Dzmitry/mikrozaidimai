@@ -1,0 +1,145 @@
+// Один шаг симуляции. update() читается сверху вниз; части вынесены в функции.
+/** Шаг игры, dt в секундах. */
+function update(dt){
+ if(S.paused||S.mode==='over')return;
+ S.t+=dt;
+ if(S.boost)S.boost.t-=dt;
+ for(const k in S.loss)S.loss[k].t-=dt;
+ for(const p of S.pop){p.a-=dt;p.y-=18*dt}S.pop=S.pop.filter(p=>p.a>0);
+ S.sick=Math.max(0,S.sick-dt);
+ if(!updateVitals(dt))return;
+ if(S.fly>0){S.fly-=dt;if(S.fly<=0){S.fly=0;if(S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)<0&&logGap(o)>-100)||rapidsAt())S.fly=.3}} // на бревно не садимся
+ const slow=!S.fly&&(S.walk||S.isle||S.sick>0||S.hp<20);
+ steer(dt,slow);
+ const px=moveDuck(dt,slow);
+ const {v,step}=advance(dt,slow);
+ spawnAhead(step);
+ scrollWorld(dt,step);
+ collide();
+ if(S.dive>0){S.dive-=dt;if(S.dive<=0&&S.mode==='play')surface()}else S.air=Math.min(1,S.air+dt/1.5);
+ updatePose(dt,step,v,px);
+ if(S.mode!=='play')return;
+ const y=dy(),walk=!S.fly&&!rapidsAt()&&(onIce(S.x,y)||onBank(S.x,y))?1:0;
+ hazards(dt,y);
+ if(walk&&S.dive>0){S.dive=0}
+ S.walk=walk;S.isle=0;
+ S.ford=!walk&&!S.fly&&shallowAt(S.x,y)?1:0; // идём по дну
+ S.chan=!walk&&!!channelAt(S.x,y);
+ leavePrints(y,walk||S.ford);
+ if(!S.fly)for(const o of S.list)o.interact?.(dt,y);
+ // чистка перьев: стоим на суше (берег, лёд, островок) и никуда не плывём
+ S.preen=!!((S.walk||S.isle)&&!S.moving&&Math.abs(S.x-px)<.5&&S.wet>0);
+ if(S.preen){S.wet=Math.max(0,S.wet-WET.max/WET.dry*dt);if(!S.wet)say('Feathers are dry')}
+}
+/** погода, расход здоровья и сытости. false — партия окончена */
+function updateVitals(dt){
+ if(S.mode==='play'){weather(dt);
+  S.hurt=Math.max(0,S.hurt-dt);S.fed=Math.max(0,S.fed-dt);
+  S.hp-=(.3-S.temp*.05)*(1+.08*S.kids)*(soaked()?WET.cold:1)*dt;
+  // утята тоже голодают; голодный отстаёт по одному
+  if(S.kids){S.kfed=Math.max(0,S.kfed-(.7+.2*S.kids)*(1+.6*cold())*dt);
+   if(S.kfed>0)S.leave=0;else if((S.leave+=dt)>7){S.leave=0;S.kids--;const o=make('kid');o.x=water_(S.x+(Math.random()<.5?-60:60),dy()+110,22);o.y=dy()+110;o.cd=S.t+6;S.list.push(o);say(S.skin?'She is hungry and fell behind':'A hungry duckling fell behind')}}
+  if(S.hp<=0){S.hp=0;S.mode='over';S.overAt=S.t;S.dive=0;main=null;jx=jy=0;return false}}
+ return true
+}
+/** команды игрока: куда плыть и где держаться на экране */
+function steer(dt,slow){
+ if(S.mode==='play'){
+  const sp=(slow?150:300)*pace();
+  if(keys.ArrowLeft)S.tx-=sp*dt;if(keys.ArrowRight)S.tx+=sp*dt;
+  // ty: только команда джойстика; hold: где утка стоит на экране (назад сама не уезжает)
+  // в проходе утка сама держится его середины, пока игрок не рулит вбок
+  if(keys.ArrowLeft||keys.ArrowRight)S.manual=.6;S.manual=Math.max(0,(S.manual||0)-dt);
+  if(S.ty<0&&!S.fly&&!S.walk&&!S.manual&&(main!==null||keys.ArrowUp)){const x=channelAim();if(x!==null)S.tx=x}
+  if(keys.ArrowUp)S.ty=-110;else if(keys.ArrowDown)S.ty=60;else if(main===null){S.ty=0;const m=S.fly?null:magnet();if(m){S.hold=Math.max(-200,Math.min(90,m.y-BY));S.tx+=(m.x-S.tx)*Math.min(1,dt*3)}}
+  if(S.ty>0&&S.dive<=0)S.hold=Math.max(S.hold,Math.min(90,S.hold+S.ty*1.6*dt));
+ }
+}
+/** перемещение утки по экрану; возвращает прежний x */
+function moveDuck(dt,slow){
+ S.tx=Math.max(40,Math.min(W-40,S.tx));
+ const eating=S.dive>0&&S.eat;if(eating){S.tx=S.x;S.vy=0}
+ const px=S.x;S.x+=(S.tx-S.x)*Math.min(1,dt*(slow?2.5:4.5));
+ // сбоку сквозь бревно не проплыть
+ if(S.dive<=0&&!S.fly&&S.list.some(o=>o.beam&&Math.abs(o.y-dy())<40&&logCovers(o,S.x)&&!logCovers(o,px))){S.x=px;S.tx=px}
+ // по дну вбок тоже не разгонишься
+ if(S.ford&&!S.fly){const m=95*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-50,Math.min(S.x+50,S.tx))}
+ // на льду и берегу вбок только шагом
+ if(S.walk||S.isle){const m=60*pace()*dt;S.x=px+Math.max(-m,Math.min(m,S.x-px));S.tx=Math.max(S.x-40,Math.min(S.x+40,S.tx))}
+ if(!eating){S.vy+=((S.hold-S.oy)*60-S.vy*9)*dt;S.oy+=S.vy*dt}
+ return px
+}
+/** продвижение вверх по реке; step — на сколько сдвинулся мир */
+function advance(dt,slow){
+ // вперёд только когда толкаешь вверх; иначе стоим, а вода течёт мимо
+ let v=S.mode==='play'&&S.dive<=0&&S.ty<0&&(main!==null||keys.ArrowUp)?-S.ty*1.5*(slow?.5:1)*pace():0;
+ // зона течения: плыть тяжелее — медленнее и дороже
+ if(S.ford)v*=SHALLOW_SPEED;
+ if(S.whirl)v=0;
+ const fall=!S.fly&&rapidsAt();if(fall)v*=RAPIDS.speed;
+ const split=!S.fly&&forkAt(dy());if(split&&!S.walk)v*=FORK.speed;
+ const flood=!S.fly&&!S.walk&&!S.isle&&inflowAt(dy());
+ // боковой поток: сильная утка проходит быстро, уставшая еле-еле
+ const cur=split?!S.walk:flood?true:S.mode==='play'&&!S.fly&&!S.walk&&!S.ford&&!S.isle&&S.dive<=0&&currentAt(S.x,dy());S.cur=cur;if(flood)v*=INFLOW.weak+(1-INFLOW.weak)*Math.min(1,S.energy/INFLOW.strong);else if(cur&&!split)v*=CURRENT.speed;
+ // извилистый проход: скорость вдоль пути обычная, а вверх по реке выходит медленнее
+ const way=S.chan&&channelAt(S.x,dy()),stretch=way?chanStretch(way,dy()):1;v/=stretch;
+ // на островке утка отдыхает: энергия понемногу растёт; в остальное время тратится
+ // в полёте энергия уже оплачена
+ if(S.fly)v=FLY.speed;
+ if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*dt);
+ S.flow+=(v+(shallowAt(S.x,dy())?6:murkyAt(S.d-dy())?16:55))*dt; // в мутной воде течение вялое
+ // идём вперёд: камера плавно догоняет утку, без рывка назад
+ let follow=0;if(v>0&&S.hold){const k=Math.min(Math.abs(S.hold),70*dt);if(S.hold<0){follow=fall?k*RAPIDS.speed:k;S.hold+=follow;S.oy+=follow}else{follow=0;S.hold-=fall?k*RAPIDS.speed:k}}
+ S.moving=v>0;
+ let step=v*dt+follow;
+ // под бревном несёт нырок; на поверхности бревно не пускает дальше
+ if(S.dive>0&&S.under)step=S.under*dt;
+ else if(!S.fly)for(const o of S.list)if(o.beam&&logCovers(o,S.x)){const gap=logGap(o);if(gap>-12&&step>gap){step=Math.max(0,gap);v=0}}
+ S.d+=step;
+ const toll=fall?RAPIDS.h:0;
+ if(flood)S.energy=Math.max(0,S.energy-INFLOW.cost*step/(2*INFLOW.half)); // здоровье поток не отнимает
+ if(toll){const cost=Math.min(S.energy,FLY.cost*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
+ return{v,step}
+}
+/** сдвиг всех объектов вместе с миром и удаление ушедших */
+function scrollWorld(dt,step){
+ for(const o of S.list)o.y+=step;
+ S.prints=S.prints||[];for(const p of S.prints){p.y+=step;p.t+=dt}S.prints=S.prints.filter(p=>p.t<(p.wet?3:9)&&p.y<H+30);
+ for(const p of S.fx||[])p.y+=step;
+ if(S.last)S.last.y+=step;
+ if(S.klast)S.klast.y+=step;
+ S.list=S.list.filter(o=>o.y<H+o.dropBelow&&!o.gone);
+ for(const o of S.list)if(o.floats)o.x=water_(o.x,o.y,o.r||22);
+ for(const o of S.list)o.pushPile?.(dt);
+}
+/** наклон утки, история движения (для тех, кто следом) и шлейф */
+function updatePose(dt,step,v,px){
+ const turn=S.walk?Math.max(-1.15,Math.min(1.15,Math.atan2((S.x-px)/(dt||.016),18+v))):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
+ S.tilt+=(turn-S.tilt)*Math.min(1,dt*6);
+ wakeUpdate(dt,step,v);
+ S.tilts.unshift(S.tilt);S.trail.unshift(S.x);S.tilts.length=Math.min(S.tilts.length,200);S.trail.length=Math.min(S.trail.length,200);
+}
+/** всё, что может навредить утке и тем, кто с ней */
+function hazards(dt,y){
+ const bad=!S.fly&&poisoned(S.x,y)?1:0;
+ if(bad){damage(DAMAGE.toxic*dt,0);if(!S.bad)say('Toxic water! Swim away')}
+ S.bad=bad;if(bad)hurt(.25);
+ S.mhurt=Math.max(0,S.mhurt-dt);
+ {const p=matePos();if(p&&poisoned(p.x,p.y))mateHurt(DAMAGE.toxic*dt,S.mhurt>0?null:'She is in toxic water!')}
+ for(const o of S.list)o.hitMate?.(dt);
+ if(!S.list.some(o=>o.held))S.whirl=0;
+ for(const o of S.list)o.hitDuck?.(dt,y);
+ for(const type of[Catfish,Pair,Gull,Fox,Cat,Kid,Boat,Whirl,Pike,Inflow])for(const o of S.list)if(o instanceof type)o.behave(dt);
+ for(const o of S.list)o.melt?.(dt); // лёд в стоках тает
+}
+/** следы на льду и берегу */
+function leavePrints(y,walk){
+ // следы утят: крошечные, только там, где утёнок стоит на льду или берегу
+ if(!S.klast)S.klast={x:S.x,y,side:1};
+ else{const dx=S.x-S.klast.x,my=y-S.klast.y,d=Math.hypot(dx,my);
+  if(d>11){const a=Math.atan2(dx,-my),k=-S.klast.side;for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(onBank(p.x,p.y)||onIce(p.x,p.y)||shallowAt(p.x,p.y))S.prints.push({wet:shallowAt(p.x,p.y),x:p.x+Math.cos(a)*4*k,y:p.y+(S.skin?26:6)+Math.sin(a)*4*k,a,t:0,s:S.skin?.8:.45})}S.klast={x:S.x,y,side:k}}}
+ if(!walk)S.last=null;
+ else if(!S.last)S.last={x:S.x,y,side:1};
+ else{const dx=S.x-S.last.x,my=y-S.last.y,d=Math.hypot(dx,my);
+  if(d>16){const a=Math.atan2(dx,-my),k=-S.last.side;S.prints.push({wet:S.ford,x:S.x+Math.cos(a)*9*k,y:y+28+Math.sin(a)*9*k,a,t:0});S.last={x:S.x,y,side:k}}}
+}

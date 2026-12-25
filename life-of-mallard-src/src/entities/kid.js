@@ -1,0 +1,60 @@
+// Ждущий утёнок (или утка в режиме селезня), островки и мостики.
+/** Ждёт, пока подплывут; ashore: сидит на берегу. */
+class Kid extends Entity {
+  get floats(){return !this.ashore}
+  behave(dt){
+    if(this.ashore)return;
+    const to=cleanX(this.x,this.y);this.x+=Math.sign(to-this.x)*Math.min(Math.abs(to-this.x),160*dt); // из яда уплывает сам
+    this.wake??=new Wake(!S.skin);this.wake.update(dt,this.x,this.y+(S.skin?4:0),true)
+  }
+  drawWake(){if(!this.ashore)this.wake?.draw(this.x,this.y+(S.skin?4:0))}
+  interact(dt,y){
+const o=this;
+if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx('peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
+  }
+  drawFloating(){
+const o=this;
+const {x,y}=o;
+g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));if(!S.skin&&!o.ashore&&!onLand(x,y))kidFeet(x,3);follower(0,0);g.restore();if(S.skin)label('She is waiting',x,y+56)
+  }
+}
+/** лежит ли точка внутри островка (овал, сплюснутый по вертикали как льдина); pad расширяет его */
+const inIsle=(o,x,y,pad=0)=>Math.hypot(x-o.x,(y-o.y)/.78)<o.r+pad;
+const onIsle=(x,y)=>S.list.some(o=>o.k==='isle'&&inIsle(o,x,y));
+/** на суше: лёд, берег или островок (не гребёт и не оставляет волн) */
+const onLand=(x,y)=>onIce(x,y)||onBank(x,y)||onIsle(x,y);
+
+/** Зелёный островок: утка отдыхает и почти не тратит энергию. */
+class Isle extends Entity {
+  init(){
+const o=this;
+o.r=rnd(54,66);o.a=rnd(0,6);o.jag=false;o.p=[];for(let i=0;i<9;i++)o.p.push(rnd(.84,1.12));
+  }
+  place(w){
+const o=this;
+o.x=water_(o.x,o.y,o.r+14);
+  }
+  interact(dt,y){
+const o=this;
+if(inIsle(o,S.x,y))S.isle=1;
+  }
+  drawIsland(){
+const o=this,{x,y,r}=o,n=o.p.length;
+// тот же неровный контур, что у льдины, только земля и трава
+const shape=(k,dy0,col)=>{const P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[x+Math.cos(a)*r*q*k,y+Math.sin(a)*r*q*k*.78+dy0]}),
+ m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
+ g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()};
+shape(1.04,11,'rgba(4,28,45,.28)');shape(1,6,'#5c4a2e');shape(1,0,'#8a9a52');shape(.82,-2,'#6f9450');shape(.5,-3,'#7ea65a');
+// один-два пучка по краям, середина свободна для утки
+for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
+// в снегопад островок припорашивает
+if(S.snow>.02){g.globalAlpha=S.snow*.8;shape(.7,-4,'#f7fbfd');g.globalAlpha=1}
+  }
+}
+/** Мостик над рекой. */
+class Bridge extends Entity {
+  drawBridge(){
+const o=this;
+g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,o.y+27,W,8);g.fillStyle='#8c5c34';g.fillRect(0,o.y-27,W,54);g.fillStyle='#6f4524';for(let i=0;i<W;i+=22)g.fillRect(i,o.y-27,3,54);g.fillStyle='#fff';g.fillRect(0,o.y-32,W,8);g.fillRect(0,o.y+22,W,6)
+  }
+}

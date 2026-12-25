@@ -1,0 +1,51 @@
+// Те, кто плывёт за игроком (утята или утка), следы и пенный шлейф.
+function mateDuck(x,y){if(pic.width){oval(x+5,y+6,17,36,'rgba(4,28,45,.3)');g.drawImage(pic,x-17,y-39,34,78)}}
+const follower=(x,y)=>S.skin?mateDuck(x,y):duckling(x,y);
+function duckling(x,y){if(kp.complete&&kp.width){const w=22,h=w*kp.height/kp.width;oval(x+2,y+3,12,13,'rgba(4,28,45,.35)');g.drawImage(kp,x-w/2,y-h/2,w,h)}}
+/** x следующего сзади: по следу мамы, а в проходе — по середине прохода */
+function followX(m,col,x,ky){if(S.chan){const s=S.list.find(o=>o.k==='sheet'&&o.ch&&ky>o.y&&ky<o.y+o.h);if(s)return chanX(s,ky)+col*14}return(S.trail[m]??x)+col*30}
+function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(S.skin)return{m,x:cleanX(followX(m,0,x,y+135),y+135),y:y+135};const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;return{m,x:cleanX(followX(m,col,x,y+64+row*31),y+64+row*31),y:y+64+row*31}}
+const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,dy());return{x:p.x,y:p.y+4}};
+function prints(){for(const p of S.prints||[]){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);g.fillStyle=p.wet?'rgba(122,88,32,'+(.55*Math.min(1,(3-p.t)/1.5))+')':'rgba(34,70,95,'+(.6*Math.min(1,(9-p.t)/4))+')';g.beginPath();g.moveTo(0,8);g.lineTo(-6,-6);g.quadraticCurveTo(0,-2,6,-6);g.fill();g.restore()}}
+// здоровье утки, которая плывёт за селезнем
+const matePos=()=>S.skin&&S.kids&&!S.fly?kidPos(0,S.x,dy()):null;
+function mateHurt(n,msg){sfxOnce('alarm',1.5);lose('mate',Math.min(n,S.mhp));if(n>=2){const p=matePos();if(p)feathers(p.x,p.y)}S.mhp=Math.max(0,S.mhp-n);S.mhurt=Math.max(S.mhurt,n<1?.3:1.4);if(msg)say(msg);
+ // погибла: не довели живой; следующая ждёт выше по течению
+ if(S.mhp<=0){S.kids=0;S.mateIn=800;say('She did not make it. Another one waits upstream')}}
+function wakeUpdate(dt,step,v){const A=S.wake||(S.wake=[]),B=S.wake2||(S.wake2=[]);
+ for(const W_ of[A,B,...(S.kwake||[]).filter(Boolean)]){for(const p of W_){p.y+=step+(70+v*.3)*dt;p.t+=dt}while(W_.length&&W_[0].t>1.7)W_.shift()}
+ S.wkT=(S.wkT||0)+dt;if(S.wkT<.06)return;S.wkT=0;
+ const add=(W_,x,y,ok)=>W_.push({x,y,t:0,wet:ok&&!onLand(x,y)});
+ add(A,S.x,dy()+4,S.dive<=0&&!S.fly);const m=mateHead();add(B,m?m.x:0,m?m.y:0,!!m);
+ // у каждого утёнка свой короткий след
+ const K_=S.kwake||(S.kwake=[]);K_.length=S.skin?0:S.kids;
+ for(let n=0;n<K_.length;n++){const p=kidPos(n,S.x,dy());add(K_[n]||(K_[n]=[]),p.x,p.y,S.dive<=0&&!S.fly)}}
+/** пенный след; base и grow задают ширину (у утят он маленький) */
+function duckWake(W_,head,base=10,grow=30,thick=3,rgb='235,250,255'){W_=W_||[];g.lineCap='round';g.lineJoin='round';
+ // сплошные плавные линии с одним градиентом: без бусин и мигания
+ const runs=[[]];for(const p of W_){if(p.wet)runs[runs.length-1].push(p);else if(runs[runs.length-1].length)runs.push([])}
+ if(head&&W_.length&&W_[W_.length-1].wet)runs[runs.length-1].push({x:head.x,y:head.y,t:0});
+ for(const r of runs){if(r.length<3)continue;const a=r[r.length-1],z=r[0],y0=a.y,y1=Math.max(y0+40,z.y),fade=al=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'rgba('+rgb+','+(rgb[4]==='1'?Math.min(1,al*1.6):al)+')');q.addColorStop(1,'rgba('+rgb+',0)');return q};
+  const side=(p,s,k)=>[p.x+s*(base+p.t*grow)*k,p.y];
+  g.fillStyle=fade(.16);g.beginPath();g.moveTo(...side(r[0],-1,.7));for(const p of r)g.lineTo(...side(p,-1,.7));for(let i=r.length-1;i>=0;i--)g.lineTo(...side(r[i],1,.7));g.fill();
+  g.strokeStyle=fade(.55);g.lineWidth=thick;for(const s of[-1,1]){g.beginPath();g.moveTo(...side(r[0],s,1));for(const p of r)g.lineTo(...side(p,s,1));g.stroke()}}}
+/**
+ * Префаб шлейфа: тот же пенный след, что у игрока, для любой утки и утёнка на реке.
+ * Точки привязаны к месту на реке и сносятся течением (drift, px/с; меньше нуля — вверх по экрану).
+ */
+class Wake {
+  constructor(small){this.pts=[];this.tm=0;[this.base,this.grow,this.thick,this.life]=small?[5,13,1.6,.8]:[10,30,3,1.7]}
+  update(dt,x,y,afloat=true,drift=70){
+    for(const p of this.pts){p.t+=dt;p.dy+=p.drift*dt}
+    while(this.pts.length&&this.pts[0].t>this.life)this.pts.shift();
+    this.tm+=dt;if(this.tm<.06)return;this.tm=0;
+    this.pts.push({x,w:S.d-y,dy:0,drift,t:0,wet:afloat&&!onLand(x,y)})}
+  draw(x,y){duckWake(this.pts.map(p=>({x:p.x,y:S.d-p.w+p.dy,t:p.t,wet:p.wet})),onLand(x,y)?null:{x,y},this.base,this.grow,this.thick)}
+}
+// за каждым утёнком такой же шлейф, только узкий и короткий
+function kidWakes(x,y){if(S.skin){const m=mateHead();if(m)duckWake(S.wake2,m);return}
+ for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y),trail=(S.kwake||[])[n];if(!trail||S.fly||onLand(p.x,p.y))continue;
+  duckWake(trail.filter(q=>q.t<.8),{x:p.x,y:p.y},5,13,1.6)}}
+/** маленькие лапки утёнка: гребут по очереди; phase сдвигает утят друг от друга */
+function kidFeet(phase,speed){if(!footw.width)return;
+ for(const k of[-1,1]){const f=Math.sin(S.t*speed+phase+(k>0?Math.PI:0));g.save();g.translate(k*7,6);g.rotate(-k*(.75+f*.3));if(k<0)g.scale(-1,1);g.drawImage(footw,-5.5,0,11,14+f*4);g.restore()}}
