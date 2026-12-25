@@ -3,18 +3,18 @@
 let ac=null,master=null,water_amb=null,noiseBuf=null;
 // громкость 0..1 и выключатель; настраиваются в меню паузы и запоминаются
 let vol=.7,muted=false,volDrag=null;
-try{const v=parseFloat(localStorage.getItem('mallard-volume'));if(v>=0&&v<=1)vol=v;muted=localStorage.getItem('mallard-mute')==='1'}catch(e){}
+try{const v=parseFloat(localStorage.getItem('mallard-volume2'));if(v>=0&&v<=1)vol=v;muted=localStorage.getItem('mallard-mute')==='1'}catch(e){}
 // кнопки меню паузы
 const VOL={x0:176,x1:450,y:414},SND={x:82,y:384,w:60,h:60},RESUME={x:150,y:470,w:240,h:64};
-const gain=()=>muted?0:vol*.3;
-function saveSound(){try{localStorage.setItem('mallard-volume',vol.toFixed(2));localStorage.setItem('mallard-mute',muted?'1':'0')}catch(e){}if(master)master.gain.value=gain()}
+const gain=()=>muted?0:vol*.06;
+function saveSound(){try{localStorage.setItem('mallard-volume2',vol.toFixed(2));localStorage.setItem('mallard-mute',muted?'1':'0')}catch(e){}if(master)master.gain.value=gain()}
 function setVolume(v){vol=Math.max(0,Math.min(1,v));muted=false;saveSound()}
 function toggleMute(){muted=!muted;if(!muted&&vol===0)vol=.7;saveSound()}
 /** записи: имя и громкость (все файлы выровнены по пику) */
-const SND_VOL={dive:.55,surface:.4,eat:.55,hurt:.55,quack:.5,alarm:.55,happy:.45,peep:.35,fly:.55,gull:.45,fox:.45,cat:.55,level:.6,click:.35,crack:.35,crack2:.35,cast:.45};
+const SND_VOL={dive:.55,surface:.4,eat:.55,hurt:.55,quack:.5,alarm:.55,happy:.45,peep:.35,fly:.55,gull:.45,fox:.45,cat:.55,level:.6,click:.35,crack:.35,crack2:.35,cast:.45,pop:.5};
 /** фоны по кругу: громкость, когда источник рядом (порядок: лодка, стоки, болото (вместо реки), город, пороги) */
 const LOOP_VOL={boat:.5,toxic:.4,lake:.35,city:.3,rapids:.45,ice:.5,wind:.45},loops={};
-const SND_DATA={river:'{{snd:river}}',dive:'{{snd:dive}}',surface:'{{snd:surface}}',eat:'{{snd:eat}}',hurt:'{{snd:hurt}}',quack:'{{snd:quack}}',alarm:'{{snd:alarm}}',happy:'{{snd:happy}}',peep:'{{snd:peep}}',fly:'{{snd:fly}}',ice:'{{snd:ice}}',gull:'{{snd:gull}}',fox:'{{snd:fox}}',cat:'{{snd:cat}}',level:'{{snd:level}}',cast:'{{snd:cast}}',crack:'{{snd:crack}}',crack2:'{{snd:crack2}}',wind:'{{snd:wind}}',click:'{{snd:click}}',boat:'{{snd:boat}}',toxic:'{{snd:toxic}}',lake:'{{snd:lake}}',city:'{{snd:city}}',rapids:'{{snd:rapids}}'};
+const SND_DATA={river:'{{snd:river}}',dive:'{{snd:dive}}',surface:'{{snd:surface}}',eat:'{{snd:eat}}',hurt:'{{snd:hurt}}',quack:'{{snd:quack}}',alarm:'{{snd:alarm}}',happy:'{{snd:happy}}',peep:'{{snd:peep}}',fly:'{{snd:fly}}',ice:'{{snd:ice}}',gull:'{{snd:gull}}',fox:'{{snd:fox}}',cat:'{{snd:cat}}',level:'{{snd:level}}',pop:'{{snd:pop}}',cast:'{{snd:cast}}',crack:'{{snd:crack}}',crack2:'{{snd:crack2}}',wind:'{{snd:wind}}',click:'{{snd:click}}',boat:'{{snd:boat}}',toxic:'{{snd:toxic}}',lake:'{{snd:lake}}',city:'{{snd:city}}',rapids:'{{snd:rapids}}'};
 const buffers={};
 function loadSounds(){for(const n in SND_DATA){const bin=atob(SND_DATA[n]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
   // decodeAudioData с колбэками: так работает и старый Safari
@@ -66,6 +66,7 @@ const SFX={
  happy(){quack(0,1);quack(.2,1.1);quack(.4,.95)},
  level(){SFX.happy()},
  cast(){hiss('bandpass',1200,3200,.25,.25)},
+ pop(){tone('sine',300,900,.1,.25)},
  click(){tone('sine',900,600,.05,.25)},
  gull(){for(let i=0;i<3;i++)tone('sawtooth',1500,900,.14,.22,i*.16,1600)},
  fox(){tone('sawtooth',700,320,.18,.4,0,900);tone('square',520,240,.12,.2,.2,800)},
