@@ -44,7 +44,8 @@ function magnet(){const y=dy();let best=null,bd=125;const see=(x,fy)=>{const d=M
 function surface(){S.hold=S.oy;S.vy=0;
  const y=dy();let found=0;
  for(const o of S.list){const f=o.harvest?.(y);if(f)found=f}
- splash(S.x,dy());sfx('surface');
+ splash(S.x,dy());if(!found)sfx('surface'); // с добычей звучит только еда, без всплеска поверх
+
  if(found){S.food++;sfx('eat');
   if(S.lightFood){S.lightFood=0;feed(8,12);say('Snail: a light snack')}
   else{learnFood(FOOD[found-1]);feed(12,22);say(FOOD[found-1]+': lots of energy!')}
