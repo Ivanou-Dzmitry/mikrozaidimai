@@ -1,15 +1,27 @@
-// Звук и отклик. Все звуки синтезируются на ходу (Web Audio): файлов и чужих прав нет.
-// Чтобы заменить звук на запись, достаточно переписать одну строку в SFX.
+// Звук и отклик. Звуки берутся из записей (assets/sounds, вшиты в игру при сборке).
+// Пока запись не раскодирована или браузер её не понял, играет прежний синтезированный звук из SFX.
 let ac=null,master=null,water_amb=null,noiseBuf=null;
 // громкость 0..1 и выключатель; настраиваются в меню паузы и запоминаются
 let vol=.7,muted=false,volDrag=null;
 try{const v=parseFloat(localStorage.getItem('mallard-volume'));if(v>=0&&v<=1)vol=v;muted=localStorage.getItem('mallard-mute')==='1'}catch(e){}
 // кнопки меню паузы
 const VOL={x0:176,x1:450,y:414},SND={x:82,y:384,w:60,h:60},RESUME={x:150,y:470,w:240,h:64};
-const gain=()=>muted?0:vol*1.2;
+const gain=()=>muted?0:vol*.3;
 function saveSound(){try{localStorage.setItem('mallard-volume',vol.toFixed(2));localStorage.setItem('mallard-mute',muted?'1':'0')}catch(e){}if(master)master.gain.value=gain()}
 function setVolume(v){vol=Math.max(0,Math.min(1,v));muted=false;saveSound()}
 function toggleMute(){muted=!muted;if(!muted&&vol===0)vol=.7;saveSound()}
+/** записи: имя и громкость (все файлы выровнены по пику) */
+const SND_VOL={dive:.55,surface:.4,eat:.55,hurt:.55,quack:.5,alarm:.55,happy:.45,peep:.35,fly:.55,ice:.45,gull:.45,fox:.45,cat:.55,level:.6};
+const SND_DATA={river:'{{snd:river}}',dive:'{{snd:dive}}',surface:'{{snd:surface}}',eat:'{{snd:eat}}',hurt:'{{snd:hurt}}',quack:'{{snd:quack}}',alarm:'{{snd:alarm}}',happy:'{{snd:happy}}',peep:'{{snd:peep}}',fly:'{{snd:fly}}',ice:'{{snd:ice}}',gull:'{{snd:gull}}',fox:'{{snd:fox}}',cat:'{{snd:cat}}',level:'{{snd:level}}'};
+const buffers={};
+function loadSounds(){for(const n in SND_DATA){const bin=atob(SND_DATA[n]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  // decodeAudioData с колбэками: так работает и старый Safari
+  ac.decodeAudioData(a.buffer,b=>{buffers[n]=b;if(n==='river')startRiver(b)},()=>{})}}
+let synthRiver=null;
+/** запись реки по кругу вместо шумовой */
+function startRiver(b){synthRiver?.stop();const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;k.gain.value=2.2;s.connect(k);k.connect(water_amb);s.start(0,.06)}
+/** играет запись; у кряков и писка высота чуть разная, чтобы не повторялись один в один */
+function playSample(n){const s=ac.createBufferSource(),k=ac.createGain();s.buffer=buffers[n];k.gain.value=SND_VOL[n];if(n==='quack'||n==='peep')s.playbackRate.value=.93+Math.random()*.14;s.connect(k);k.connect(master);s.start()}
 /** браузер разрешает звук только после касания */
 function unlockSound(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
  // iPad и iPhone: играть и в беззвучном режиме (выключить можно кнопкой в игре)
@@ -19,7 +31,7 @@ function unlockSound(){const A=window.AudioContext||window.webkitAudioContext;if
   // тихая река фоном: приглушённый шум, который медленно «дышит»
   const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=480;water_amb=ac.createGain();water_amb.gain.value=0;
   const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.17;lg.gain.value=140;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
-  s.connect(f);f.connect(water_amb);water_amb.connect(master);s.start()}
+  s.connect(f);f.connect(water_amb);water_amb.connect(master);s.start();synthRiver=s;loadSounds()}
  // на iOS бывает ещё состояние interrupted; пустой звук внутри касания окончательно «будит» выход
  if(ac.state!=='running'){ac.resume();const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0)}}
 function env(node,vol,dur,at){const a=ac.createGain();a.gain.setValueAtTime(.0001,at);a.gain.exponentialRampToValueAtTime(vol,at+Math.min(.02,dur/4));a.gain.exponentialRampToValueAtTime(.0001,at+dur);node.connect(a);a.connect(master)}
@@ -37,13 +49,15 @@ const SFX={
  quack(){quack()},
  alarm(){quack(0,1.15);quack(.17,1.25)},
  happy(){quack(0,1);quack(.2,1.1);quack(.4,.95)},
+ level(){SFX.happy()},
  gull(){for(let i=0;i<3;i++)tone('sawtooth',1500,900,.14,.22,i*.16,1600)},
  fox(){tone('sawtooth',700,320,.18,.4,0,900);tone('square',520,240,.12,.2,.2,800)},
+ cat(){tone('sawtooth',600,900,.18,.25,0,1100);tone('sawtooth',900,420,.3,.25,.18,900)},
  peep(){for(let i=0;i<2;i++)tone('sine',2600+Math.random()*400,3600,.08,.12,i*.12)},
  fly(){for(let i=0;i<7;i++)hiss('bandpass',900,400,.09,.4,i*.16)},
  ice(){hiss('highpass',3200,1800,.08,.25);hiss('highpass',4200,2600,.05,.2,.07)},
 };
-function sfx(name){if(ac&&gain()>0&&ac.state==='running')SFX[name]()}
+function sfx(name){if(ac&&gain()>0&&ac.state==='running')buffers[name]?playSample(name):SFX[name]?.()}
 const quiet={};
 /** не чаще раза в gap секунд: урон в сточной воде идёт каждый кадр */
 function sfxOnce(name,gap){const now=Date.now();if(now-(quiet[name]||0)<gap*1000)return false;quiet[name]=now;sfx(name);return true}

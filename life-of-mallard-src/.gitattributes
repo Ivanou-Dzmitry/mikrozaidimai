@@ -1,2 +1,4 @@
 # Картинки обычными файлами, без Git LFS: сборке нужны настоящие webp
 *.webp -filter binary
+# Звуки тоже обычными файлами, без Git LFS
+*.mp3 -filter -diff -merge -text

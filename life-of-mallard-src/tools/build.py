@@ -10,6 +10,7 @@ order = sorted(src.glob('0[0-6]_*.js')) \
 code = '\n'.join(f'// ===== {p.relative_to(src)} =====\n{p.read_text(encoding="utf-8")}' for p in order)
 code = re.sub(r'\{\{img:(\w+)\}\}', lambda m: base64.b64encode((root / 'assets' / f'{m[1]}.webp').read_bytes()).decode(), code)
 code = re.sub(r'\{\{prefab:(\w+)\}\}', lambda m: (root / 'assets' / f'{m[1]}.prefab.json').read_text(encoding='utf-8'), code)
+code = re.sub(r'\{\{snd:(\w+)\}\}', lambda m: base64.b64encode((root / 'assets' / 'sounds' / f'{m[1]}.mp3').read_bytes()).decode(), code)
 out = root / 'dist' / 'index.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text((src / 'index.html').read_text(encoding='utf-8').replace('{{code}}', code), encoding='utf-8')

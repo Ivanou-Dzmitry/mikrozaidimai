@@ -30,7 +30,7 @@ const Awards={
    const before=DECOR.filter(d=>this.unlocked(d));this.data.got[b.id]=1;
    this.queue.push({title:'New badge: '+b.name,sub:b.what,t:3.5});
    for(const d of DECOR)if(!before.includes(d)&&this.unlocked(d))this.queue.push({title:d.name+' unlocked!',sub:'See My badges',t:3.5});
-   sfx('happy');this.save()}},
+   sfx('level');this.save()}},
  /** каждый кадр игры: метры, «без хлеба», болото, плашка */
  tick(dt){
   if(this.queue[0]&&(this.queue[0].t-=dt)<=0)this.queue.shift();
