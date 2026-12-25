@@ -1568,14 +1568,24 @@ class Rock extends Stump {
 const FORK={h:760,speed:.5,half:62,bank:18};
 /** развилка, в полосе высот которой находится y */
 const forkAt=y=>S.list.find(s=>s.k==='fork'&&y>s.y&&y<s.y+s.h);
-/** полуширина острова на высоте y: к концам сходит на нет */
-const spitHalf=(s,y)=>{const t=(y-s.y-30)/(s.h-60);return t>0&&t<1?FORK.half*Math.pow(Math.sin(Math.PI*t),.55):0};
+/** контур острова: доля длины, полуширина слева и справа (в долях от самой широкой). Круглые концы и перехват сбоку */
+const SPIT=[[0,0,0],[.02,.36,.46],[.05,.58,.68],[.11,.72,.89],[.24,.97,1],[.38,.89,.91],[.5,.96,.72],[.57,1,.52],[.65,1,.55],[.72,.84,.87],[.83,.62,.97],[.9,.57,.99],[.96,.49,.9],[.98,.33,.66],[1,0,0]];
+/** плавная (Катмулл — Ром по неравным шагам) величина из столбца c таблицы SPIT */
+function spitAt(u,c){let i=0;while(i<SPIT.length-2&&u>SPIT[i+1][0])i++;
+  const p=SPIT[i],q=SPIT[i+1],h=q[0]-p[0],k=(u-p[0])/h,
+    slope=j=>{const a=SPIT[Math.max(0,j-1)],b=SPIT[Math.min(SPIT.length-1,j+1)];return(b[c]-a[c])/(b[0]-a[0])},
+    m0=i?slope(i)*h:(q[c]-p[c])*2,m1=i<SPIT.length-2?slope(i+1)*h:(q[c]-p[c])*2,k2=k*k,k3=k2*k;
+  return Math.max(0,(2*k3-3*k2+1)*p[c]+(k3-2*k2+k)*m0+(3*k2-2*k3)*q[c]+(k3-k2)*m1)}
+/** полуширина острова на высоте y со стороны side (-1 слева, 1 справа); без side — большая из двух */
+function spitHalf(s,y,side){const u=(y-s.y-30)/(s.h-60);if(!(u>0&&u<1))return 0;
+  if(!side)return Math.max(spitHalf(s,y,-1),spitHalf(s,y,1));
+  return FORK.half*1.06*spitAt(u,(side>0)!==!!s.flip?2:1)}
 /** x с той стороны острова, где плывёт мама: на остров утята не заезжают */
-function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((forkAt(dy())?S.x:x)-s.mid)||1,min=spitHalf(s,y)+12;
+function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((forkAt(dy())?S.x:x)-s.mid)||1,min=spitHalf(s,y,side)+12;
   return (x-s.mid)*side<min?s.mid+side*min:x}
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
-  init(){this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
+  init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
     let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}))}
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */
@@ -1586,8 +1596,8 @@ class Fork extends Entity {
   /** сквозь остров не проплыть: утка остаётся в своём рукаве */
   hitDuck(dt,y){
     if(S.fly||!spitHalf(this,y))return;
-    const min=spitHalf(this,y)+16,d=S.x-this.mid;
-    if(Math.abs(d)<min){const side=Math.sign((S.trail[8]??S.x)-this.mid)||Math.sign(d)||1,to=this.mid+side*min;
+    const d=S.x-this.mid,side=Math.sign((S.trail[8]??S.x)-this.mid)||Math.sign(d)||1,min=spitHalf(this,y,side)+16;
+    if(d*side<min){const to=this.mid+side*min;
       S.x+=Math.sign(to-S.x)*Math.min(Math.abs(to-S.x),260*dt);S.tx=side>0?Math.max(S.tx,to):Math.min(S.tx,to)}
   }
   drawIce(){
@@ -1602,15 +1612,20 @@ class Fork extends Entity {
     // быстрый поток в другом рукаве: частые струи несутся навстречу и огибают остров
     const d=ice?-1:1;g.lineCap='round';
     for(let i=0;i<34;i++){const len=30+hash(i*3)*50,py=y+((hash(i*7)*h+S.t*(230+i%5*25))%(h-len)),lane=hash(i*11+4),
-      at=yy=>mid+d*(spitHalf(s,yy)+12+lane*(W/2-FORK.bank-24-spitHalf(s,yy))),fade=Math.max(0,Math.min(1,(py-y)/80,(y+h-py-len)/80));
+      at=yy=>mid+d*(spitHalf(s,yy,d)+12+lane*(W/2-FORK.bank-24-spitHalf(s,yy,d))),fade=Math.max(0,Math.min(1,(py-y)/80,(y+h-py-len)/80));
       g.strokeStyle='rgba(225,248,255,'+(.5*fade)+')';g.lineWidth=2+i%3;g.beginPath();g.moveTo(at(py),py);g.quadraticCurveTo(at(py+len/2)+Math.sin(i+S.t*4)*4,py+len/2,at(py+len),py+len);g.stroke()}
     g.lineCap='butt'}
   /** остров между рукавами: берег как у реки, снег и сухая трава */
   drawIsland(){
-    const{y,h,mid}=this,shape=(k,dy_,col)=>{const at=(t,side)=>mid+side*(spitHalf(this,y+t)+Math.sin(t*.06+side*2)*4*(spitHalf(this,y+t)/FORK.half))*k;
-      g.fillStyle=col;g.beginPath();g.moveTo(mid,y+30);for(let t=40;t<h-30;t+=12)g.lineTo(at(t,1),y+t+dy_);g.lineTo(mid,y+h-30+dy_);for(let t=h-40;t>30;t-=12)g.lineTo(at(t,-1),y+t+dy_);g.closePath();g.fill()};
-    shape(1.1,12,'rgba(4,28,45,.28)');shape(1.06,6,'#5c4a2e');shape(1,0,'#d9bd84');shape(.86,-2,'#e9f4f9');shape(.55,-3,'#b59a58');
-    for(let t=130;t<h-100;t+=62){const w_=spitHalf(this,y+t)*.4;tuft(mid+(hash(t)-.5)*2*w_,y+t,12);if(hash(t+1)<.6)reed(mid+(hash(t+2)-.5)*2*w_,y+t+22,t)}
+    const{y,h,mid}=this,L=h-60,
+      // pad: насколько слой шире (или уже, если меньше нуля) самого острова, поровну по всему контуру
+      shape=(pad,dy_,col)=>{const P=[],N=64,top=y+30-pad,len=L+pad*2;
+        for(const side of[1,-1])for(let i=0;i<=N;i++){const u=.5-.5*Math.cos(Math.PI*(side>0?i:N-i)/N), // у концов точки чаще: там круто
+            half=spitHalf(this,y+30+u*L,side),wob=Math.sin(u*31+side*2)*3*Math.min(1,half/30);
+          P.push([mid+side*Math.max(0,half+wob+pad*Math.min(1,half/18)),top+u*len+dy_])}
+        g.fillStyle=col;g.beginPath();for(const p of P)g.lineTo(...p);g.closePath();g.fill()};
+    shape(11,12,'rgba(4,28,45,.28)');shape(9,0,'rgba(225,248,255,.4)');shape(5,6,'#5c4a2e');shape(3,0,'#d9bd84');shape(-7,-2,'#e9f4f9');shape(-25,-3,'#b59a58');
+    for(let t=120;t<h-100;t+=130){const w_=Math.min(spitHalf(this,y+t,-1),spitHalf(this,y+t,1))*.5;tuft(mid+(hash(t)-.5)*2*w_,y+t,12);if(hash(t+1)<.6)reed(mid+(hash(t+2)-.5)*2*w_,y+t+22,t)}
   }
   drawLabels(){
     Sheet.prototype.drawLabels.call(this);
