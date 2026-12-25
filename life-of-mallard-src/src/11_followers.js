@@ -1,7 +1,8 @@
 // Те, кто плывёт за игроком (утята или утка), следы и пенный шлейф.
-function mateDuck(x,y){if(pic.width){oval(x+5,y+6,17,36,'rgba(4,28,45,.3)');g.drawImage(pic,x-17,y-39,34,78)}}
-const follower=(x,y)=>S.skin?mateDuck(x,y):duckling(x,y);
-function duckling(x,y){if(kp.complete&&kp.width){const w=22,h=w*kp.height/kp.width;oval(x+2,y+3,12,13,'rgba(4,28,45,.35)');g.drawImage(kp,x-w/2,y-h/2,w,h)}}
+function mateDuck(x,y,fly,ph,swim){oval(x+5,y+6,17,36,'rgba(4,28,45,.3)');g.save();g.translate(x,y);g.scale(34/46,78/105);creatureArt('duck',{action:fly,land:!swim},ph);g.restore()}
+// swim: на плаву, тогда видны лапы
+const follower=(x,y,fly,ph,swim)=>S.skin?mateDuck(x,y,fly,ph,swim):duckling(x,y,fly,ph,swim);
+function duckling(x,y,fly,ph,swim){oval(x+2,y+3,12,13,'rgba(4,28,45,.35)');g.save();g.translate(x,y);creatureArt('duckling',{action:fly,land:!swim},ph??x*.05);g.restore()}
 /** x следующего сзади: по следу мамы, а в проходе — по середине прохода */
 function followX(m,col,x,ky){if(S.chan){const s=S.list.find(o=>o.k==='sheet'&&o.ch&&ky>o.y&&ky<o.y+o.h);if(s)return chanX(s,ky)+col*14}return(S.trail[m]??x)+col*30}
 function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(S.skin)return{m,x:cleanX(followX(m,0,x,y+135),y+135),y:y+135};const row=n<1?0:n<3?1:2,col=n-[0,1,3][row]-row/2;return{m,x:cleanX(followX(m,col,x,y+64+row*31),y+64+row*31),y:y+64+row*31}}
@@ -46,6 +47,3 @@ class Wake {
 function kidWakes(x,y){if(S.skin){const m=mateHead();if(m)duckWake(S.wake2,m);return}
  for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y),trail=(S.kwake||[])[n];if(!trail||S.fly||onLand(p.x,p.y))continue;
   duckWake(trail.filter(q=>q.t<.8),{x:p.x,y:p.y},5,13,1.6)}}
-/** маленькие лапки утёнка: гребут по очереди; phase сдвигает утят друг от друга */
-function kidFeet(phase,speed){if(!footw.width)return;
- for(const k of[-1,1]){const f=Math.sin(S.t*speed+phase+(k>0?Math.PI:0));g.save();g.translate(k*7,6);g.rotate(-k*(.75+f*.3));if(k<0)g.scale(-1,1);g.drawImage(footw,-5.5,0,11,14+f*4);g.restore()}}

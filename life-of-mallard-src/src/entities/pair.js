@@ -51,17 +51,17 @@ if(o.st==='sit'){if(near_&&!o.cd){o.st='warn';o.tm=0}}
   }
   drawPair(){
 const o=this;
-const fly=o.st==='fly',up=fly?Math.sin(Math.min(1,o.tm/1.1)*Math.PI):0,flap=Math.sin(S.t*22);
+const fly=o.st==='fly',up=fly?Math.sin(Math.min(1,o.tm/1.1)*Math.PI):0;
 const swim=o.st==='sit'&&o.swim>0,head=0;
-const sit=(im,x,y,a)=>{oval(x+3+up*20,y+6+up*40,18-up*5,32-up*9,'rgba(40,80,110,.28)');
+const sit=(who,x,y,a)=>{oval(x+3+up*20,y+6+up*40,18-up*5,32-up*9,'rgba(40,80,110,.28)');
  g.save();g.translate(x,y);g.rotate(a);
- // в полёте машут крыльями
- if(fly){g.scale(1+up*.15,1+up*.15);for(const k of[-1,1]){g.fillStyle='#8a7355';g.beginPath();g.moveTo(k*8,-10);g.quadraticCurveTo(k*30,-18-flap*10,k*44,2-flap*16);g.quadraticCurveTo(k*26,8,k*8,12);g.fill()}}if(im.width)g.drawImage(im,-15,-34,31,70);g.restore()};
+ if(fly)g.scale(1+up*.15,1+up*.15);
+ g.scale(31/46,70/105);creatureArt(who,{action:fly},who==='drake'?0:2);g.restore()};
  const[{x:hx,y:hy},{x:mx,y:my}]=o.spots();
 const face=Math.atan2(S.x-hx,-(dy()-hy));
  const dir=o.to>o.from?Math.PI/2:-Math.PI/2;
- sit(pic,mx,my,fly?dir:swim?head+Math.sin(S.t*2+1)*.06:(o.side?-.35:.35)+Math.sin(S.t*.8+o.y*0)*.08);
- sit(drake,hx,hy,fly?dir:swim?head+Math.sin(S.t*2)*.06:o.st==='sit'?(o.side?-.2:.2)+Math.sin(S.t*.6)*.12:o.st==='back'?Math.atan2(-o.dx,o.dy):face+Math.sin(S.t*18)*.09);
+ sit('duck',mx,my,fly?dir:swim?head+Math.sin(S.t*2+1)*.06:(o.side?-.35:.35)+Math.sin(S.t*.8+o.y*0)*.08);
+ sit('drake',hx,hy,fly?dir:swim?head+Math.sin(S.t*2)*.06:o.st==='sit'?(o.side?-.2:.2)+Math.sin(S.t*.6)*.12:o.st==='back'?Math.atan2(-o.dx,o.dy):face+Math.sin(S.t*18)*.09);
  if(o.st==='warn'||o.st==='charge'){label('!',hx,hy-44,true)}
  label(o.st==='sit'?'Couple':'Too close!',Math.max(52,Math.min(W-52,o.x)),o.y+62,o.st!=='sit')
   }

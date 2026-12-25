@@ -20,15 +20,10 @@ class Pier extends Log {
 class Cat extends Hunter {
   get name(){return'Cat'} get see(){return 115} get reach(){return 100} get speed(){return 300} get warnT(){return 1} get duckToo(){return false} get cry(){return'fox'}
   body(x,y,out){
-    const a=this.st!=='sit'?this.a:(this.side?-1.1:1.1)+Math.sin(S.t*.5+this.side)*.2,wag=Math.sin(S.t*(this.st==='warn'?10:2))*.5;
+    const a=this.st!=='sit'?this.a:(this.side?-1.1:1.1)+Math.sin(S.t*.5+this.side)*.2;
     oval(x+4,y+7,14,24,'rgba(10,40,60,.28)');
     g.save();g.translate(x,y);g.rotate(a);g.scale(1,this.st==='strike'?1.2:1);
-    g.strokeStyle='#8b8f99';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(0,18);g.quadraticCurveTo(wag*26,34,wag*30+6,46);g.stroke();g.lineCap='butt';
-    for(const k of[-1,1]){oval(k*11,this.st==='strike'?-24:-10,4,8,'#f4f1ea');oval(k*11,14,4,8,'#f4f1ea')}
-    oval(0,3,12,20,'#8b8f99');g.strokeStyle='#666b76';g.lineWidth=2.5;g.beginPath();for(const k of[-4,4,12]){g.moveTo(-9,k);g.lineTo(9,k)}g.stroke();
-    for(const k of[-1,1]){g.fillStyle='#8b8f99';g.beginPath();g.moveTo(k*4,-28);g.lineTo(k*12,-37);g.lineTo(k*12,-21);g.fill()}
-    oval(0,-22,11,10,'#9aa0aa');for(const k of[-1,1]){oval(k*4.5,-25,2.6,3,'#c9e86a');oval(k*4.5,-25,1,2.6,'#1c130d')}
-    oval(0,-31,2.2,1.6,'#f29a9a');g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();for(const k of[-1,1])for(const j of[-2,3]){g.moveTo(k*4,-29);g.lineTo(k*17,-29+j)}g.stroke();
+    creatureArt('cat',{action:this.st==='strike',bite:this.st==='strike'?1:0,haste:this.st==='warn'?5:1});
     g.restore()
   }
 }

@@ -66,22 +66,14 @@ class Gull extends Hunter {
   get name(){return'Gull'} get see(){return 120} get reach(){return 135} get speed(){return 260} get warnT(){return .8} get duckToo(){return false} get cry(){return'gull'}
   body(x,y,out){
     const wet=!out&&this.afloat,heading=this.side?Math.PI/2:-Math.PI/2;
-    const a=this.st!=='sit'?this.a:this.swim?heading+Math.sin(S.t*2)*.07:(this.side?-.9:.9)+Math.sin(S.t*.7+this.side*3)*.25,flap=Math.sin(S.t*18);
+    const a=this.st!=='sit'?this.a:this.swim?heading+Math.sin(S.t*2)*.07:(this.side?-.9:.9)+Math.sin(S.t*.7+this.side*3)*.25;
     // на воде: круги и расходящийся след вместо лапок
     if(wet){g.strokeStyle='rgba(225,245,255,.55)';g.lineWidth=2;
       if(this.swim&&this.st==='sit'){const d=this.side?-1:1;for(const k of[-1,1]){g.beginPath();g.moveTo(x+d*8,y+k*9);g.lineTo(x+d*46,y+k*22+Math.sin(S.t*5)*2);g.stroke()}}
       g.beginPath();g.ellipse(x,y+2,29+Math.sin(S.t*3)*2,23,0,0,7);g.stroke()}
     else oval(x+(out?18:4),y+(out?34:6),out?21:16,out?16:22,'rgba(10,40,60,.28)');
     g.save();g.translate(x,y);g.rotate(a);g.scale(1.32,1.32);
-    if(out)for(const k of[-1,1]){g.save();g.scale(k*(1-.25*Math.abs(flap)),1);g.rotate(flap*.2);
-      g.fillStyle='#b9c4cc';g.beginPath();g.moveTo(5,-8);g.quadraticCurveTo(26,-18,48,0);g.quadraticCurveTo(24,2,5,9);g.fill();
-      g.fillStyle='#2b3238';g.beginPath();g.moveTo(35,-9);g.lineTo(48,0);g.lineTo(33,0);g.fill();g.restore()}
-    else if(!wet){g.strokeStyle='#e8933a';g.lineWidth=2.5;g.beginPath();g.moveTo(-4,8);g.lineTo(-6,20);g.moveTo(4,8);g.lineTo(6,20);g.stroke()}
-    oval(0,0,10,18,'#f8fafb');
-    g.fillStyle='#f8fafb';g.beginPath();g.moveTo(-7,12);g.lineTo(0,27);g.lineTo(7,12);g.fill();
-    if(!out){for(const k of[-1,1])oval(k*6,3,5,15,'#aeb9c2');g.fillStyle='#2b3238';g.beginPath();g.moveTo(-6,12);g.lineTo(0,26);g.lineTo(6,12);g.fill()}
-    oval(0,-18,7.5,8,'#fff');g.fillStyle='#f2b21c';g.beginPath();g.moveTo(-3,-24);g.lineTo(0,-36);g.lineTo(3,-24);g.fill();
-    for(const k of[-1,1])oval(k*4,-20,1.4,1.4,'#1c2226');
+    creatureArt('gull',{action:out,land:!wet});
     g.restore()
   }
 }
@@ -116,19 +108,10 @@ class Fox extends Hunter {
   }
   get name(){return'Fox'} get see(){return 125} get reach(){return 115} get speed(){return 320} get warnT(){return .85} get duckToo(){return true} get cry(){return'fox'}
   body(x,y,out){
-    const step=this.walk?Math.sin(S.t*11)*5:0,a=this.st!=='sit'?this.a:this.walk?(this.wading?this.a:Math.sin(S.t*5.5)*.07):(this.side?-1.2:1.2)+Math.sin(S.t*.6+this.side*2)*.2,wag=Math.sin(S.t*(this.st==='warn'?9:2))*.3,stretch=this.st==='strike'?1.2:this.st==='warn'?.88:1;
+    const a=this.st!=='sit'?this.a:this.walk?(this.wading?this.a:Math.sin(S.t*5.5)*.07):(this.side?-1.2:1.2)+Math.sin(S.t*.6+this.side*2)*.2,stretch=this.st==='strike'?1.2:this.st==='warn'?.88:1;
     oval(x+4,y+7,16,30,'rgba(10,40,60,.28)');
     g.save();g.translate(x,y);g.rotate(a);g.scale(1,stretch);
-    // хвост с белым кончиком
-    g.save();g.translate(0,20);g.rotate(wag);oval(0,18,11,23,'#d9691f');oval(0,35,7,10,'#fbf3ea');g.restore();
-    // лапы
-    for(const k of[-1,1]){oval(k*13,(this.st==='strike'?-24:-10)+step*k,4,9,'#3a2418');oval(k*13,(this.st==='strike'?24:16)-step*k,4,9,'#3a2418')}
-    oval(0,3,14,24,'#e8772a');oval(0,6,7,17,'#d9691f');
-    // голова: уши, морда, нос
-    g.fillStyle='#e8772a';g.beginPath();g.moveTo(-13,-24);g.lineTo(0,-48);g.lineTo(13,-24);g.quadraticCurveTo(0,-14,-13,-24);g.fill();
-    for(const k of[-1,1]){g.fillStyle='#3a2418';g.beginPath();g.moveTo(k*5,-24);g.lineTo(k*15,-18);g.lineTo(k*13,-32);g.fill();
-      g.fillStyle='#fbf3ea';g.beginPath();g.moveTo(k*11,-25);g.lineTo(0,-48);g.lineTo(k*3,-30);g.fill();oval(k*5,-30,1.8,1.8,'#1c130d')}
-    oval(0,-47,3,3,'#1c130d');
+    creatureArt('fox',{walk:this.walk,action:this.st==='strike',bite:this.st==='strike'?1:0,haste:this.st==='warn'?4.5:1});
     g.restore()
   }
 }
@@ -163,7 +146,7 @@ class Pike extends Hunter {
     const vx=Math.sin(this.a),vy=-Math.cos(this.a),sc=OXBOW.len/PIKE.w,pad=30,n=14;
     // рот: приоткрыт перед броском, распахнут в броске, чуть открыт с добычей
     const bite=this.st==='strike'?1:this.st==='warn'?.45+Math.sin(S.t*14)*.25:this.got?.35:0;
-    const cv=prefabSheet(PIKE,pikeSheet,S.t,bite,out?3:1,pad),sw=cv.width/n,dw=sw*sc,H_=cv.height*sc;
+    const cv=prefabSheet(PIKE,pikeSheet,S.t,{bite,action:out,haste:out?3:1},pad),sw=cv.width/n,dw=sw*sc,H_=cv.height*sc;
     g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx)+Math.PI);if(vx>0)g.scale(1,-1);
     // полосками поперёк: тело чуть изгибается, в глубине рукавов растворяется
     for(let i=0;i<n;i++){const k=i/n,off=Math.sin(S.t*(out?14:3.2)-k*5)*k*k*(out?7:4),left=-4-pad*sc+i*dw,sx=x-vx*(left+dw/2);

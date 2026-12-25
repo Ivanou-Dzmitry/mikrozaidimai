@@ -12,36 +12,46 @@ button.on{background:#2f8fc4;color:#fff}
 input[type=range]{width:100%}
 small{color:#5b7280}
 </style></head><body><main>
-<canvas id="c" width="600" height="360"></canvas>
-<div class="row"><button id="mMove" class="on">Двигать деталь</button><button id="mPivot">Двигать ось</button><button id="bite">Укус</button><button id="pause">Пауза</button></div>
-<small>Выберите деталь, тащите пальцем по картинке. Жёлтая точка: ось вращения. Нос рыбы смотрит влево. Первая в списке деталь лежит ниже всех.</small>
+<div class="row"><select id="who" style="font:inherit;padding:10px;border-radius:10px;width:100%"></select></div>
+<canvas id="c" width="600" height="440"></canvas>
+<div class="row"><button id="mMove" class="on">Двигать деталь</button><button id="mPivot">Двигать ось</button><button id="bite">Действие</button><button id="walk">Ходьба</button><button id="land">На суше</button><button id="pause">Пауза</button></div>
+<small>Выберите деталь, тащите пальцем по картинке. Жёлтая точка: ось вращения. Щука смотрит носом влево, остальные вверх. Первая в списке деталь лежит ниже всех. «Действие»: бросок или полёт.</small>
 <div class="row" id="list"></div>
 <div class="row"><button id="down">Ниже</button><button id="up">Выше</button><button id="hide">Скрыть</button><button id="del">Удалить</button><label class="btn">Добавить PNG<input id="add" type="file" accept="image/png,image/webp" multiple hidden></label><label class="btn">Заменить картинку<input id="swap" type="file" accept="image/png,image/webp" hidden></label></div>
+<div class="sl" style="grid-template-columns:9em 1fr"><span>Когда видна</span><select id="when" style="font:inherit;padding:6px"><option value="always">всегда</option><option value="action">только в действии</option><option value="rest">только в покое</option><option value="land">только на суше</option><option value="swim">только на плаву</option></select></div>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="gait"> Двигается только на ходу</label>
 <div id="sliders"></div>
 <div class="row"><button id="save">Экспорт в файл</button><button id="copy">Копировать JSON</button><label class="btn">Открыть JSON<input id="open" type="file" accept=".json,application/json" hidden></label><button id="reset">Начать заново</button></div>
 <small id="msg">Изменения сохраняются в этом браузере. Готовый файл пришлите Claude, чтобы он попал в игру.</small>
 </main>
 <script>
 {{prefab_js}}
-const START={{pike}};
-const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),KEY='prefab-editor';
-const clean=()=>({name:pf.name,w:pf.w,h:pf.h,parts:pf.parts.map(({im,...p})=>p)});
+const ALL={{prefabs}};
+const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),KEY=()=>'prefab-editor:'+pf.name;
+const clean=()=>({name:pf.name,title:pf.title,w:pf.w,h:pf.h,game:pf.game,parts:pf.parts.map(({im,...p})=>p)});
 const say=t=>$('msg').textContent=t;
-let pf,sel=0,mode='move',biting=false,paused=false,time=0,last=0,drag=null;
-function use(data){pf=loadPrefab(JSON.parse(JSON.stringify(data)));sel=pf.parts.length-1;ui()}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(clean()))}catch(e){say('Браузер не сохраняет изменения: сделайте Экспорт.')}}
-const SL=[['scale','Размер',.2,3,.01],['rot','Наклон, °',-180,180,1],['swing','Качание, °',0,45,.5],['speed','Скорость',0,15,.1],['phase','Сдвиг качания',0,6.3,.1],['open','Открытие при укусе, °',-60,60,1]];
-for(const [k,name,min,max,step] of SL){const d=document.createElement('div');d.className='sl';d.innerHTML=`<span>${name}</span><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}"><output id="o_${k}"></output>`;$('sliders').append(d);
+let pf,sel=0,mode='move',biting=false,walking=false,onland=false,paused=false,time=0,last=0,drag=null;
+function use(data){pf=loadPrefab(JSON.parse(JSON.stringify(data)));box=null;sel=pf.parts.length-1;ui()}
+function store(){try{localStorage.setItem(KEY(),JSON.stringify(clean()))}catch(e){say('Браузер не сохраняет изменения: сделайте Экспорт.')}}
+const SL=[['scale','Размер',.2,3,.01],['rot','Наклон, °',-180,180,1],['swing','Качание, °',0,45,.5],['speed','Скорость',0,15,.1],['phase','Сдвиг качания',0,6.3,.1],['open','Поворот при действии, °',-60,60,1],['shift','Сдвиг при действии',-80,80,1],['slide','Шаг (вдоль тела)',0,60,1]];
+for(const [k,name,min,max,step] of SL){const d=document.createElement('div');d.className='sl';d.innerHTML=`<span>${name}</span><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}"><output id="o_${k}"></output>`;$('sliders').append(d);d.querySelector('input').dataset.k=k;
   d.querySelector('input').oninput=e=>{const p=pf.parts[sel];if(!p)return;p[k]=+e.target.value;$('o_'+k).value=p[k];store()}}
 function ui(){
   $('list').replaceChildren(...pf.parts.map((p,i)=>{const b=document.createElement('button');b.textContent=(p.hidden?'(скрыта) ':'')+p.name;b.className=i===sel?'on':'';b.onclick=()=>{sel=i;ui()};return b}));
-  const p=pf.parts[sel];if(p)for(const [k] of SL){$('s_'+k).value=p[k];$('o_'+k).value=p[k]}}
-const view=()=>{const z=Math.min(cv.width/(pf.w+80),cv.height/(pf.h+120));return{z,x:(cv.width-pf.w*z)/2,y:(cv.height-pf.h*z)/2}};
+  const p=pf.parts[sel];if(p){for(const [k] of SL){$('s_'+k).value=p[k]||0;$('o_'+k).value=p[k]||0}$('when').value=p.when||'always';$('gait').checked=!!p.gait}}
+/** вписываем все детали, включая крылья за пределами рамки; границы считаются при смене зверя, чтобы картинка не прыгала под пальцем */
+let box=null;
+function bounds(){let a=0,b=0,c_=pf.w,d=pf.h;for(const p of pf.parts){if(!p.im.width)return null;const x=p.px+(p.x-p.px)*p.scale,y=p.py+(p.y-p.py)*p.scale;a=Math.min(a,x);b=Math.min(b,y);c_=Math.max(c_,x+p.im.width*p.scale);d=Math.max(d,y+p.im.height*p.scale)}
+  const m=Math.max(c_-a,d-b)*.08;return{x:a-m,y:b-m,w:c_-a+2*m,h:d-b+2*m}}
+const view=()=>{const r=box||bounds()||{x:0,y:0,w:pf.w,h:pf.h};if(!box&&bounds())box=r;const z=Math.min(cv.width/r.w,cv.height/r.h);return{z,x:(cv.width-r.w*z)/2-r.x*z,y:(cv.height-r.h*z)/2-r.y*z}};
 function frame(now){
   if(!paused)time+=Math.min(.05,(now-last)/1000);last=now;
   const v=view();c.clearRect(0,0,cv.width,cv.height);c.save();c.translate(v.x,v.y);c.scale(v.z,v.z);
   c.strokeStyle='#ffffff30';c.lineWidth=1/v.z;c.strokeRect(0,0,pf.w,pf.h);
-  drawPrefab(c,pf,time,biting?(Math.sin(time*6)+1)/2:0,biting?3:1);
+  drawPrefab(c,pf,time,{action:biting,bite:biting?(Math.sin(time*6)+1)/2:0,haste:biting&&pf.name!=='gull'&&!pf.name.startsWith('d')?3:1,walk:walking,land:onland});
+  // выбранную деталь, которой сейчас не видно (крылья в покое), показываем полупрозрачной
+  const q=pf.parts[sel],st={action:biting,bite:biting?(Math.sin(time*6)+1)/2:0,haste:biting&&pf.name!=='gull'&&!pf.name.startsWith('d')?3:1,walk:walking,land:onland};
+  if(q&&!q.hidden&&((q.when==='action'&&!st.action)||(q.when==='rest'&&st.action)||(q.when==='land'&&(!st.land||st.action))||(q.when==='swim'&&(st.land||st.action)))){c.globalAlpha=.45;drawPrefab(c,{parts:[{...q,when:'always'}]},time,st);c.globalAlpha=1}
   const p=pf.parts[sel];if(p){c.fillStyle='#ffd23f';c.strokeStyle='#000';c.beginPath();c.arc(p.px,p.py,6/v.z,0,7);c.fill();c.stroke()}
   c.restore();requestAnimationFrame(frame)}
 const at=e=>{const r=cv.getBoundingClientRect(),v=view();return[((e.clientX-r.left)*cv.width/r.width-v.x)/v.z,((e.clientY-r.top)*cv.height/r.height-v.y)/v.z]};
@@ -51,6 +61,14 @@ cv.onpointerup=cv.onpointercancel=()=>{if(drag)store();drag=null};
 const setMode=m=>{mode=m;$('mMove').className=m==='move'?'on':'';$('mPivot').className=m==='pivot'?'on':''};
 $('mMove').onclick=()=>setMode('move');$('mPivot').onclick=()=>setMode('pivot');
 $('bite').onclick=e=>{biting=!biting;e.target.className=biting?'on':''};
+$('walk').onclick=e=>{walking=!walking;e.target.className=walking?'on':''};
+$('land').onclick=e=>{onland=!onland;e.target.className=onland?'on':''};
+$('when').onchange=e=>{const p=pf.parts[sel];if(p){p.when=e.target.value;store()}};
+$('gait').onchange=e=>{const p=pf.parts[sel];if(p){p.gait=e.target.checked;store()}};
+/** сохранённое в браузере или исходное из игры */
+function choose(name){let d=null;try{d=JSON.parse(localStorage.getItem('prefab-editor:'+name))}catch(e){}
+  use(d||ALL.find(a=>a.name===name));$('who').value=name}
+$('who').onchange=e=>choose(e.target.value);
 $('pause').onclick=e=>{paused=!paused;e.target.className=paused?'on':''};
 const shift=d=>{const j=sel+d;if(j<0||j>=pf.parts.length)return;[pf.parts[sel],pf.parts[j]]=[pf.parts[j],pf.parts[sel]];sel=j;ui();store()};
 $('down').onclick=()=>shift(-1);$('up').onclick=()=>shift(1);
@@ -59,12 +77,11 @@ $('del').onclick=()=>{const p=pf.parts[sel];if(p&&confirm('Удалить дет
 /** картинка из файла, не шире 600 пикселей */
 const read=file=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,600/i.width),o=document.createElement('canvas');o.width=Math.round(i.width*k);o.height=Math.round(i.height*k);o.getContext('2d').drawImage(i,0,0,o.width,o.height);const im=new Image();im.onload=()=>ok(im);im.src=o.toDataURL('image/webp',.9);URL.revokeObjectURL(i.src)};i.onerror=no;i.src=URL.createObjectURL(file)});
 $('add').onchange=async e=>{for(const f of e.target.files){try{const im=await read(f),x=(pf.w-im.width)/2,y=(pf.h-im.height)/2;
-  pf.parts.push({name:f.name.replace(/\.\w+$/,''),img:im.src,im,x,y,px:x+im.width/2,py:y+im.height/2,scale:1,rot:0,swing:0,speed:3,phase:0,open:0});sel=pf.parts.length-1}catch(err){say('Не открылась картинка '+f.name)}}e.target.value='';ui();store()};
+  pf.parts.push({when:'always',gait:false,shift:0,slide:0,name:f.name.replace(/\.\w+$/,''),img:im.src,im,x,y,px:x+im.width/2,py:y+im.height/2,scale:1,rot:0,swing:0,speed:3,phase:0,open:0});sel=pf.parts.length-1}catch(err){say('Не открылась картинка '+f.name)}}e.target.value='';ui();store()};
 $('swap').onchange=async e=>{const p=pf.parts[sel],f=e.target.files[0];e.target.value='';if(!p||!f)return;try{const im=await read(f);p.im=im;p.img=im.src;store()}catch(err){say('Не открылась картинка '+f.name)}};
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(clean())],{type:'application/json'}));a.download=pf.name+'.prefab.json';a.click();say('Файл '+a.download+' скачивается.')};
 $('copy').onclick=()=>navigator.clipboard.writeText(JSON.stringify(clean())).then(()=>say('JSON скопирован.'),()=>say('Не получилось скопировать: используйте Экспорт.'));
-$('open').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.parts)||!d.parts.every(p=>String(p.img).startsWith('data:image/')))throw 0;use(d);store();say('Открыто: '+f.name)}catch(err){say('Это не файл префаба.')}};
-$('reset').onclick=()=>{if(confirm('Вернуть щуку из игры? Ваши изменения пропадут.')){use(START);store()}};
-let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-use(saved||START);requestAnimationFrame(frame);
+$('open').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!ALL.some(a=>a.name===d.name)||!Array.isArray(d.parts)||!d.parts.every(p=>String(p.img).startsWith('data:image/')))throw 0;use(d);$('who').value=d.name;store();say('Открыто: '+f.name)}catch(err){say('Это не файл префаба.')}};
+$('reset').onclick=()=>{if(confirm('Вернуть «'+pf.title+'» из игры? Ваши изменения пропадут.')){use(ALL.find(a=>a.name===pf.name));store()}};
+$('who').replaceChildren(...ALL.map(a=>new Option(a.title,a.name)));choose('duck');requestAnimationFrame(frame);
 </script></body></html>

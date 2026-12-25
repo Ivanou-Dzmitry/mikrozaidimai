@@ -15,7 +15,7 @@ if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.sk
   drawFloating(){
 const o=this;
 const {x,y}=o;
-g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));if(!S.skin&&!o.ashore&&!onLand(x,y))kidFeet(x,3);follower(0,0);g.restore();if(S.skin)label('She is waiting',x,y+56)
+g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));follower(0,0,false,x,!o.ashore&&!onLand(x,y));g.restore();if(S.skin)label('She is waiting',x,y+56)
   }
 }
 /** лежит ли точка внутри островка (овал, сплюснутый по вертикали как льдина); pad расширяет его */
