@@ -64,22 +64,45 @@ class Whirl extends Entity {
     S.kids=0;S.wake=[];this.cd=4;S.tx=this.x+side*(WHIRL.R+75);S.energy=Math.max(0,S.energy-6);lose('energy',6);
     hurt(1.3);feathers(S.x,y);splash(S.x,y,1);sfx('alarm');say(S.skin?'The whirlpool took her away! Find her':'Your ducklings are scattered!')
   }
-  /** воронка: тёмная середина и пенные спирали, которые вращаются */
+  /** воронка: мягкая прозрачная глубина, спиральные струи и тонкая пена; всё без резких краёв */
   drawWhirl(){
-    const{x,y,size:k}=this,R=WHIRL.R,t=S.t*2.2;
+    const{x,y,size:k}=this,R=WHIRL.R,t=S.t;
     if(!k)return;
-    g.save();g.globalAlpha=Math.min(1,k*1.5);g.translate(x,y);g.scale(k,.8*k); // у льда сжимается до нуля
-    const f=g.createRadialGradient(0,0,4,0,0,R*1.15);f.addColorStop(0,'rgba(3,22,40,.9)');f.addColorStop(.5,'rgba(8,55,88,.55)');f.addColorStop(1,'rgba(20,100,150,0)');
-    oval(0,0,R*1.15,R*1.15,f);
-    g.lineCap='round';
-    for(let arm=0;arm<4;arm++){const a0=t+arm*Math.PI/2;
-      for(let i=0;i<14;i++){const p=i/14,q=(i+1)/14,at=v=>{const a=a0+v*4.2,r=R*(1-v*.88);return[Math.cos(a)*r,Math.sin(a)*r]};
-        g.strokeStyle='rgba(235,250,255,'+(.15+.6*Math.sin(Math.PI*p))+')';g.lineWidth=1.5+4*Math.sin(Math.PI*q);
-        g.beginPath();g.moveTo(...at(p));g.lineTo(...at(q));g.stroke()}}
-    for(let i=0;i<10;i++){const k=(S.t*.35+hash(i*3))%1,a=t*1.3+i*2.1+k*5,r=R*(1.05-k);oval(Math.cos(a)*r,Math.sin(a)*r,3*(1-k)+1,3*(1-k)+1,'rgba(255,255,255,.75)')}
-    g.lineCap='butt';g.restore();
+    whirlArt??=whirlTextures();
+    g.save();g.globalAlpha=Math.min(.85,k*1.3);g.translate(x,y);g.scale(k,.8*k); // у льда сжимается до нуля
+    // накладываем свою текстуру: вода и пена крутятся с разной скоростью, от этого воронка «течёт» внутрь
+    if(whirlArt)whirlArt.forEach((im,n)=>{g.save();g.rotate(t*(n?1.25:1.8));const d=R*2.7;g.drawImage(im,-d/2,-d/2,d,d);g.restore()});
+    for(let i=0;i<9;i++){const q=(t*.28+hash(i*3))%1,a=t*1.7+i*2.1+q*4,r=R*(1.05-q*.9);
+      oval(Math.cos(a)*r,Math.sin(a)*r,2.4*(1-q)+.8,2.4*(1-q)+.8,'rgba(235,250,255,'+(.5*Math.sin(Math.PI*q))+')')}
+    g.restore();
     if(!this.held&&k>.5)label('Whirlpool',Math.max(56,Math.min(W-56,x)),y+R*.8+20,true)
   }
 }
+let whirlArt=null;
+/**
+ * Две текстуры воронки, считаются по точкам один раз: вода (бирюзовые спиральные струи с тёмным глазом) и пена.
+ * Шум берётся в «спиральных» координатах: u вдоль закрутки, r от центра, поэтому всё вытягивается в спираль.
+ */
+function whirlTextures(){
+  const N=320,make_=()=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=N;const q=c_.getContext('2d');return q.createImageData?[c_,q,q.createImageData(N,N)]:null};
+  const water_t=make_(),foam=make_();if(!water_t||!foam)return null;
+  const ease=v=>v*v*(3-2*v),step=(a,b,v)=>ease(Math.max(0,Math.min(1,(v-a)/(b-a))));
+  // гладкий шум, по u замкнутый (период per)
+  const noise=(u,v,per)=>{const i=Math.floor(u),j=Math.floor(v),fu=ease(u-i),fv=ease(v-j),h=(a,b)=>hash(((a%per)+per)%per*57+b*131),
+    a=h(i,j),b=h(i+1,j),c_=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*fu+(c_-a)*fv+(a-b-c_+d)*fu*fv};
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){
+    const dx=(px+.5)/N*2-1,dy=(py+.5)/N*2-1,r=Math.hypot(dx,dy);if(r>=1)continue;
+    const turn=Math.atan2(dy,dx)/(Math.PI*2)+Math.log(r+.06)*.42, // закрутка: чем ближе к центру, тем сильнее
+      big=noise(turn*7,r*4,7),fine=noise(turn*23,r*11,23),hairs=noise(turn*61,r*20,61),
+      streak=big*.5+fine*.32+hairs*.18,at=(py*N+px)*4;
+    // вода: тёмный глаз, светлая бирюза вокруг, к краю растворяется
+    const lit=step(.34,.72,streak)*step(.12,.42,r),eye=1-step(.04,.34,r),W_=water_t[2].data,
+      alpha=(.3+.5*eye+.28*lit)*(1-step(.55,.98,r+(big-.5)*.3));
+    W_[at]=8+lit*105*(1-eye);W_[at+1]=58+lit*150-eye*40;W_[at+2]=96+lit*120-eye*46;W_[at+3]=255*Math.max(0,Math.min(1,alpha));
+    // пена: рваные гребни кольцом, мелкие брызги по краю
+    const crest=step(.56,.8,noise(turn*13,r*9,13)*.55+fine*.25+hairs*.2),ring=step(.2,.45,r)*(1-step(.62,.97,r)),
+      spray=step(.78,.95,noise(turn*47,r*34,47))*step(.4,.6,r)*(1-step(.8,1,r)),F=foam[2].data;
+    F[at]=236;F[at+1]=250;F[at+2]=255;F[at+3]=255*Math.min(1,crest*ring*.72+spray*.5+step(.66,.86,hairs)*ring*.25)}
+  return[water_t,foam].map(([c_,q,im])=>{q.putImageData(im,0,0);return c_})}
 /** гребёт ли игрок изо всех сил (джойстик отведён или нажаты стрелки) */
 const struggling=()=>(main!==null&&Math.hypot(jx,jy)>.3)||!!(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown);

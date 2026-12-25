@@ -40,8 +40,7 @@ function banks(){
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80)/46);n<=(S.d+80)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
    if(e<24)continue; // в устье старицы берега нет
-   if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: забор вдоль берега и крыши домов
-    g.fillStyle='#8a5f3a';g.fillRect(X(e-24)-3,y-12,6,24);g.strokeStyle='#8a5f3a';g.lineWidth=3;g.beginPath();g.moveTo(X(e-24),y-6);g.lineTo(X(e-24),y+40);g.stroke();
+   if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: крыши домов
     if(n%6===3&&e>66){const hx=X(Math.max(24,(e-30)*.5));g.fillStyle='rgba(20,40,55,.25)';g.fillRect(hx-20,y-18,46,52);g.fillStyle=n%12===3?'#c8553d':'#4f7a8a';g.fillRect(hx-23,y-26,46,52);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(hx-23,y-26,23,52);g.fillStyle='#5d3820';g.fillRect(hx+8,y-20,8,8)}}
    if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}
     for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)');

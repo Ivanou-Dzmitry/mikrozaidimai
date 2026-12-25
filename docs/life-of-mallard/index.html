@@ -163,8 +163,7 @@ function banks(){
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80)/46);n<=(S.d+80)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
    if(e<24)continue; // в устье старицы берега нет
-   if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: забор вдоль берега и крыши домов
-    g.fillStyle='#8a5f3a';g.fillRect(X(e-24)-3,y-12,6,24);g.strokeStyle='#8a5f3a';g.lineWidth=3;g.beginPath();g.moveTo(X(e-24),y-6);g.lineTo(X(e-24),y+40);g.stroke();
+   if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: крыши домов
     if(n%6===3&&e>66){const hx=X(Math.max(24,(e-30)*.5));g.fillStyle='rgba(20,40,55,.25)';g.fillRect(hx-20,y-18,46,52);g.fillStyle=n%12===3?'#c8553d':'#4f7a8a';g.fillRect(hx-23,y-26,46,52);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(hx-23,y-26,23,52);g.fillStyle='#5d3820';g.fillRect(hx+8,y-20,8,8)}}
    if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}
     for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)');
@@ -1496,23 +1495,46 @@ class Whirl extends Entity {
     S.kids=0;S.wake=[];this.cd=4;S.tx=this.x+side*(WHIRL.R+75);S.energy=Math.max(0,S.energy-6);lose('energy',6);
     hurt(1.3);feathers(S.x,y);splash(S.x,y,1);sfx('alarm');say(S.skin?'The whirlpool took her away! Find her':'Your ducklings are scattered!')
   }
-  /** воронка: тёмная середина и пенные спирали, которые вращаются */
+  /** воронка: мягкая прозрачная глубина, спиральные струи и тонкая пена; всё без резких краёв */
   drawWhirl(){
-    const{x,y,size:k}=this,R=WHIRL.R,t=S.t*2.2;
+    const{x,y,size:k}=this,R=WHIRL.R,t=S.t;
     if(!k)return;
-    g.save();g.globalAlpha=Math.min(1,k*1.5);g.translate(x,y);g.scale(k,.8*k); // у льда сжимается до нуля
-    const f=g.createRadialGradient(0,0,4,0,0,R*1.15);f.addColorStop(0,'rgba(3,22,40,.9)');f.addColorStop(.5,'rgba(8,55,88,.55)');f.addColorStop(1,'rgba(20,100,150,0)');
-    oval(0,0,R*1.15,R*1.15,f);
-    g.lineCap='round';
-    for(let arm=0;arm<4;arm++){const a0=t+arm*Math.PI/2;
-      for(let i=0;i<14;i++){const p=i/14,q=(i+1)/14,at=v=>{const a=a0+v*4.2,r=R*(1-v*.88);return[Math.cos(a)*r,Math.sin(a)*r]};
-        g.strokeStyle='rgba(235,250,255,'+(.15+.6*Math.sin(Math.PI*p))+')';g.lineWidth=1.5+4*Math.sin(Math.PI*q);
-        g.beginPath();g.moveTo(...at(p));g.lineTo(...at(q));g.stroke()}}
-    for(let i=0;i<10;i++){const k=(S.t*.35+hash(i*3))%1,a=t*1.3+i*2.1+k*5,r=R*(1.05-k);oval(Math.cos(a)*r,Math.sin(a)*r,3*(1-k)+1,3*(1-k)+1,'rgba(255,255,255,.75)')}
-    g.lineCap='butt';g.restore();
+    whirlArt??=whirlTextures();
+    g.save();g.globalAlpha=Math.min(.85,k*1.3);g.translate(x,y);g.scale(k,.8*k); // у льда сжимается до нуля
+    // накладываем свою текстуру: вода и пена крутятся с разной скоростью, от этого воронка «течёт» внутрь
+    if(whirlArt)whirlArt.forEach((im,n)=>{g.save();g.rotate(t*(n?1.25:1.8));const d=R*2.7;g.drawImage(im,-d/2,-d/2,d,d);g.restore()});
+    for(let i=0;i<9;i++){const q=(t*.28+hash(i*3))%1,a=t*1.7+i*2.1+q*4,r=R*(1.05-q*.9);
+      oval(Math.cos(a)*r,Math.sin(a)*r,2.4*(1-q)+.8,2.4*(1-q)+.8,'rgba(235,250,255,'+(.5*Math.sin(Math.PI*q))+')')}
+    g.restore();
     if(!this.held&&k>.5)label('Whirlpool',Math.max(56,Math.min(W-56,x)),y+R*.8+20,true)
   }
 }
+let whirlArt=null;
+/**
+ * Две текстуры воронки, считаются по точкам один раз: вода (бирюзовые спиральные струи с тёмным глазом) и пена.
+ * Шум берётся в «спиральных» координатах: u вдоль закрутки, r от центра, поэтому всё вытягивается в спираль.
+ */
+function whirlTextures(){
+  const N=320,make_=()=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=N;const q=c_.getContext('2d');return q.createImageData?[c_,q,q.createImageData(N,N)]:null};
+  const water_t=make_(),foam=make_();if(!water_t||!foam)return null;
+  const ease=v=>v*v*(3-2*v),step=(a,b,v)=>ease(Math.max(0,Math.min(1,(v-a)/(b-a))));
+  // гладкий шум, по u замкнутый (период per)
+  const noise=(u,v,per)=>{const i=Math.floor(u),j=Math.floor(v),fu=ease(u-i),fv=ease(v-j),h=(a,b)=>hash(((a%per)+per)%per*57+b*131),
+    a=h(i,j),b=h(i+1,j),c_=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*fu+(c_-a)*fv+(a-b-c_+d)*fu*fv};
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){
+    const dx=(px+.5)/N*2-1,dy=(py+.5)/N*2-1,r=Math.hypot(dx,dy);if(r>=1)continue;
+    const turn=Math.atan2(dy,dx)/(Math.PI*2)+Math.log(r+.06)*.42, // закрутка: чем ближе к центру, тем сильнее
+      big=noise(turn*7,r*4,7),fine=noise(turn*23,r*11,23),hairs=noise(turn*61,r*20,61),
+      streak=big*.5+fine*.32+hairs*.18,at=(py*N+px)*4;
+    // вода: тёмный глаз, светлая бирюза вокруг, к краю растворяется
+    const lit=step(.34,.72,streak)*step(.12,.42,r),eye=1-step(.04,.34,r),W_=water_t[2].data,
+      alpha=(.3+.5*eye+.28*lit)*(1-step(.55,.98,r+(big-.5)*.3));
+    W_[at]=8+lit*105*(1-eye);W_[at+1]=58+lit*150-eye*40;W_[at+2]=96+lit*120-eye*46;W_[at+3]=255*Math.max(0,Math.min(1,alpha));
+    // пена: рваные гребни кольцом, мелкие брызги по краю
+    const crest=step(.56,.8,noise(turn*13,r*9,13)*.55+fine*.25+hairs*.2),ring=step(.2,.45,r)*(1-step(.62,.97,r)),
+      spray=step(.78,.95,noise(turn*47,r*34,47))*step(.4,.6,r)*(1-step(.8,1,r)),F=foam[2].data;
+    F[at]=236;F[at+1]=250;F[at+2]=255;F[at+3]=255*Math.min(1,crest*ring*.72+spray*.5+step(.66,.86,hairs)*ring*.25)}
+  return[water_t,foam].map(([c_,q,im])=>{q.putImageData(im,0,0);return c_})}
 /** гребёт ли игрок изо всех сил (джойстик отведён или нажаты стрелки) */
 const struggling=()=>(main!==null&&Math.hypot(jx,jy)>.3)||!!(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown);
 
@@ -1679,7 +1701,7 @@ const ARMSTONES=[{k:.36,lane:.12,r:29},{k:.68,lane:.85,r:33}];
 const inflowAt=y=>S.list.find(s=>s.k==='inflow'&&Math.abs(y-s.y)<INFLOW.half);
 const INFLOW={half:75,near:230,far:130,cost:12,weak:.35,strong:60};
 /** камни в потоке: k доля пути от устья, dy сдвиг поперёк струи, r радиус */
-const STONES=[{k:.4,dy:-26,r:33},{k:.73,dy:30,r:37}];
+const STONES=[{k:.4,dy:-26,r:23},{k:.73,dy:30,r:37}]; // один маленький, другой крупный
 /** Боковой приток: узкий быстрый поток сносит утку и прибивает к противоположному берегу. */
 class Inflow extends Entity {
   init(){this.y=-130;this.side=Math.random()<.5?0:1;this.in=false}
@@ -1701,8 +1723,16 @@ class Inflow extends Entity {
     const step=Math.min(v*dt,Math.max(0,(end-S.x)*d));S.x+=d*step;S.tx+=d*step;
   }
   stones(){return STONES.map(s=>({x:this.across(s.k),y:this.y+s.dy,r:s.r}))}
-  /** на камень можно залезть: отдых и чистка перьев */
-  interact(dt,y){if(this.stones().some(s=>Math.hypot(S.x-s.x,(y-s.y)/.75)<s.r))S.isle=1}
+  /** на камень можно залезть (отдых и чистка перьев), а можно обплыть: в середину залезаем, краем задели — соскальзываем мимо */
+  interact(dt,y){
+    if(S.fly||S.dive>0)return;
+    let on=-1;
+    this.stones().forEach((s,n)=>{const dx=S.x-s.x,dy=y-s.y,d=Math.hypot(dx,dy/.75);
+      if(d<s.r&&(this.on===n||Math.abs(dx)<=s.r*.55||Math.abs(dy)<=s.r*.3)){on=n;return} // уже сидим, идём в середину или поток прижал сбоку
+      const k=dy/(s.r*.75+24);if(Math.abs(k)>=1||this.on===n)return;
+      const side=Math.sign(dx)||1,need=(s.r+14)*Math.sqrt(1-k*k);
+      if(Math.abs(dx)>s.r*.55&&Math.abs(dy)>s.r*.3&&Math.abs(dx)<need){const step=Math.min(need-Math.abs(dx),230*dt);S.x+=side*step;S.tx+=side*step}});
+    this.on=on;if(on>=0)S.isle=1}
   /** устье в берегу и струя поперёк реки; рисуется поверх берега */
   drawRocks(){
     const{y}=this,d=this.side?-1:1,edge=this.side?W:0,m=this.across(0),H_=INFLOW.half;
@@ -2104,10 +2134,23 @@ function kidWakes(x,y){if(S.skin){const m=mateHead();if(m)duckWake(S.wake2,m);re
 // Отрисовка утки игрока и тех, кто за ней.
 /** тень на воде под летящим: чем выше, тем дальше и бледнее */
 const airShadow=(x,y,rx,ry,h)=>oval(x+16*h,y+34*h,rx*(1-.2*h),ry*(1-.2*h),'rgba(4,28,45,'+(.32*h)+')');
+/** тонкий пунктир «мы вместе»: от утки по цепочке к утятам или подруге; связь порвалась, и он быстро тает */
+let tieAlpha=0,tiePts=[],tieT=0;
+function familyTie(x,y){
+ const dt=Math.max(0,Math.min(.05,S.t-tieT));tieT=S.t;
+ const on=S.kids>0&&!S.fly&&S.dive<=0;
+ if(on){tiePts=[{x,y:y+30}];for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y);tiePts.push({x:p.x,y:p.y-(S.skin?30:0)})}}
+ tieAlpha=Math.max(0,Math.min(1,tieAlpha+(on?dt*3:-dt*4)));
+ if(!tieAlpha||tiePts.length<2)return;
+ g.strokeStyle='rgba(255,247,225,'+(.5*tieAlpha)+')';g.lineWidth=1.4;g.lineCap='round';g.setLineDash?.([2,7]);
+ g.beginPath();g.moveTo(tiePts[0].x,tiePts[0].y);
+ for(let i=1;i<tiePts.length;i++){const a=tiePts[i-1],b=tiePts[i];g.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.12,(a.y+b.y)/2-(b.x-a.x)*.12,b.x,b.y)}
+ g.stroke();g.setLineDash?.([]);g.lineCap='butt'}
 function duck(){
  const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
  if(S.dive<=0)kidWakes(x,y);
+ familyTie(x,y);
  for(let n=0;n<S.kids;n++){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1),lost=S.dive>0;
   let ang=(S.tilts[m]??0)+Math.sin(S.t*.8+n*2.3)*.28+Math.sin(S.t*.35+n*5)*.22,ox=Math.sin(S.t*1.1+n*1.9)*2.5,oy=Math.sin(S.t*2.4+n)*1.5;
   if(lost&&S.skin){ang=Math.sin(S.t*1.1)*.6;ox=0}else if(lost){if(n%2===0){ang=S.t*1.6+n*1.5;ox=Math.cos(S.t*1.6+n)*7;oy=Math.sin(S.t*1.6+n)*5}else ang=Math.sin(S.t*2+n)*1.3}

@@ -1,10 +1,23 @@
 // Отрисовка утки игрока и тех, кто за ней.
 /** тень на воде под летящим: чем выше, тем дальше и бледнее */
 const airShadow=(x,y,rx,ry,h)=>oval(x+16*h,y+34*h,rx*(1-.2*h),ry*(1-.2*h),'rgba(4,28,45,'+(.32*h)+')');
+/** тонкий пунктир «мы вместе»: от утки по цепочке к утятам или подруге; связь порвалась, и он быстро тает */
+let tieAlpha=0,tiePts=[],tieT=0;
+function familyTie(x,y){
+ const dt=Math.max(0,Math.min(.05,S.t-tieT));tieT=S.t;
+ const on=S.kids>0&&!S.fly&&S.dive<=0;
+ if(on){tiePts=[{x,y:y+30}];for(let n=0;n<S.kids;n++){const p=kidPos(n,x,y);tiePts.push({x:p.x,y:p.y-(S.skin?30:0)})}}
+ tieAlpha=Math.max(0,Math.min(1,tieAlpha+(on?dt*3:-dt*4)));
+ if(!tieAlpha||tiePts.length<2)return;
+ g.strokeStyle='rgba(255,247,225,'+(.5*tieAlpha)+')';g.lineWidth=1.4;g.lineCap='round';g.setLineDash?.([2,7]);
+ g.beginPath();g.moveTo(tiePts[0].x,tiePts[0].y);
+ for(let i=1;i<tiePts.length;i++){const a=tiePts[i-1],b=tiePts[i];g.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.12,(a.y+b.y)/2-(b.x-a.x)*.12,b.x,b.y)}
+ g.stroke();g.setLineDash?.([]);g.lineCap='butt'}
 function duck(){
  const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
  if(S.dive<=0)kidWakes(x,y);
+ familyTie(x,y);
  for(let n=0;n<S.kids;n++){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1),lost=S.dive>0;
   let ang=(S.tilts[m]??0)+Math.sin(S.t*.8+n*2.3)*.28+Math.sin(S.t*.35+n*5)*.22,ox=Math.sin(S.t*1.1+n*1.9)*2.5,oy=Math.sin(S.t*2.4+n)*1.5;
   if(lost&&S.skin){ang=Math.sin(S.t*1.1)*.6;ox=0}else if(lost){if(n%2===0){ang=S.t*1.6+n*1.5;ox=Math.cos(S.t*1.6+n)*7;oy=Math.sin(S.t*1.6+n)*5}else ang=Math.sin(S.t*2+n)*1.3}

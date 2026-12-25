@@ -121,7 +121,7 @@ const ARMSTONES=[{k:.36,lane:.12,r:29},{k:.68,lane:.85,r:33}];
 const inflowAt=y=>S.list.find(s=>s.k==='inflow'&&Math.abs(y-s.y)<INFLOW.half);
 const INFLOW={half:75,near:230,far:130,cost:12,weak:.35,strong:60};
 /** камни в потоке: k доля пути от устья, dy сдвиг поперёк струи, r радиус */
-const STONES=[{k:.4,dy:-26,r:33},{k:.73,dy:30,r:37}];
+const STONES=[{k:.4,dy:-26,r:23},{k:.73,dy:30,r:37}]; // один маленький, другой крупный
 /** Боковой приток: узкий быстрый поток сносит утку и прибивает к противоположному берегу. */
 class Inflow extends Entity {
   init(){this.y=-130;this.side=Math.random()<.5?0:1;this.in=false}
@@ -143,8 +143,16 @@ class Inflow extends Entity {
     const step=Math.min(v*dt,Math.max(0,(end-S.x)*d));S.x+=d*step;S.tx+=d*step;
   }
   stones(){return STONES.map(s=>({x:this.across(s.k),y:this.y+s.dy,r:s.r}))}
-  /** на камень можно залезть: отдых и чистка перьев */
-  interact(dt,y){if(this.stones().some(s=>Math.hypot(S.x-s.x,(y-s.y)/.75)<s.r))S.isle=1}
+  /** на камень можно залезть (отдых и чистка перьев), а можно обплыть: в середину залезаем, краем задели — соскальзываем мимо */
+  interact(dt,y){
+    if(S.fly||S.dive>0)return;
+    let on=-1;
+    this.stones().forEach((s,n)=>{const dx=S.x-s.x,dy=y-s.y,d=Math.hypot(dx,dy/.75);
+      if(d<s.r&&(this.on===n||Math.abs(dx)<=s.r*.55||Math.abs(dy)<=s.r*.3)){on=n;return} // уже сидим, идём в середину или поток прижал сбоку
+      const k=dy/(s.r*.75+24);if(Math.abs(k)>=1||this.on===n)return;
+      const side=Math.sign(dx)||1,need=(s.r+14)*Math.sqrt(1-k*k);
+      if(Math.abs(dx)>s.r*.55&&Math.abs(dy)>s.r*.3&&Math.abs(dx)<need){const step=Math.min(need-Math.abs(dx),230*dt);S.x+=side*step;S.tx+=side*step}});
+    this.on=on;if(on>=0)S.isle=1}
   /** устье в берегу и струя поперёк реки; рисуется поверх берега */
   drawRocks(){
     const{y}=this,d=this.side?-1:1,edge=this.side?W:0,m=this.across(0),H_=INFLOW.half;
