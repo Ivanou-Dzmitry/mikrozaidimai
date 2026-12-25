@@ -16,5 +16,5 @@ out.parent.mkdir(exist_ok=True)
 out.write_text((src / 'index.html').read_text(encoding='utf-8').replace('{{code}}', code), encoding='utf-8')
 print(out, len(out.read_bytes()) // 1024, 'KB')
 # редактор префабов: тот же код отрисовки и щука из игры как заготовка
-ed = (root / 'tools' / 'editor.src.html').read_text(encoding='utf-8').replace('{{prefab_js}}', (src / '06_prefab.js').read_text(encoding='utf-8')).replace('{{prefabs}}', '[' + ','.join((root / 'assets' / f'{n}.prefab.json').read_text(encoding='utf-8') for n in ('duck', 'drake', 'duckling', 'gull', 'fox', 'cat', 'pike', 'catfish')) + ']')
+ed = (root / 'tools' / 'editor.src.html').read_text(encoding='utf-8').replace('{{prefab_js}}', (src / '06_prefab.js').read_text(encoding='utf-8')).replace('{{prefabs}}', '[' + ','.join((root / 'assets' / f'{n}.prefab.json').read_text(encoding='utf-8') for n in ('duck', 'drake', 'duckling', 'gull', 'fox', 'cat', 'pike', 'catfish', 'owl')) + ']')
 (root / 'dist' / 'editor.html').write_text(ed, encoding='utf-8')

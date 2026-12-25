@@ -12,7 +12,7 @@ const SHALLOW_SPEED=.72;
  * Проход в сплошном льду: плавная волна. Средний наклон = 2*amp/half = 1.15, поэтому путь по воде
  * примерно в 1.5 раза длиннее прямого; плюс два нырка — по времени выходит как пешком по льду (вдвое медленнее).
  */
-const CHANNEL={width:96,amp:75,half:130};
+const CHANNEL={width:170,vary:38,amp:60,half:320}; // проход в ледяном поле: ширина width±vary, половина изгиба half
 /** Перелёт по двойному касанию джойстика: цена в энергии, время (с), скорость вперёд (px/с) */
 const FLY={cost:25,overLog:6,time:1.2,speed:420};
 /** Урон по здоровью. toxic: в секунду. */
@@ -27,6 +27,7 @@ const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на б�
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
 /** зоны реки: тепло, снег, что объявить и кого позвать пораньше */
 const ZONES={
+ drift:  {warm:-3,snow:.8,msg:['Ice fields','Big floes ahead. Weave between them'],soon:[]},
  wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
  village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},

@@ -8,7 +8,7 @@ function parts(o){if(o.k==='log'){const c=Math.cos(o.a),n=Math.sin(o.a);return[-
 function collide(){
  const sheets=S.list.filter(o=>o.k==='sheet');
  const jam=sheets.flatMap(sh=>sh.pile.map(q=>({k:'floe',jam:1,q,sh,x:q.x,y:sh.y+q.dy,r:q.r})));
- const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore).concat(jam);
+ const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore&&!(o.drift&&o.solid)).concat(jam);
  for(let it=0;it<10;it++){
   const b=f.flatMap(parts);
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const p=b[i],q=b[j];if(p.o===q.o)continue;
@@ -56,6 +56,8 @@ const nearToxic=(sh,z)=>z.y+z.ry+TOXIC_GAP>sh.y&&z.y-z.ry-TOXIC_GAP<sh.y+sh.h;
 function add_(o){
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
+ // в ледоходе и рядом с ним только корм и утята: ни полей, ни островов, ни водоворотов (льдины идут рядами)
+ {const w=S.d-o.y;if(!['food','kid'].includes(o.k)&&[-350,0,350].some(k=>zoneAt(w+k)==='drift'))return}
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
  if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);if(S.list.some(q=>nearLog(o,q)))return}
  else if(S.list.some(q=>q.beam&&nearLog(q,(place(o),o))))return;
@@ -127,6 +129,7 @@ function add_(o){
 function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
  {const p=phase(S.d+S.next.nest+130);if(p>2850&&p<5500)S.next.nest+=5500-p;else if(p>8150&&p<11850)S.next.nest+=11900-p}
+ // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;

@@ -11,14 +11,15 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clie
    if(S.mode==='play'){S.paused=false;tutStart()}else if(S.mode==='start')go()}return}
  if(S.book){if(hit(SHUT))S.book=0;else if(hit(PREV))S.book=S.book%(Math.ceil(ENEMIES.length/4)+1)+1;return}
  if(S.badges){badgesTap(hit);return}
- if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0){S.skin=i;sfx('click')}else if(hit(PLAY))go();else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;return}
+ if(S.set){if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(SETN)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}else if(hit(SETOK))S.set=0;return}
+ if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0){S.skin=i;sfx('click')}else if(hit(PLAY))go();else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;else if(hit(SETB))S.set=1;return}
  // пока есть хоть немного жира, заново только по кнопке: случайный тап не сотрёт партию
  if(S.mode==='over'){if(S.ot>.8){if(hit(REVIVE)&&S.fat>0)revive();else if(!(S.fat>0)||hit(AGAINB))go()}return}
  if(S.mode!=='play'){go();return}
  if(Math.hypot(x-W+42,y-42)<36){sfx('click');pause();return}
  if(tutOn()&&!S.paused&&hit(SKIP)){tutEnd();return}
  if(S.paused){
-  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}
+  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}
   return}
  if(canHeal()&&hit(HEALB)){heal();return}
  if(Math.hypot(x-b.x,y-b.y)<50){dive();return}
@@ -35,9 +36,9 @@ function drop(e){if(e&&e.pointerId===volDrag){volDrag=null;sfx('quack');return} 
  if(!e||e.pointerId===main){main=null;jx=jy=0}}
 addEventListener('pointerup',drop);
 // полный экран браузер разрешает только на отпускании пальца
-c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,r=S.help||S.book||S.badges?null:S.mode==='start'?FULL:S.paused?FULLP:null;
+c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);
-addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
+addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
 addEventListener('keyup',e=>keys[e.key]=0);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&!S.paused)pause()});

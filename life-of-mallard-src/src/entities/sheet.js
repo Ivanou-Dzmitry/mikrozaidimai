@@ -7,12 +7,14 @@ const inHole=(s,h,x,y)=>((x-h.x)/h.rx)**2+((y-s.y-h.y)/h.ry)**2<1;
 const chanX=(s,y)=>{return s.ch.x-s.ch.amp*Math.cos(Math.PI*(y-s.y)/s.ch.half)};
 /** во сколько раз путь по изгибу длиннее прямого в этом месте */
 const chanStretch=(s,y)=>Math.hypot(1,Math.PI*s.ch.amp/s.ch.half*Math.sin(Math.PI*(y-s.y)/s.ch.half));
-const inChannel=(s,x,y)=>!!s.ch&&Math.abs(x-chanX(s,y))<CHANNEL.width/2;
+/** ширина прохода на высоте y: то шире, то уже */
+const chanW=(s,y)=>CHANNEL.width+CHANNEL.vary*Math.sin((y-s.y)/115+s.ch.ph);
+const inChannel=(s,x,y)=>!!s.ch&&Math.abs(x-chanX(s,y))<chanW(s,y)/2;
 /** проход, в полосе высот которого находится точка (x, y) — или undefined */
 const channelAt=(x,y)=>S.list.find(s=>s.k==='sheet'&&s.ch&&y>s.y&&y<s.y+s.h&&inChannel(s,x,y));
 /** куда тянуть утку, плывущую вперёд: по середине прохода, и заранее ко входу снизу */
 function channelAim(){const y=dy();for(const s of S.list)if(s.k==='sheet'&&s.ch&&y>s.y&&y<s.y+s.h+90){
- const ly=Math.min(y-22,s.y+s.h),x=chanX(s,ly);if(Math.abs(S.x-chanX(s,Math.min(y,s.y+s.h)))<CHANNEL.width/2+(y>s.y+s.h?40:6))return x}return null}
+ const ly=Math.min(y-22,s.y+s.h),x=chanX(s,ly);if(Math.abs(S.x-chanX(s,Math.min(y,s.y+s.h)))<chanW(s,Math.min(y,s.y+s.h))/2+(y>s.y+s.h?40:6))return x}return null}
 /** стоит ли точка на льду (не в полынье и не в проходе) */
 function onIce(x,y){if(S.list.some(s=>s.k==='fork'&&s.icy(x,y)))return true;for(const s of S.list)if(s.k==='sheet'&&y>s.y&&y<s.y+s.h&&!inChannel(s,x,y)&&!s.holes.some(h=>inHole(s,h,x,y)))return true;return false}
 /** середина прохода сверху вниз, точками: из них рисуются плавные кромки */
@@ -34,7 +36,7 @@ o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o
   o.edge=[];for(let i=0;i<=20;i++)o.edge.push(i%2?rnd(-4,8):rnd(8,28))
   if(o.solid){
    // с одной стороны — проход по воде (дольше путь, лёгкая еда), с другой — лёд (сытная еда)
-   o.ch={side:Math.random()<.5?0:1,x:0,amp:CHANNEL.amp,half:CHANNEL.half};
+   o.ch={side:Math.random()<.5?0:1,x:0,amp:CHANNEL.amp,half:CHANNEL.half,ph:rnd(0,6)};
    o.items=[.28,.72].map(k=>({dx:rnd(-18,18),x:0,y:o.h*k,c:goodSnack(S.d+o.h),rich:1,got:0}));
    // улитки посередине отрезков прохода
    o.light=[.3,.7].map(k=>({k,y:0,x:0,got:0}));
@@ -45,16 +47,16 @@ const o=this;
 for(const h of o.holes)h.x=water_(h.x,o.y+h.y,h.rx);{const L=edgeL(S.d-o.y+22),R=edgeR(S.d-o.y+22),slot=(W-L-R)/o.pile.length;o.pile.forEach((q,i)=>{q.r=Math.min(q.r,slot/2-4);q.x=L+slot*(i+.5)})}for(const i of o.items)i.x=water_(i.x,o.y+i.y,28)
 if(o.ch){
  // берега вдоль поля неровные: берём самое узкое место, чтобы проход и корм не залезли на сушу
- let L=0,R=0;for(let ly=0;ly<=o.h;ly+=20){L=Math.max(L,edgeL(S.d-o.y-ly));R=Math.max(R,edgeR(S.d-o.y-ly))}
+ const L=0,R=0,max=CHANNEL.width+CHANNEL.vary; // берега у поля расступаются (fieldAt), вся ширина наша
  const d=o.ch.side,free=W-L-R;
- o.ch.amp=Math.max(30,Math.min(CHANNEL.amp,(free-CHANNEL.width-90)/2));o.ch.half=CHANNEL.half*o.ch.amp/CHANNEL.amp; // наклон тот же
- const inset=4+CHANNEL.width/2+o.ch.amp,outer=inset+o.ch.amp+CHANNEL.width/2; // середина прохода и его дальний край от берега
+ o.ch.amp=Math.max(30,Math.min(CHANNEL.amp,(free-max-90)/2));o.ch.half=CHANNEL.half*o.ch.amp/CHANNEL.amp; // наклон тот же
+ const inset=4+max/2+o.ch.amp,outer=inset+o.ch.amp+max/2; // середина прохода и его дальний край от берега
  o.ch.x=d?W-R-inset:L+inset;
  const ice=outer+Math.max(36,(free-outer)/2); // середина ледяной полосы, от берега прохода
  for(const i of o.items)i.x=(d?W-R-ice:L+ice)+i.dx*.5;
  for(const q of o.light){q.y=o.ch.half*(Math.round(o.h*q.k/o.ch.half-.5)+.5);q.x=chanX(o,o.y+q.y)}
  // затор не загораживает вход в проход
- o.pile=o.pile.filter(q=>Math.abs(q.x-chanX(o,o.y))>CHANNEL.width/2+q.r)}
+ o.pile=o.pile.filter(q=>Math.abs(q.x-chanX(o,o.y))>chanW(o,o.y)/2+q.r)}
   }
   /** утка расталкивает затор */
   pushPile(dt){

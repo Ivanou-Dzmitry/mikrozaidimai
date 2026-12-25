@@ -14,7 +14,7 @@ function drawPrefab(c,pf,t,st={}){
   for(const p of pf.parts){
     if(p.hidden||!p.im.width||(p.when==='action'&&!st.action)||(p.when==='rest'&&st.action)||(p.when==='land'&&(!st.land||st.action))||(p.when==='swim'&&(st.land||st.action)))continue;
     const s=p.gait&&!st.walk?0:Math.sin(t*p.speed*haste+p.phase),a=(p.rot+p.swing*s+p.open*bite)*Math.PI/180;
-    c.save();c.translate(p.px,p.py+(p.slide||0)*s+(p.shift||0)*bite);c.rotate(a);c.scale(p.scale,p.scale);c.drawImage(p.im,p.x-p.px,p.y-p.py);c.restore()}
+    c.save();c.translate(p.px+(p.look||0)*(st.look||0),p.py+(p.slide||0)*s+(p.shift||0)*bite);c.rotate(a);c.scale(p.scale,p.scale);c.drawImage(p.im,p.x-p.px,p.y-p.py);c.restore()}
 }
 /** префаб на отдельном холсте с запасом pad по краям: чтобы потом гнуть и растворять целиком */
 function prefabSheet(pf,cv,t,st,pad){

@@ -5,8 +5,10 @@
 // по пути по кругу: дикая природа 0–3000, болото 3000–5500, деревня 5500–8450, город 8450–11550, снова природа
 const CYCLE=12000,phase=w=>w<0?0:w%CYCLE;
 const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-8300)/300,(11700-p)/300))};
-/** 'wild' | 'swamp' | 'village' | 'city' */
-const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=5500&&p<8450?'village':p>=3000&&p<5500?'swamp':'wild'};
+/** ледоход: участок дикой реки, где идут только крупные льдины */
+const DRIFT={from:1500,to:2900};
+/** 'wild' | 'drift' | 'swamp' | 'village' | 'city' */
+const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=5500&&p<8450?'village':p>=3000&&p<5500?'swamp':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
 /** 1 в болоте, с мягким переходом по краям */
 const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-3000)/200,(5500-p)/200))};
 const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
@@ -16,7 +18,11 @@ function widen(w){let k=0;for(const f of S?.list||[])if(f.k==='fork'){const y=S.
 const bankL=w=>{const c=townAt(w);return wildL(w)*(1-c)+68*c},bankR=w=>{const c=townAt(w);return wildR(w)*(1-c)+68*c};
 /** 0..1: старица щуки, старое глубокое русло: берега расступаются до краёв экрана */
 function bayAt(w){let k=0;for(const f of S?.list||[])if(f.k==='pike'){const k_=(OXBOW.half-Math.abs(S.d-w-f.y))/OXBOW.soft;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
-const bank=(e,w)=>{const k=widen(w),a=e+(18-e)*k,b=bayAt(w);return a+(-14-a)*b};
+/** 0..1: ледоход, река разливается почти во всю ширину */
+const driftAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-DRIFT.from+150)/200,(DRIFT.to+150-p)/200))};
+/** 0..1: сплошное ледяное поле с проходом занимает всю ширину, берегов рядом нет */
+function fieldAt(w){let k=0;for(const f of S?.list||[])if(f.k==='sheet'&&f.ch){const y=S.d-w,k_=Math.min(y-f.y+170,f.y+f.h+170-y)/150;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
+const bank=(e,w)=>{const k=Math.max(widen(w),driftAt(w)),a=e+(16-e)*k,b=Math.max(bayAt(w),fieldAt(w),driftAt(w));return a+(-14-a)*b};
 const edgeL=w=>bank(bankL(w),w),edgeR=w=>bank(bankR(w),w);
 const water_=(x,y,m)=>Math.max(edgeL(S.d-y)+m,Math.min(W-edgeR(S.d-y)-m,x));
 const onBank=(x,y)=>x<edgeL(S.d-y)-8||x>W-edgeR(S.d-y)+8;

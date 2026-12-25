@@ -1,4 +1,4 @@
-# Life of Mallard: исходники
+# Mallard Story: Winter Adventure: исходники
 
 Сборка: `python3 tools/build.py` → `dist/index.html` (один файл, его и открывают).
 

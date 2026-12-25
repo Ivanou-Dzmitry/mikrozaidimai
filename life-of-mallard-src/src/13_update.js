@@ -143,7 +143,8 @@ function hazards(dt,y){
  for(const o of S.list)o.hitMate?.(dt);
  if(!S.list.some(o=>o.held))S.whirl=0;
  for(const o of S.list)o.hitDuck?.(dt,y);
- for(const type of[Catfish,Pair,Gull,Fox,Cat,Kid,Boat,Whirl,Pike,Inflow])for(const o of S.list)if(o instanceof type)o.behave(dt);
+ for(const type of[Catfish,Pair,Gull,Fox,Cat,Kid,Boat,Whirl,Pike,Inflow,Floe])for(const o of S.list)if(o instanceof type)o.behave(dt);
+ iceStep(dt);
  for(const o of S.list)o.melt?.(dt); // лёд в стоках тает
 }
 /** следы на льду и берегу */

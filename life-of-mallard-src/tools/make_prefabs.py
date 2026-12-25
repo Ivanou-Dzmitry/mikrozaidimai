@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Делает стартовые префабы из нынешней графики. Запускать только чтобы начать заново:
-перезаписывает assets/{duck,drake,duckling,gull,fox,cat,catfish}.prefab.json."""
+перезаписывает assets/{duck,drake,duckling,gull,fox,cat,catfish,owl}.prefab.json."""
 import base64, io, json, pathlib
 from PIL import Image, ImageDraw, ImageChops, ImageFilter
 from playwright.sync_api import sync_playwright
@@ -112,6 +112,22 @@ def bird(name, title, file, game, wing, head, beak_cut, tail_from=None, feet=Non
     parts.append(cropped('head', cut(im, h), (cx, neck), swing=4, speed=1.6))
     return dict(name=name, title=title, w=W, h=H, game=dict(x=gx, y=gy, w=gw, h=gh), parts=parts)
 
+# ---------- сова на суку; моргание: в действии видны закрытые глаза ----------
+def owl():
+    ov = lambda x, y, a, b, c: f"oval({x},{y},{a},{b},'{c}');"
+    tri = lambda c, *p: f"g.fillStyle='{c}';g.beginPath();" + ''.join(f'g.lineTo({p[i]},{p[i+1]});' for i in range(0, len(p), 2)) + 'g.fill();'
+    head_move = dict(swing=3, speed=1.1)
+    S = [('tail', tri('#3d322b', -9, -4, 9, -4, 0, 16), (0, -4), {}),
+         ('body', ov(0, -23, 19, 25, '#6d5a4a') + ov(0, -18, 13, 18, '#a8957e') + ''.join(ov(i * 7 + (r % 2) * 3 - 1.5, -28 + r * 7, 1.4, 3, '#4a3c32') for r in range(4) for i in (-1, 0, 1)), (0, 0), {}),
+         ('wing left', ov(-15, -20, 7, 19, '#54453a'), (-13, -36), {}), ('wing right', ov(15, -20, 7, 19, '#54453a'), (13, -36), {}),
+         ('head', tri('#3d322b', -17, -52, -21, -72, -5, -57) + tri('#3d322b', 17, -52, 21, -72, 5, -57) + ov(0, -47, 18, 16, '#7a6553') + ov(-7.5, -47, 9, 9.5, '#b3a18a') + ov(7.5, -47, 9, 9.5, '#b3a18a'), (0, -38), head_move),
+         ('eyes', ''.join(ov(k * 7.5, -47, 6, 6, '#2a221d') + ov(k * 7.5, -47, 4.8, 4.8, '#d9a24a') for k in (-1, 1)), (0, -38), dict(head_move, when='rest')),
+         ('pupils', ''.join(ov(k * 7.5, -46.5, 2.4, 2.4, '#14100d') + ov(k * 7.5 - 1, -48, .9, .9, '#fff') for k in (-1, 1)), (0, -38), dict(head_move, when='rest', look=8)),
+         ('eyes closed', "g.strokeStyle='#3d322b';g.lineWidth=2;" + ''.join(f"g.beginPath();g.arc({k * 7.5},-49,5,.35,Math.PI-.35);g.stroke();" for k in (-1, 1)), (0, -38), dict(head_move, when='action')),
+         ('beak', "g.strokeStyle='#3d322b';g.lineWidth=3;g.beginPath();g.moveTo(-15,-58);g.lineTo(-2,-51);g.moveTo(15,-58);g.lineTo(2,-51);g.stroke();" + tri('#2f2924', -3, -43, 3, -43, 0, -34), (0, -38), head_move),
+         ('claws', ''.join(ov(k * 7 + i * 3.4, 1, 1.5, 4, '#2f2924') for k in (-1, 1) for i in (-1, 0, 1)), (0, 0), {})]
+    return vector('owl', 'Сова', (-24, -74, 48, 92), S)
+
 # ---------- сом: фото сбоку, нос влево ----------
 def catfish():
     im = Image.open(A / 'som.webp').convert('RGBA')
@@ -148,7 +164,7 @@ with sync_playwright() as p:
     all_ = [bird('duck', 'Утка', 'duck_brown', duck_rect, (78, '#8a6a48', '#4a3624', '#3a55c8'), (78, 74, 31, 50, 116), 40, 295, (12, 16, 24, 35.5, 8, 4)),
             bird('drake', 'Селезень', 'drake', duck_rect, (78, '#9a948c', '#4a4540', '#3a55c8'), (81, 74, 31, 50, 116), 40, 295, (12, 16, 24, 35.5, 8, 4)),
             bird('duckling', 'Утёнок', 'duckling', (-11, -12.34, 22, 24.67), (24, '#f2c22e', '#c9901a', None), (53, 38, 44, 36, 66), 15, feet=(7, 6, 11, 43, 17, 7)),
-            gull(), fox(), cat(), catfish()]
+            gull(), fox(), cat(), catfish(), owl()]
     b.close()
 for pf in all_:
     f = A / f"{pf['name']}.prefab.json"; f.write_text(json.dumps(pf, ensure_ascii=False)); print(f.name, f.stat().st_size // 1024, 'KB', len(pf['parts']))

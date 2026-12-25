@@ -31,7 +31,7 @@ function loopTick(on){loopTo('boat',on?near('boat'):0);loopTo('toxic',on?near('t
  // шаги по льду и снегу: только пока утка идёт
  loopTo('ice',on&&S.walk&&!(S.fly>0)&&(S.moving||Math.abs(S.walkV||0)>8)?1:0);
  // стужа: ветер растёт вместе с морозом
- loopTo('wind',on?Math.min(1,S.frost||0):0);
+ loopTo('wind',on?(S.zone==='drift'?1:Math.min(1,S.frost||0)):0); // на ледоходе холодный ветер вместо журчания
  loopTo('lake',on&&S.zone==='swamp'?1:0);loopTo('city',on&&S.zone==='city'?1:0)}
 // вкладку свернули: кадры стоят, поэтому фоны глушим сразу
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&ac)for(const n in loops)loopTo(n,0)});
@@ -98,7 +98,7 @@ function soundTick(dt){
  if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
  const on=S.mode==='play'&&!S.paused;
  if(water_amb){// в болоте вместо реки звучит озеро: река плавно уходит и возвращается
-  const v=on&&S.zone==='swamp'&&loops.lake?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;water_amb.gain.setTargetAtTime(v,ac.currentTime,.3)}}
+  const v=on&&(S.zone==='swamp'&&loops.lake||S.zone==='drift'&&loops.wind)?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;water_amb.gain.setTargetAtTime(v,ac.currentTime,.3)}}
  loopTick(on);
  if(on){
   if(was.fly>0&&!(S.fly>0)){splash(S.x,dy(),1);sfx('surface')}

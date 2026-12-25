@@ -1,10 +1,10 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.28';
-const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
+const VERSION='v0.30';
+const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:424,h:60},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
+const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:568,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -24,22 +24,36 @@ function rr(x,y,w,h,r,col){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=col;g.b
 function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,'rgba(20,50,70,.22)');rr(x,y,w,h,r,col)}
 function ink(t,x,y,px,col=UI.ink,weight=700,align='center'){g.fillStyle=col;g.font=weight+' '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign=align;g.fillText(t,x,y)}
 function button(r,t,col,px=22,tcol=UI.ink){card(r.x,r.y,r.w,r.h,r.h/2,col);ink(t,r.x+r.w/2,r.y+r.h/2+px*.36,px,tcol,800)}
+function outline(x,y,w,h,r,col,width){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.stroke()}
+/** карточка выбора: выбранная приподнята, с галочкой и бегущим бликом; на другой подсказка «нажми» */
+function duckCard(c,i,now){const on=S.skin===i,im=i?drake:pic,x=c.x,y=c.y-(on?4:0);
+ card(x,y,CW,CH,30,on?UI.cream:'rgba(255,247,234,.62)');
+ if(im.width){const h=168,w=h*46/105;g.drawImage(im,x+CW/2-w/2,y+12+(on?Math.sin(now*2.2)*2:0),w,h)}
+ ink(c.n,x+CW/2,y+CH-34,18,UI.ink,800);ink(on?'Selected':'Tap to choose',x+CW/2,y+CH-12,15,on?'#3f8a61':'#7d6453',on?800:600);
+ if(!on)return;
+ // блик раз в 2,4 с: косая светлая полоса внутри карточки
+ const k=(now%2.4)/.9;if(k<1){const sx=x-90+(CW+180)*k;g.save();g.beginPath();g.roundRect?g.roundRect(x,y,CW,CH,30):g.rect(x,y,CW,CH);g.clip();
+  const q=g.createLinearGradient(sx-45,y,sx+45,y+36);q.addColorStop(0,'rgba(255,214,110,0)');q.addColorStop(.5,'rgba(255,214,110,.5)');q.addColorStop(1,'rgba(255,214,110,0)');g.fillStyle=q;g.fillRect(x,y,CW,CH);g.restore()}
+ outline(x,y,CW,CH,30,UI.mint,7);
+ const bx=x+CW-18,by=y+18;oval(bx,by,17,17,UI.mint);g.strokeStyle=UI.ink;g.lineWidth=4;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(bx-7,by);g.lineTo(bx-2,by+6);g.lineTo(bx+8,by-6);g.stroke();g.lineCap='butt';g.lineJoin='miter'}
 function menu(){g.fillStyle='rgba(30,70,100,.66)';g.fillRect(0,0,W,H);
  if(logoPic.width){oval(W/2,114,76,76,UI.cream);g.drawImage(logoPic,W/2-68,46,136,136)}
- ink('Life of Mallard',W/2,238,46,'#ffe08a',800);ink('A cozy winter river journey',W/2,274,20,UI.cream,600);
- CARDS.forEach((c,i)=>{const on=S.skin===i,im=i?drake:pic;card(c.x,c.y,CW,CH,30,on?UI.cream:'rgba(255,247,234,.62)');
-  if(on){g.strokeStyle=UI.mint;g.lineWidth=7;g.beginPath();g.roundRect?g.roundRect(c.x,c.y,CW,CH,30):g.rect(c.x,c.y,CW,CH);g.stroke()}
-  if(im.width){const h=182,w=h*46/105;g.drawImage(im,c.x+CW/2-w/2,c.y+18,w,h)}ink(c.n,c.x+CW/2,c.y+CH-22,18,UI.ink,800)});
- // миссия выбранной утки
- const about=S.skin?['Find a female, keep her safe','and lead her to the nest']:['Feed your ducklings','and lead them to the nest'];
- card(70,576,400,90,26);ink(about[0],W/2,614,21);ink(about[1],W/2,644,21);
- button(PLAY,'PLAY',UI.sun,32);button(BOOK,'Duck book',UI.mint,21);button(MEDALS,'My badges',UI.mint,21);button(HOW,'How to play',UI.cream,21);fsButton(FULL);
+ ink('Mallard Story',W/2,238,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,274,20,UI.cream,600);
+ ink('Choose your duck',W/2,311,23,'#ffe08a',800);
+ const now=performance.now()/1000;
+ CARDS.forEach((c,i)=>duckCard(c,i,now));
+ // миссия выбранной утки: «хвостик» и общая мятная рамка связывают подпись с карточкой
+ const about=S.skin?['Find a female, keep her safe','and lead her to the nest']:['Feed your ducklings','and lead them to the nest'],sel=CARDS[S.skin],mx=sel.x+CW/2;
+ card(70,576,400,96,26);outline(70,576,400,96,26,UI.mint,5);
+ g.fillStyle=UI.mint;g.beginPath();g.moveTo(mx-20,576);g.lineTo(mx,558);g.lineTo(mx+20,576);g.closePath();g.fill();
+ ink(sel.n,W/2,602,17,'#3f8a61',800);ink(about[0],W/2,632,20);ink(about[1],W/2,658,20);
+ button(PLAY,'PLAY',UI.sun,32);iconButton(BOOK,'book','Duck book',UI.mint,21);iconButton(MEDALS,'badge','My badges',UI.mint,21);iconButton(HOW,'help','How to play',UI.cream,19);iconButton(SETB,'gear','Settings',UI.cream,19);fsButton(FULL);
  ink(VERSION,W/2,944,15,'rgba(255,247,234,.7)',600)}
 const RULES=[
  ['Move','Drag the paw up to swim, sideways to steer.'],
  ['Dive','Tap Dive to find food under water.'],
  ['Fly','Double tap the paw. It costs lots of energy.'],
- ['Four places','River, swamp, village, city. Each is different.'],
+ ['Five places','River, ice fields, swamp, village, city.'],
  ['Save energy','Walking and strong current tire you out.'],
  ['Dry feathers','Dives soak them. Rest on land to preen.'],
  ['Stay safe','Fox, gull, cat, catfish, whirlpools, lines, boats.'],
@@ -156,7 +170,8 @@ const ICONS={
  restart(){g.beginPath();g.arc(0,1,8.5,-2.4,2.6);g.stroke();g.beginPath();g.moveTo(-10,-10);g.lineTo(-7,-3);g.lineTo(0,-6);g.stroke()},
  help(){g.beginPath();g.arc(0,-4,6,Math.PI,Math.PI*2.35);g.quadraticCurveTo(0,1,0,4);g.stroke();oval(0,10,2,2,UI.ink)},
  book(){g.beginPath();g.moveTo(0,-7);g.quadraticCurveTo(-5,-11,-11,-8);g.lineTo(-11,8);g.quadraticCurveTo(-5,6,0,10);g.quadraticCurveTo(5,6,11,8);g.lineTo(11,-8);g.quadraticCurveTo(5,-11,0,-7);g.lineTo(0,10);g.stroke()},
- badge(){g.beginPath();g.moveTo(-9,-10);g.lineTo(9,-10);g.lineTo(9,1);g.quadraticCurveTo(7,8,0,11);g.quadraticCurveTo(-7,8,-9,1);g.closePath();g.stroke()}};
+ badge(){g.beginPath();g.moveTo(-9,-10);g.lineTo(9,-10);g.lineTo(9,1);g.quadraticCurveTo(7,8,0,11);g.quadraticCurveTo(-7,8,-9,1);g.closePath();g.stroke()},
+ gear(){g.beginPath();g.arc(0,0,7,0,7);g.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*8,Math.sin(a)*8);g.lineTo(Math.cos(a)*11.5,Math.sin(a)*11.5);g.stroke()}}};
 function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
  const tw=g.measureText(t)?.width??t.length*px*.56,x=r.x+(r.w-tw-30)/2,y=r.y+r.h/2;
  g.save();g.translate(x+11,y);g.strokeStyle=g.fillStyle=UI.ink;g.lineWidth=2.8;g.lineCap=g.lineJoin='round';ICONS[icon]();g.restore();
@@ -164,21 +179,40 @@ function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800
 function speakerIcon(x,y,on){g.save();g.translate(x,y);g.strokeStyle=g.fillStyle=UI.ink;g.lineWidth=3;g.lineCap=g.lineJoin='round';
  g.beginPath();g.moveTo(-13,-5);g.lineTo(-7,-5);g.lineTo(1,-12);g.lineTo(1,12);g.lineTo(-7,5);g.lineTo(-13,5);g.closePath();g.fill();g.stroke();
  g.beginPath();if(on){g.arc(2,0,7,-.9,.9);g.moveTo(2+13*Math.cos(-.9),13*Math.sin(-.9));g.arc(2,0,13,-.9,.9)}else{g.moveTo(6,-6);g.lineTo(16,6);g.moveTo(16,-6);g.lineTo(6,6)}g.stroke();g.restore()}
+/** громкость: круглая кнопка с динамиком и ползунок (пауза и настройки) */
+function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
+ card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
+ rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
+/** настройки до начала игры: звук и подписи */
+function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(50,276,W-100,384,34);
+ ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
+ button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);button(SETOK,'Done',UI.sun,24)}
+/** отладка: кнопки прыжка по локациям в паузе. Перед релизом поставить DEBUG=0 */
+const DEBUG=1;
+const WARPS=[['River',600],['Ice drift',2050],['Ice holes',700],['Swamp',3700],['Village',6600],['City',9900]]
+ .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:138+(i>2?58:0),w:132,h:50}));
+function warp(q){
+ const w0=Math.max(0,S.d-dy());S.d=w0-phase(w0)+q.p+dy();
+ S.list=[];S.walk=0;S.dive=0;S.fly=0;
+ if(q.name==='Ice drift')for(let y=H-330;y>-200;y-=ICEDRIFT.row)iceRow(y);
+ if(q.name==='Ice holes'){let o;for(let t=0;t<60;t++){o=make('sheet');if(o.ch)break}o.y=-60;o.place(S.d-o.y);S.list.push(o)}
+}
+function debugPanel(){card(50,112,W-100,142,24);ink('DEBUG: jump to',W/2,126,11,UI.soft,700);
+ for(const q of WARPS)button(q,q.name,UI.track,17)}
 /** меню паузы: громкость, звук, продолжить, заново, правила */
 function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';g.fillRect(0,0,W,H);card(50,276,W-100,528,34);
  ink('Paused',W/2,340,34,UI.ink,800);
- const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
- // громкость: круглая кнопка с динамиком и ползунок
- card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
- rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);
+ volumeRow();
  iconButton(RESUME,'play','Resume',UI.mint,26);
  iconButton(AGAIN,'restart','Restart',UI.track,20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
  iconButton(BADGEP,'badge','My badges',UI.mint,20);button(NAMESP,'Names: '+NAMES[Awards.data.names],UI.track,20);fsButton(FULLP);
- ink(VERSION+' · FPS '+fps,W/2,786,13,UI.soft,600)}
+ ink(VERSION+' · FPS '+fps,W/2,786,13,UI.soft,600);
+ if(DEBUG)debugPanel()}
 function ui(){
  if(S.help){helpScreen();return}
  if(S.book){bookScreen();return}
  if(S.badges){badgesScreen();return}
+ if(S.set){settingsScreen();return}
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
  meters();tally();fatCount(205,64);healButton();badgeToast();
