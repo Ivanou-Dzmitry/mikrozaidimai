@@ -13,19 +13,26 @@ function deeps(){
  for(let i=0;i<20;i++){const dark=i%3!==0,w_=dark?120+i%4*35:60+i%3*22,h=w_*(2+i%3*.5),y=(i*149+S.flow*.55)%(H+h+80)-h/2-40,x=(i*173)%W+Math.sin(S.t*.25+i)*18;
   g.globalAlpha=dark?.34:.2;g.drawImage(spots[dark?0:1],x-w_/2,y-h/2,w_,h)}
  g.globalAlpha=1}
-/** длинные водоросли на дне: пряди, как волосы, вытянуты по течению и медленно колышутся */
+/** длинные водоросли на дне: пучки растут из пятна, а не из точки; пряди разные по тону и ширине и сужаются к концу */
 const WEED=260; // шаг куртин вдоль реки
+// тона приглушённые: несъедобное бледнее корма. Сначала тёмные и глубокие, в конце светлые верхние
+const BLADE=['rgba(22,70,78,.6)','rgba(58,98,72,.6)','rgba(112,112,72,.5)','rgba(88,134,86,.62)','rgba(142,166,100,.55)'];
+/** одна прядь: лента, которая к концу сходит на нет */
+function blade(x,y,len,wd,ang,bend,ph){
+ const dx=Math.sin(ang),dy=Math.cos(ang),A=[],B=[];
+ for(let m=0;m<=9;m++){const q=m/9,off=bend*q*q+Math.sin(S.t*.55-q*4.5+ph)*11*q+Math.sin(S.t*.23+ph*2)*7*q*q,
+   px=x+dx*len*q+dy*off,py=y+dy*len*q-dx*off,h=wd/2*Math.pow(1-q,.75)*(.45+.55*Math.min(1,q*4));
+  A.push([px+dy*h,py-dx*h]);B.push([px-dy*h,py+dx*h])}
+ g.beginPath();g.moveTo(...A[0]);for(let m=1;m<10;m++)g.lineTo(...A[m]);for(let m=8;m>=0;m--)g.lineTo(...B[m]);g.fill()}
 function weeds(){
- g.lineCap='round';
- for(let n=Math.floor((S.d-H-220)/WEED);n<=Math.floor((S.d+20)/WEED);n++)for(let j=0;j<2;j++){
+ for(let n=Math.floor((S.d-H-320)/WEED);n<=Math.floor((S.d+60)/WEED);n++)for(let j=0;j<2;j++){
   const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5)continue; // в бетонном канале не растут
-  const L=edgeL(w_),R=W-edgeR(w_),x0=L+25+hash(k+2)*(R-L-50);
-  for(let i=0;i<9;i++){const len=80+hash(k+i*5)*130,ph=hash(k+i)*6.28,sx=x0+(i-4)*4.5,sy=y0+hash(k+i*3)*22,fan=(i-4)*5+(hash(n+j)-.5)*50;
-   const P=[];for(let m=0;m<=10;m++){const q=m/10;P.push([sx+fan*q+Math.sin(S.t*.55-q*4+ph)*15*q+Math.sin(S.t*.23+ph*2)*9*q*q,sy+len*q])}
-   const line=(a,b,wd)=>{g.lineWidth=wd;g.beginPath();g.moveTo(...P[a]);for(let m=a+1;m<b;m++)g.quadraticCurveTo(...P[m],(P[m][0]+P[m+1][0])/2,(P[m][1]+P[m+1][1])/2);g.lineTo(...P[b]);g.stroke()};
-   g.strokeStyle=i%3?'rgba(30,96,124,.5)':'rgba(96,150,176,.22)';line(0,10,1.6);line(0,6,3)}
- }
- g.lineCap='butt'}
+  const L=edgeL(w_),R=W-edgeR(w_),x0=L+40+hash(k+2)*(R-L-80),slant=(hash(k+4)-.5)*.7,size=.75+hash(k+6)*.45;
+  for(let tone=0;tone<BLADE.length;tone++){g.fillStyle=BLADE[tone];
+   for(let i=tone;i<22;i+=BLADE.length){const r=hash(k*3+i*11),r2=hash(k*5+i*17),r3=hash(k+i*29);
+    // корни разбросаны по пятну примерно 60×55
+    blade(x0+(r-.5)*62*size,y0+(r2-.5)*55,(95+r3*150)*size,2+hash(i*7+k)*5,slant+(r-.5)*.22+(r3-.5)*.14,(r2-.5)*44,r*6.28)}}
+ }}
 /** рябь на поверхности: плавные волнистые блики и редкие искорки */
 function ripples(){
  g.lineCap='round';g.lineWidth=1.8;
