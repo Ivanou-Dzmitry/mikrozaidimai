@@ -27,10 +27,33 @@ button,label.btn{display:inline-flex;flex-direction:column;align-items:center;ju
 .pair button{min-width:0;min-height:44px;padding:6px}
 svg{width:22px;height:22px;pointer-events:none}
 button span,label.btn span{font-size:11px;line-height:1}
+/* широкий экран: настройки слева, картинка на всю высоту, слои справа, без прокрутки страницы */
+@media (min-width:760px){
+  body{overflow:hidden;font-size:13px}
+  main{max-width:none;height:100vh;height:100dvh;box-sizing:border-box;display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 12px}
+  #top{grid-area:1/1;margin:0 0 6px}
+  #panel{grid-area:2/1;overflow:auto}
+  /* превью на четверть меньше свободного места: звери небольшие */
+  .stage{grid-area:1/2/3/3;min-height:0;justify-content:flex-start;gap:10px}
+  .stage canvas{flex:none;width:calc((100% - 130px)*.75);height:75%}
+  .stack{width:120px;max-height:100%;overflow:auto}
+  #panel .row{margin:5px 0;gap:4px}
+  #panel button,#panel label.btn{min-height:40px;min-width:42px;padding:4px 7px}
+  #panel svg{width:19px;height:19px}
+  .sl{margin:2px 0}
+  input[type=range]{margin:0}
+  #list button{padding:5px}
+}
+@media (min-width:1150px){
+  main{grid-template-columns:640px minmax(0,1fr)}
+  #panel{column-count:2;column-gap:14px}
+  #panel>*{break-inside:avoid}
+}
 </style></head><body><main>
-<div class="row"><select id="who" style="font:inherit;padding:10px;border-radius:10px;width:100%"></select></div>
+<div class="row" id="top"><select id="who" style="font:inherit;padding:10px;border-radius:10px;width:100%"></select></div>
 <div class="stage"><canvas id="c" width="440" height="560"></canvas>
 <div class="stack"><div class="cap">Слои: сверху ближние</div><div id="list"></div><div class="pair"><button id="up" title="Выше" aria-label="Выше"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="down" title="Ниже" aria-label="Ниже"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="hide" title="Скрыть или показать" aria-label="Скрыть или показать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="del" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div></div>
+<div id="panel">
 <div class="row"><button id="mMove" class="on" title="Двигать деталь" aria-label="Двигать деталь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button id="mPivot" title="Двигать ось" aria-label="Двигать ось"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="bite" title="Действие" aria-label="Действие"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>действие</span></button><button id="walk" title="Ходьба" aria-label="Ходьба"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="7" rx="2.6" ry="4"/><ellipse cx="16" cy="15" rx="2.6" ry="4"/><path d="M8 15v1M16 3v1"/></svg><span>ходьба</span></button><button id="land" title="На суше" aria-label="На суше"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 20l5-9 3 5 2-3 4 7"/><circle cx="17" cy="6" r="2"/></svg><span>суша</span></button></div>
 <div class="row" style="align-items:center"><label for="snap">Привязка при перетаскивании</label><select id="snap" style="font:inherit;padding:8px;border-radius:10px"><option value="0">нет</option><option value="1">1 px</option><option value="2">2 px</option><option value="4" selected>4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></div>
 <small>Выберите деталь, тащите пальцем по картинке. Жёлтая точка: ось вращения. Щука и сом смотрят носом влево, остальные вверх. «Действие»: бросок или полёт.</small>
@@ -40,6 +63,7 @@ button span,label.btn span{font-size:11px;line-height:1}
 <div id="sliders"></div>
 <div class="row"><button id="save" title="Экспорт в файл" aria-label="Экспорт в файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span>экспорт</span></button><button id="copy" title="Копировать JSON" aria-label="Копировать JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H5v10"/></svg><span>копия</span></button><label class="btn" title="Открыть JSON" aria-label="Открыть JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 3h10v10H3z"/></svg><span>открыть</span><input id="open" type="file" accept=".json,application/json" hidden></label><button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M7 3v4h4"/></svg><span>сначала</span></button></div>
 <small id="msg">Изменения сохраняются в этом браузере. Готовый файл пришлите Claude, чтобы он попал в игру.</small>
+</div>
 </main>
 <script>
 // Префаб из частей: картинки, у каждой своя точка вращения и движение. Собирается в tools/editor.html,
@@ -84,7 +108,11 @@ let box=null;
 function bounds(){let a=0,b=0,c_=pf.w,d=pf.h;for(const p of pf.parts){if(!p.im.width)return null;const x=p.px+(p.x-p.px)*p.scale,y=p.py+(p.y-p.py)*p.scale;a=Math.min(a,x);b=Math.min(b,y);c_=Math.max(c_,x+p.im.width*p.scale);d=Math.max(d,y+p.im.height*p.scale)}
   const m=Math.max(c_-a,d-b)*.08;return{x:a-m,y:b-m,w:c_-a+2*m,h:d-b+2*m}}
 const view=()=>{const r=box||bounds()||{x:0,y:0,w:pf.w,h:pf.h};if(!box&&bounds())box=r;const z=Math.min(cv.width/r.w,cv.height/r.h);return{z,x:(cv.width-r.w*z)/2-r.x*z,y:(cv.height-r.h*z)/2-r.y*z}};
+/** на широком экране холст берёт всё свободное место, на телефоне остаётся 440×560 */
+const wide=matchMedia('(min-width:760px)');
+function fit(){const w=wide.matches?cv.clientWidth:440,h=wide.matches?cv.clientHeight:560;if(w&&h&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
 function frame(now){
+  fit();
   if(!paused)time+=Math.min(.05,(now-last)/1000);last=now;
   const v=view();c.clearRect(0,0,cv.width,cv.height);c.save();c.translate(v.x,v.y);c.scale(v.z,v.z);
   c.strokeStyle='#ffffff30';c.lineWidth=1/v.z;c.strokeRect(0,0,pf.w,pf.h);
