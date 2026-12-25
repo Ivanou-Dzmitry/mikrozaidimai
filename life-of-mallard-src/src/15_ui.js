@@ -4,14 +4,20 @@ const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc
 const VERSION='v0.26';
 const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:88,y:796,w:174,h:52},NAMESP={x:278,y:796,w:174,h:52},HOW={x:58,y:858,w:204,h:60},FULL={x:278,y:858,w:204,h:60},BOOKP={x:278,y:722,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:88,y:722,w:174,h:58},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:648,w:174,h:58},HOWP={x:278,y:648,w:174,h:58};
+const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:424,h:60},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const fsLabel=()=>performance.now()-fsFail<2500?'Not available here':fsElement()?'Exit full screen':'Full screen';
 function toggleFullscreen(){const fail=()=>{fsFail=performance.now()};
  try{const el=document.documentElement,on=fsElement(),f=on?document.exitFullscreen||document.webkitExitFullscreen:el.requestFullscreen||el.webkitRequestFullscreen;
   if(!f){fail();return}f.call(on?document:el)?.catch?.(fail)}catch(e){fail()}}
+/** круглая кнопка полного экрана: четыре уголка наружу, а в полном экране внутрь */
+function fsButton(r){const x=r.x+r.w/2,y=r.y+r.h/2,on=!!fsElement();card(r.x,r.y,r.w,r.h,r.h/2);
+ g.strokeStyle=UI.ink;g.lineWidth=3.5;g.lineCap=g.lineJoin='round';
+ for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const a=on?5:12,b=on?12:5; // a: угол уголка, b: концы плеч
+  g.beginPath();g.moveTo(x+sx*a,y+sy*b);g.lineTo(x+sx*a,y+sy*a);g.lineTo(x+sx*b,y+sy*a);g.stroke()}
+ g.lineCap='butt';g.lineJoin='miter';
+ if(performance.now()-fsFail<2500)pill('Not available here',Math.min(x,W-96),r.y+r.h+10,UI.cream,14)} // на iPhone полного экрана нет
 /** прямоугольник со скруглёнными краями */
 function rr(x,y,w,h,r,col){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
 /** мягкая «подушечка» с тенью */
@@ -27,7 +33,7 @@ function menu(){g.fillStyle='rgba(30,70,100,.66)';g.fillRect(0,0,W,H);
  // миссия выбранной утки
  const about=S.skin?['Find a female, keep her safe','and lead her to the nest']:['Feed your ducklings','and lead them to the nest'];
  card(70,576,400,90,26);ink(about[0],W/2,614,21);ink(about[1],W/2,644,21);
- button(PLAY,'PLAY',UI.sun,32);button(BOOK,'Duck book',UI.mint,21);button(MEDALS,'My badges',UI.mint,21);button(HOW,'How to play',UI.cream,21);button(FULL,fsLabel(),UI.cream,21);
+ button(PLAY,'PLAY',UI.sun,32);button(BOOK,'Duck book',UI.mint,21);button(MEDALS,'My badges',UI.mint,21);button(HOW,'How to play',UI.cream,21);fsButton(FULL);
  ink(VERSION,W/2,944,15,'rgba(255,247,234,.7)',600)}
 const RULES=[
  ['Move','Drag the paw up to swim, sideways to steer.'],
@@ -144,15 +150,31 @@ function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
  g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,45+p*4,0,7);g.stroke();
  const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
+/** значки кнопок, рисуются линиями в квадрате около 22x22 */
+const ICONS={
+ play(){g.beginPath();g.moveTo(-6,-10);g.lineTo(10,0);g.lineTo(-6,10);g.closePath();g.fill()},
+ restart(){g.beginPath();g.arc(0,1,8.5,-2.4,2.6);g.stroke();g.beginPath();g.moveTo(-10,-10);g.lineTo(-7,-3);g.lineTo(0,-6);g.stroke()},
+ help(){g.beginPath();g.arc(0,-4,6,Math.PI,Math.PI*2.35);g.quadraticCurveTo(0,1,0,4);g.stroke();oval(0,10,2,2,UI.ink)},
+ book(){g.beginPath();g.moveTo(0,-7);g.quadraticCurveTo(-5,-11,-11,-8);g.lineTo(-11,8);g.quadraticCurveTo(-5,6,0,10);g.quadraticCurveTo(5,6,11,8);g.lineTo(11,-8);g.quadraticCurveTo(5,-11,0,-7);g.lineTo(0,10);g.stroke()},
+ badge(){g.beginPath();g.moveTo(-9,-10);g.lineTo(9,-10);g.lineTo(9,1);g.quadraticCurveTo(7,8,0,11);g.quadraticCurveTo(-7,8,-9,1);g.closePath();g.stroke()}};
+function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
+ const tw=g.measureText(t)?.width??t.length*px*.56,x=r.x+(r.w-tw-30)/2,y=r.y+r.h/2;
+ g.save();g.translate(x+11,y);g.strokeStyle=g.fillStyle=UI.ink;g.lineWidth=2.8;g.lineCap=g.lineJoin='round';ICONS[icon]();g.restore();
+ ink(t,x+30,y+px*.36,px,UI.ink,800,'left')}
+function speakerIcon(x,y,on){g.save();g.translate(x,y);g.strokeStyle=g.fillStyle=UI.ink;g.lineWidth=3;g.lineCap=g.lineJoin='round';
+ g.beginPath();g.moveTo(-13,-5);g.lineTo(-7,-5);g.lineTo(1,-12);g.lineTo(1,12);g.lineTo(-7,5);g.lineTo(-13,5);g.closePath();g.fill();g.stroke();
+ g.beginPath();if(on){g.arc(2,0,7,-.9,.9);g.moveTo(2+13*Math.cos(-.9),13*Math.sin(-.9));g.arc(2,0,13,-.9,.9)}else{g.moveTo(6,-6);g.lineTo(16,6);g.moveTo(16,-6);g.lineTo(6,6)}g.stroke();g.restore()}
 /** меню паузы: громкость, звук, продолжить, заново, правила */
-function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';g.fillRect(0,0,W,H);card(50,276,W-100,624,34);
- ink('Paused',W/2,338,34,UI.ink,800);
- const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;ink('Volume '+Math.round(vol*100)+'%',W/2,403,20);
+function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';g.fillRect(0,0,W,H);card(50,276,W-100,528,34);
+ ink('Paused',W/2,340,34,UI.ink,800);
+ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
+ // громкость: круглая кнопка с динамиком и ползунок
+ card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
  rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);
- button(SND,on?'Sound: On':'Sound: Off',on?UI.blue:UI.track);button(RESUME,'Resume',UI.mint,26);
- button(AGAIN,'Restart',UI.track,20);button(HOWP,'How to play',UI.track,20);button(FULLP,fsLabel()==='Exit full screen'?'Exit full':fsLabel()==='Full screen'?'Full screen':'Not here',UI.track,20);button(BOOKP,'Duck book',UI.track,20);
- button(BADGEP,'My badges',UI.mint,20);button(NAMESP,'Names: '+NAMES[Awards.data.names],UI.track,20);
- ink(VERSION+' · FPS '+fps,W/2,880,13,UI.soft,600)}
+ iconButton(RESUME,'play','Resume',UI.mint,26);
+ iconButton(AGAIN,'restart','Restart',UI.track,20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
+ iconButton(BADGEP,'badge','My badges',UI.mint,20);button(NAMESP,'Names: '+NAMES[Awards.data.names],UI.track,20);fsButton(FULLP);
+ ink(VERSION+' · FPS '+fps,W/2,786,13,UI.soft,600)}
 function ui(){
  if(S.help){helpScreen();return}
  if(S.book){bookScreen();return}

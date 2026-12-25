@@ -5,7 +5,7 @@ let ac=null,master=null,water_amb=null,noiseBuf=null;
 let vol=.7,muted=false,volDrag=null;
 try{const v=parseFloat(localStorage.getItem('mallard-volume'));if(v>=0&&v<=1)vol=v;muted=localStorage.getItem('mallard-mute')==='1'}catch(e){}
 // кнопки меню паузы
-const VOL={x0:120,x1:420,y:440},SND={x:150,y:484,w:240,h:58},RESUME={x:150,y:562,w:240,h:64};
+const VOL={x0:176,x1:450,y:414},SND={x:82,y:384,w:60,h:60},RESUME={x:150,y:470,w:240,h:64};
 const gain=()=>muted?0:vol*1.2;
 function saveSound(){try{localStorage.setItem('mallard-volume',vol.toFixed(2));localStorage.setItem('mallard-mute',muted?'1':'0')}catch(e){}if(master)master.gain.value=gain()}
 function setVolume(v){vol=Math.max(0,Math.min(1,v));muted=false;saveSound()}

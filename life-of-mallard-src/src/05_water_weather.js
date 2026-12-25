@@ -16,7 +16,7 @@ function waves(){g.lineCap=g.lineJoin='round';
    cx=L+110+hash(n*7+2)*Math.max(0,R-L-220)+Math.sin(S.t*.3+n*2)*12;
   WAVES.forEach(([dx,dy,len],k)=>{const ph=n*2.3+k*1.9,x0=cx+dx+Math.sin(S.t*.37+ph)*7,yy=y+dy+Math.sin(S.t*.5+ph)*2,
     gr=g.createLinearGradient(x0,0,x0+len,0),col='rgba(200,236,252,';
-   gr.addColorStop(0,col+'0)');gr.addColorStop(.25,col+'.22)');gr.addColorStop(.75,col+'.22)');gr.addColorStop(1,col+'0)');
+   gr.addColorStop(0,col+'0)');gr.addColorStop(.25,col+'.11)');gr.addColorStop(.75,col+'.11)');gr.addColorStop(1,col+'0)');
    g.strokeStyle=gr;g.lineWidth=3;g.beginPath();
    for(let x=0;x<=len;x+=5)g.lineTo(x0+x,yy+Math.sin(x*.075+ph+S.t*.6)*3+Math.sin(x*.19+ph*3-S.t*.35)*1.3);
    g.stroke()})}
@@ -97,15 +97,19 @@ function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const sh of S.list)if(sh.k==='sheet')for(let i=0;i<Math.floor(sh.h/38);i++){const x=40+hash(i*7+1)*(W-80),y=sh.y+20+hash(i*13+2)*(sh.h-40);
   if(!inChannel(sh,x,y)&&!inChannel(sh,x-30,y)&&!inChannel(sh,x+30,y)&&!sh.holes.some(h=>((x-h.x)/(h.rx+36))**2+((y-sh.y-h.y)/(h.ry+22))**2<1)&&x>edgeL(S.d-y)&&x<W-edgeR(S.d-y))oval(x,y,24+hash(i)*22,9+hash(i*3)*7,'#fbfeff')}
  g.globalAlpha=1}
+// путь снежинок копится по кадрам: если умножать всё время игры на силу снега, при смене погоды они бешено разгоняются
+let flakeFall=0,flakeDrift=0,flakeWind=18,flakeT=0;
 function weatherFx(){
- const a=S.snow,f=S.frost;
+ const a=S.snow,f=S.frost,dt=Math.max(0,Math.min(.05,S.t-flakeT));flakeT=S.t;
+ flakeWind+=Math.max(-60*dt,Math.min(60*dt,(f>.5&&a>.5?110:18)-flakeWind)); // метель набирает и теряет силу плавно
+ flakeFall+=dt*(1+2.2*a);flakeDrift+=dt*flakeWind*a;
  if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';g.fillRect(0,0,W,H);
   const v=g.createRadialGradient(W/2,H/2,W*.45,W/2,H/2,H*.6);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;g.fillRect(0,0,W,H);
   g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
   for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
    for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
  rainfall();
- for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
+ for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const y=(i*67+flakeFall*(22+i%5*6))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+flakeDrift)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
 }
 /** круги от капель на воде */
 function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
