@@ -128,6 +128,8 @@ function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
  {const p=phase(S.d+S.next.nest+130);if(p>2850&&p<5500)S.next.nest+=5500-p;else if(p>8150&&p<11850)S.next.nest+=11900-p}
  // следующая утка для селезня
+ // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
+ if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
  for(const k in PREFABS)if((S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);

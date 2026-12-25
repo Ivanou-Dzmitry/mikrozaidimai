@@ -10,7 +10,9 @@ class Kid extends Entity {
   drawWake(){if(!this.ashore)this.wake?.draw(this.x,this.y+(S.skin?4:0))}
   interact(dt,y){
 const o=this;
-if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx('peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
+// селезень проплыл мимо: она немного ждёт внизу экрана, потом уплывает и появляется снова впереди
+if(S.skin){o.y=Math.min(o.y,BY+100);o.late=o.y>=BY+100?(o.late||0)+dt:0;if(o.late>6){o.gone=1;return}}
+if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
   }
   drawFloating(){
 const o=this;

@@ -1419,7 +1419,9 @@ class Kid extends Entity {
   drawWake(){if(!this.ashore)this.wake?.draw(this.x,this.y+(S.skin?4:0))}
   interact(dt,y){
 const o=this;
-if(S.skin)o.y=Math.min(o.y,BY+100);if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx('peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
+// селезень проплыл мимо: она немного ждёт внизу экрана, потом уплывает и появляется снова впереди
+if(S.skin){o.y=Math.min(o.y,BY+100);o.late=o.y>=BY+100?(o.late||0)+dt:0;if(o.late>6){o.gone=1;return}}
+if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
   }
   drawFloating(){
 const o=this;
@@ -2028,6 +2030,8 @@ function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
  {const p=phase(S.d+S.next.nest+130);if(p>2850&&p<5500)S.next.nest+=5500-p;else if(p>8150&&p<11850)S.next.nest+=11900-p}
  // следующая утка для селезня
+ // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
+ if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
  for(const k in PREFABS)if((S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
@@ -2465,7 +2469,7 @@ function drawOverlays(){
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.27';
+const VERSION='v0.28';
 const CARDS=[{x:80,y:308,n:'Brown duck'},{x:290,y:318,n:'Mallard drake'}],CW=170,CH=250;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:424,h:60},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
