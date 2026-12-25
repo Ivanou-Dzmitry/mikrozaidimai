@@ -7,21 +7,38 @@ main{max-width:640px;margin:0 auto;padding:10px}
 canvas{width:100%;background:#14709c;border-radius:12px;touch-action:none;display:block}
 button,label.btn{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:#fff;box-shadow:0 1px 3px #0003;cursor:pointer;color:inherit}
 button.on{background:#2f8fc4;color:#fff}
+/* кнопки действий голубые, удалить и начать заново красные; список слоёв белый */
+main button:not(#list button),label.btn{background:#8fd0f5;color:#0b3550}
+#del,#reset{background:#e5484d!important;color:#fff!important}
+main button.on:not(#list button){background:#14709c;color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .sl{display:grid;grid-template-columns:9em 1fr 3.4em;gap:8px;align-items:center;margin:6px 0}
 input[type=range]{width:100%}
 small{color:#5b7280}
+.stage{display:flex;gap:6px;align-items:flex-start}
+.stage canvas{flex:1;min-width:0}
+.stack{width:104px;display:flex;flex-direction:column;gap:4px}
+.stack button{font-size:13px;line-height:1.2;padding:7px 6px;border-radius:8px}
+.stack .cap{font-size:12px;color:#5b7280;text-align:center}
+#list{display:flex;flex-direction:column;gap:3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+button,label.btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:46px;min-height:46px;box-sizing:border-box}
+#list button{min-height:0;min-width:0;display:block}
+.pair button{min-width:0;min-height:44px;padding:6px}
+svg{width:22px;height:22px;pointer-events:none}
+button span,label.btn span{font-size:11px;line-height:1}
 </style></head><body><main>
 <div class="row"><select id="who" style="font:inherit;padding:10px;border-radius:10px;width:100%"></select></div>
-<canvas id="c" width="600" height="440"></canvas>
-<div class="row"><button id="mMove" class="on">Двигать деталь</button><button id="mPivot">Двигать ось</button><button id="bite">Действие</button><button id="walk">Ходьба</button><button id="land">На суше</button><button id="pause">Пауза</button></div>
-<small>Выберите деталь, тащите пальцем по картинке. Жёлтая точка: ось вращения. Щука смотрит носом влево, остальные вверх. Первая в списке деталь лежит ниже всех. «Действие»: бросок или полёт.</small>
-<div class="row" id="list"></div>
-<div class="row"><button id="down">Ниже</button><button id="up">Выше</button><button id="hide">Скрыть</button><button id="del">Удалить</button><label class="btn">Добавить PNG<input id="add" type="file" accept="image/png,image/webp" multiple hidden></label><label class="btn">Заменить картинку<input id="swap" type="file" accept="image/png,image/webp" hidden></label></div>
+<div class="stage"><canvas id="c" width="440" height="560"></canvas>
+<div class="stack"><div class="cap">Слои: сверху ближние</div><div id="list"></div><div class="pair"><button id="up" title="Выше" aria-label="Выше"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button id="down" title="Ниже" aria-label="Ниже"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="hide" title="Скрыть или показать" aria-label="Скрыть или показать"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="del" title="Удалить" aria-label="Удалить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div></div>
+<div class="row"><button id="mMove" class="on" title="Двигать деталь" aria-label="Двигать деталь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button><button id="mPivot" title="Двигать ось" aria-label="Двигать ось"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="bite" title="Действие" aria-label="Действие"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>действие</span></button><button id="walk" title="Ходьба" aria-label="Ходьба"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="7" rx="2.6" ry="4"/><ellipse cx="16" cy="15" rx="2.6" ry="4"/><path d="M8 15v1M16 3v1"/></svg><span>ходьба</span></button><button id="land" title="На суше" aria-label="На суше"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 20l5-9 3 5 2-3 4 7"/><circle cx="17" cy="6" r="2"/></svg><span>суша</span></button></div>
+<div class="row" style="align-items:center"><label for="snap">Привязка при перетаскивании</label><select id="snap" style="font:inherit;padding:8px;border-radius:10px"><option value="0">нет</option><option value="1">1 px</option><option value="2">2 px</option><option value="4" selected>4 px</option><option value="8">8 px</option><option value="16">16 px</option></select></div>
+<small>Выберите деталь, тащите пальцем по картинке. Жёлтая точка: ось вращения. Щука и сом смотрят носом влево, остальные вверх. «Действие»: бросок или полёт.</small>
+<div class="row"><label class="btn" title="Добавить PNG" aria-label="Добавить PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>PNG</span><input id="add" type="file" accept="image/png,image/webp" multiple hidden></label><label class="btn" title="Заменить картинку" aria-label="Заменить картинку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="9" cy="9" r="1.5"/></svg><span>заменить</span><input id="swap" type="file" accept="image/png,image/webp" hidden></label></div>
 <div class="sl" style="grid-template-columns:9em 1fr"><span>Когда видна</span><select id="when" style="font:inherit;padding:6px"><option value="always">всегда</option><option value="action">только в действии</option><option value="rest">только в покое</option><option value="land">только на суше</option><option value="swim">только на плаву</option></select></div>
 <label style="display:block;margin:8px 0"><input type="checkbox" id="gait"> Двигается только на ходу</label>
 <div id="sliders"></div>
-<div class="row"><button id="save">Экспорт в файл</button><button id="copy">Копировать JSON</button><label class="btn">Открыть JSON<input id="open" type="file" accept=".json,application/json" hidden></label><button id="reset">Начать заново</button></div>
+<div class="row"><button id="save" title="Экспорт в файл" aria-label="Экспорт в файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg><span>экспорт</span></button><button id="copy" title="Копировать JSON" aria-label="Копировать JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H5v10"/></svg><span>копия</span></button><label class="btn" title="Открыть JSON" aria-label="Открыть JSON"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 3h10v10H3z"/></svg><span>открыть</span><input id="open" type="file" accept=".json,application/json" hidden></label><button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M7 3v4h4"/></svg><span>сначала</span></button></div>
 <small id="msg">Изменения сохраняются в этом браузере. Готовый файл пришлите Claude, чтобы он попал в игру.</small>
 </main>
 <script>
@@ -30,6 +47,7 @@ const ALL={{prefabs}};
 const $=id=>document.getElementById(id),cv=$('c'),c=cv.getContext('2d'),KEY=()=>'prefab-editor:'+pf.name;
 const clean=()=>({name:pf.name,title:pf.title,w:pf.w,h:pf.h,game:pf.game,parts:pf.parts.map(({im,...p})=>p)});
 const say=t=>$('msg').textContent=t;
+const PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>';
 let pf,sel=0,mode='move',biting=false,walking=false,onland=false,paused=false,time=0,last=0,drag=null;
 function use(data){pf=loadPrefab(JSON.parse(JSON.stringify(data)));box=null;sel=pf.parts.length-1;ui()}
 function store(){try{localStorage.setItem(KEY(),JSON.stringify(clean()))}catch(e){say('Браузер не сохраняет изменения: сделайте Экспорт.')}}
@@ -37,8 +55,8 @@ const SL=[['scale','Размер',.2,3,.01],['rot','Наклон, °',-180,180,1
 for(const [k,name,min,max,step] of SL){const d=document.createElement('div');d.className='sl';d.innerHTML=`<span>${name}</span><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}"><output id="o_${k}"></output>`;$('sliders').append(d);d.querySelector('input').dataset.k=k;
   d.querySelector('input').oninput=e=>{const p=pf.parts[sel];if(!p)return;p[k]=+e.target.value;$('o_'+k).value=p[k];store()}}
 function ui(){
-  $('list').replaceChildren(...pf.parts.map((p,i)=>{const b=document.createElement('button');b.textContent=(p.hidden?'(скрыта) ':'')+p.name;b.className=i===sel?'on':'';b.onclick=()=>{sel=i;ui()};return b}));
-  const p=pf.parts[sel];if(p){for(const [k] of SL){$('s_'+k).value=p[k]||0;$('o_'+k).value=p[k]||0}$('when').value=p.when||'always';$('gait').checked=!!p.gait}}
+  $('list').replaceChildren(...pf.parts.map((p,i)=>{const b=document.createElement('button');b.textContent=(p.hidden?'(скрыта) ':'')+p.name;b.className=i===sel?'on':'';b.onclick=()=>{sel=i;ui()};return b}).reverse());
+  const p=pf.parts[sel];$('hide').innerHTML=p&&p.hidden?EYEOFF:EYE;if(p){for(const [k] of SL){$('s_'+k).value=p[k]||0;$('o_'+k).value=p[k]||0}$('when').value=p.when||'always';$('gait').checked=!!p.gait}}
 /** вписываем все детали, включая крылья за пределами рамки; границы считаются при смене зверя, чтобы картинка не прыгала под пальцем */
 let box=null;
 function bounds(){let a=0,b=0,c_=pf.w,d=pf.h;for(const p of pf.parts){if(!p.im.width)return null;const x=p.px+(p.x-p.px)*p.scale,y=p.py+(p.y-p.py)*p.scale;a=Math.min(a,x);b=Math.min(b,y);c_=Math.max(c_,x+p.im.width*p.scale);d=Math.max(d,y+p.im.height*p.scale)}
@@ -55,21 +73,28 @@ function frame(now){
   const p=pf.parts[sel];if(p){c.fillStyle='#ffd23f';c.strokeStyle='#000';c.beginPath();c.arc(p.px,p.py,6/v.z,0,7);c.fill();c.stroke()}
   c.restore();requestAnimationFrame(frame)}
 const at=e=>{const r=cv.getBoundingClientRect(),v=view();return[((e.clientX-r.left)*cv.width/r.width-v.x)/v.z,((e.clientY-r.top)*cv.height/r.height-v.y)/v.z]};
-cv.onpointerdown=e=>{drag=at(e);cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{const p=pf.parts[sel];if(!drag||!p)return;const q=at(e),dx=q[0]-drag[0],dy=q[1]-drag[1];drag=q;p.px+=dx;p.py+=dy;if(mode==='move'){p.x+=dx;p.y+=dy}};
+/** привязка: положение детали (или оси) встаёт на ближайший узел сетки с выбранным шагом, в пикселях префаба */
+const snap=v=>{const s=+$('snap').value;return s?Math.round(v/s)*s:v};
+try{const s=localStorage.getItem('prefab-snap');if(s!==null)$('snap').value=s}catch(e){}
+$('snap').onchange=e=>{try{localStorage.setItem('prefab-snap',e.target.value)}catch(x){}};
+cv.onpointerdown=e=>{const p=pf.parts[sel];if(!p)return;drag={from:at(e),v:view(),x:p.x,y:p.y,px:p.px,py:p.py,moved:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{const p=pf.parts[sel];if(!drag||!p)return;const q=at(e),dx=q[0]-drag.from[0],dy=q[1]-drag.from[1];
+  // простое касание ничего не двигает
+  if(!drag.moved&&Math.hypot(dx,dy)*drag.v.z<4)return;drag.moved=true;
+  if(mode==='move'){const x=snap(drag.x+dx),y=snap(drag.y+dy);p.x=x;p.y=y;p.px=drag.px+x-drag.x;p.py=drag.py+y-drag.y}else{p.px=snap(drag.px+dx);p.py=snap(drag.py+dy)}};
 cv.onpointerup=cv.onpointercancel=()=>{if(drag)store();drag=null};
 const setMode=m=>{mode=m;$('mMove').className=m==='move'?'on':'';$('mPivot').className=m==='pivot'?'on':''};
 $('mMove').onclick=()=>setMode('move');$('mPivot').onclick=()=>setMode('pivot');
-$('bite').onclick=e=>{biting=!biting;e.target.className=biting?'on':''};
-$('walk').onclick=e=>{walking=!walking;e.target.className=walking?'on':''};
-$('land').onclick=e=>{onland=!onland;e.target.className=onland?'on':''};
+$('bite').onclick=e=>{biting=!biting;e.currentTarget.className=biting?'on':''};
+$('walk').onclick=e=>{walking=!walking;e.currentTarget.className=walking?'on':''};
+$('land').onclick=e=>{onland=!onland;e.currentTarget.className=onland?'on':''};
 $('when').onchange=e=>{const p=pf.parts[sel];if(p){p.when=e.target.value;store()}};
 $('gait').onchange=e=>{const p=pf.parts[sel];if(p){p.gait=e.target.checked;store()}};
 /** сохранённое в браузере или исходное из игры */
 function choose(name){let d=null;try{d=JSON.parse(localStorage.getItem('prefab-editor:'+name))}catch(e){}
   use(d||ALL.find(a=>a.name===name));$('who').value=name}
 $('who').onchange=e=>choose(e.target.value);
-$('pause').onclick=e=>{paused=!paused;e.target.className=paused?'on':''};
+$('pause').onclick=e=>{paused=!paused;e.currentTarget.className=paused?'on':'';e.currentTarget.innerHTML=paused?PLAY:PAUSE};
 const shift=d=>{const j=sel+d;if(j<0||j>=pf.parts.length)return;[pf.parts[sel],pf.parts[j]]=[pf.parts[j],pf.parts[sel]];sel=j;ui();store()};
 $('down').onclick=()=>shift(-1);$('up').onclick=()=>shift(1);
 $('hide').onclick=()=>{const p=pf.parts[sel];if(p){p.hidden=!p.hidden;ui();store()}};

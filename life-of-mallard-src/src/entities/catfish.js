@@ -25,9 +25,11 @@ o.tm+=dt;
   }
   drawFishBody(){
 const o=this;
-const d=o.side?-1:1,hx=fishHead(o),len=Math.max(250,o.span*.8),h=som.width?len*som.height/som.width:62;
+const d=o.side?-1:1,hx=fishHead(o),len=Math.max(250,o.span*.8),pf=ART.catfish,h=len*pf.h/pf.w;
  oval(hx-d*len*.3,o.y+14,len*.3,h*.3,'rgba(4,28,45,.3)');
- g.save();g.translate(hx,o.y+Math.sin(S.t*2)*2);if(d>0)g.scale(-1,1);g.rotate(Math.sin(S.t*(o.st==='warn'?14:1.7))*.025);if(som.width)g.drawImage(som,0,-h*.55,len,h);g.restore();
+ g.save();g.translate(hx,o.y+Math.sin(S.t*2)*2);if(d>0)g.scale(-1,1);g.rotate(Math.sin(S.t*(o.st==='warn'?14:1.7))*.025);const act=o.st==='warn'||o.st==='strike',pad=20,k=len/pf.w;
+ // собираем на отдельном холсте, чтобы под водой части не просвечивали друг сквозь друга
+ g.drawImage(prefabSheet(pf,catfishSheet,S.t,{action:act,bite:o.st==='strike'?1:act?.35:o.got?.3:0,haste:act?3:1},pad),-pad*k,-h*.55-pad*k,(pf.w+pad*2)*k,(pf.h+pad*2)*k);g.restore();
  if(o.got&&!S.skin){g.save();g.translate(hx,o.y+8);g.rotate(d*1.2);g.globalAlpha=.9;duckling(0,0);g.restore();g.globalAlpha=1}
  if(o.st==='warn'||o.st==='strike')for(let i=0;i<6;i++){const k=(S.t*1.8+i/6)%1;g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.lineWidth=2;g.beginPath();g.arc(hx+d*(8+hash(i)*22),o.y+(hash(i*3)-.5)*40,2+k*7,0,7);g.stroke()}
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Делает стартовые префабы из нынешней графики. Запускать только чтобы начать заново:
-перезаписывает assets/{duck,drake,duckling,gull,fox,cat}.prefab.json."""
+перезаписывает assets/{duck,drake,duckling,gull,fox,cat,catfish}.prefab.json."""
 import base64, io, json, pathlib
 from PIL import Image, ImageDraw, ImageChops, ImageFilter
 from playwright.sync_api import sync_playwright
@@ -112,13 +112,43 @@ def bird(name, title, file, game, wing, head, beak_cut, tail_from=None, feet=Non
     parts.append(cropped('head', cut(im, h), (cx, neck), swing=4, speed=1.6))
     return dict(name=name, title=title, w=W, h=H, game=dict(x=gx, y=gy, w=gw, h=gh), parts=parts)
 
+# ---------- сом: фото сбоку, нос влево ----------
+def catfish():
+    im = Image.open(A / 'som.webp').convert('RGBA')
+    def poly(*pts):
+        return lambda d, s: d.polygon([(x * s, y * s) for x, y in pts], fill=255)
+    upper = poly((0, 27), (31, 27), (31, 43), (24, 43), (20, 37), (0, 45))
+    lower = poly((43, 71), (56, 62), (68, 66), (76, 106), (60, 106), (58, 80), (50, 84), (43, 79))
+    jaw = poly((21, 50), (36, 61), (52, 68), (68, 69), (69, 80), (50, 80), (32, 71), (21, 60))
+    dorsal = poly((119, 0), (131, 0), (131, 12), (119, 14))
+    pec = poly((104, 66), (117, 68), (137, 86), (133, 91), (116, 87), (106, 75))
+    pelvic = poly((154, 63), (167, 63), (174, 72), (160, 72))
+    tail = lambda d, s: d.rectangle([306 * s, 0, im.width * s, im.height * s], fill=255)
+    gone = Image.new('L', (im.width * 4, im.height * 4), 0); d = ImageDraw.Draw(gone)
+    for f in (upper, lower, jaw, poly((119, 0), (131, 0), (131, 10), (119, 11)), poly((106, 76), (117, 75), (137, 86), (133, 91), (116, 87)), poly((157, 66), (174, 66), (174, 72), (160, 72))): f(d, 4)
+    d.rectangle([318 * 4, 0, gone.width, gone.height], fill=255)
+    body = im.copy(); body.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.invert(gone.resize(im.size, Image.LANCZOS))))
+    mouth = Image.new('RGBA', (im.width * 4, im.height * 4), (0, 0, 0, 0))
+    ImageDraw.Draw(mouth).polygon([(x * 4, y * 4) for x, y in ((24, 52), (38, 61), (54, 68), (66, 68), (58, 75), (40, 70), (26, 60))], fill=(60, 24, 30, 255))
+    mouth = mouth.resize(im.size, Image.LANCZOS)
+    parts = [cropped('whisker top', cut(im, upper), (28, 39), swing=7, speed=1.8),
+             cropped('dorsal fin', cut(im, dorsal), (125, 12), swing=6, speed=2.2),
+             cropped('mouth', mouth, (66, 70), when='action'),
+             cropped('jaw', cut(im, jaw), (66, 71), open=-20),
+             cropped('tail', cut(im, tail), (312, 40), swing=8, speed=2.4, phase=2.5),
+             cropped('body', body, (190, 45)),
+             cropped('whisker bottom', cut(im, lower), (56, 66), swing=8, speed=2.1, phase=1.3),
+             cropped('pelvic fin', cut(im, pelvic), (158, 65), swing=10, speed=3, phase=.7),
+             cropped('pectoral fin', cut(im, pec), (110, 70), swing=11, speed=3)]
+    return dict(name='catfish', title='Сом', w=im.width, h=im.height, game=dict(x=0, y=0, w=im.width, h=im.height), parts=parts)
+
 with sync_playwright() as p:
     b = p.chromium.launch(); page = b.new_page()
     duck_rect = (-23, -54, 46, 105)
     all_ = [bird('duck', 'Утка', 'duck_brown', duck_rect, (78, '#8a6a48', '#4a3624', '#3a55c8'), (78, 74, 31, 50, 116), 40, 295, (12, 16, 24, 35.5, 8, 4)),
             bird('drake', 'Селезень', 'drake', duck_rect, (78, '#9a948c', '#4a4540', '#3a55c8'), (81, 74, 31, 50, 116), 40, 295, (12, 16, 24, 35.5, 8, 4)),
             bird('duckling', 'Утёнок', 'duckling', (-11, -12.34, 22, 24.67), (24, '#f2c22e', '#c9901a', None), (53, 38, 44, 36, 66), 15, feet=(7, 6, 11, 43, 17, 7)),
-            gull(), fox(), cat()]
+            gull(), fox(), cat(), catfish()]
     b.close()
 for pf in all_:
     f = A / f"{pf['name']}.prefab.json"; f.write_text(json.dumps(pf, ensure_ascii=False)); print(f.name, f.stat().st_size // 1024, 'KB', len(pf['parts']))
