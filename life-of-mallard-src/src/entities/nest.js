@@ -17,8 +17,8 @@ for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet
   /** оставить утят или довести утку */
   visit(){
 const o=this;
- if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
- if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
+ if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;addFat(FAT.mate);Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
+ if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
   }
   drawNest(){
 const o=this;

@@ -1,8 +1,27 @@
 // Вода, плывущие льдинки, погода, снег и метель.
+// цвет воды по высоте экрана: сверху светлее (небо), снизу глубже
+const WATER=[[0,54,164,206],[.45,21,112,162],[1,8,62,104]];
+function waterTone(y){const q=Math.max(0,Math.min(1,y/H)),i=q<WATER[1][0]?0:1,a=WATER[i],b=WATER[i+1],k=(q-a[0])/(b[0]-a[0]);return[1,2,3].map(n=>Math.round(a[n]+(b[n]-a[n])*k)).join(',')}
 function water(){
- const wg=g.createLinearGradient(0,0,W,0);wg.addColorStop(0,'#1c83b0');wg.addColorStop(.25,'#15709f');wg.addColorStop(.5,'#0d5785');wg.addColorStop(.75,'#15709f');wg.addColorStop(1,'#1c83b0');g.fillStyle=wg;g.fillRect(0,0,W,H);
- deeps();weeds();ripples();
+ const wg=g.createLinearGradient(0,0,0,H);for(const[s,...c]of WATER)wg.addColorStop(s,'rgb('+c+')');g.fillStyle=wg;g.fillRect(0,0,W,H);
+ deeps();weeds();waves();reflections();ripples();raindrops();
 }
+/** размытое вытянутое пятно: мягкая волна или блик без резких краёв */
+function smear(k,x,y,len,h,alpha){g.globalAlpha=alpha;g.drawImage(spots[k],x-len/2,y-h/2,len,h)}
+/** широкие очень медленные волны: пары из тени и блика */
+function waves(){if(!spots?.[0])return;
+ for(let i=0;i<18;i++){const y=((i*117+S.flow*.3)%(H+80)+H+80)%(H+80)-40,x=(i*211+60)%W+Math.sin(S.t*.16+i*1.7)*34,
+   len=(180+hash(i*5)*220)*(.85+.15*Math.sin(S.t*.22+i)),th=14+hash(i*7)*14,bob=Math.sin(S.t*.38+i*2.1)*4,up=Math.max(0,1-y/H); // up: у верха блики ярче
+  smear(0,x,y+th*.55+bob,len,th,.22);smear(1,x,y+bob,len*.85,th*.7,.1+.14*up)}
+ g.globalAlpha=1}
+/** отражения берегов: размытая тёмная зелень у кромки и редкие бледные блики */
+function reflections(){if(!spots?.[0])return;
+ const step=22,off=S.d%step;
+ for(const side of[0,1])for(let y=off-step;y<H+step;y+=step){const w=Math.round(S.d-y),n=Math.round(w/step),e=(side?edgeR:edgeL)(w),h=hash(n*3+side),
+   sway=Math.sin(S.t*.7+n*.9+side*2)*6,at=d=>side?W-d:d;
+  smear(0,at(e+8+sway),y,56+h*48,26,.34);
+  if(hash(n*3+side+7)>.7)smear(1,at(e+40+h*40+sway),y,34+h*30,7,.22)}
+ g.globalAlpha=1}
 /** мягкое круглое пятно: рисуется один раз, потом только растягивается */
 const softSpot=rgb=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=64;const q=c_.getContext('2d'),f=q.createRadialGradient(32,32,0,32,32,32);
  f.addColorStop(0,'rgba('+rgb+',1)');f.addColorStop(.55,'rgba('+rgb+',.5)');f.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=f;q.fillRect(0,0,64,64);return c_};
@@ -13,32 +32,31 @@ function deeps(){
  for(let i=0;i<20;i++){const dark=i%3!==0,w_=dark?120+i%4*35:60+i%3*22,h=w_*(2+i%3*.5),y=(i*149+S.flow*.55)%(H+h+80)-h/2-40,x=(i*173)%W+Math.sin(S.t*.25+i)*18;
   g.globalAlpha=dark?.34:.2;g.drawImage(spots[dark?0:1],x-w_/2,y-h/2,w_,h)}
  g.globalAlpha=1}
-/** длинные водоросли на дне: пучки растут из пятна, а не из точки; пряди разные по тону и ширине и сужаются к концу */
+/** длинные водоросли на отмелях у берегов: пучки растут из пятна, а не из точки; пряди разные по тону и ширине и сужаются к концу */
 const WEED=260; // шаг куртин вдоль реки
-// тона приглушённые: несъедобное бледнее корма. Сначала тёмные и глубокие, в конце светлые верхние
-const BLADE=['rgba(22,70,78,.6)','rgba(58,98,72,.6)','rgba(112,112,72,.5)','rgba(88,134,86,.62)','rgba(142,166,100,.55)'];
+// тона близки к воде, чтобы не отвлекать. Сначала тёмные и глубокие, в конце светлые верхние
+const BLADE=['rgba(6,58,88,.5)','rgba(18,80,102,.5)','rgba(46,96,106,.4)','rgba(30,112,124,.42)','rgba(70,140,142,.3)'];
 /** одна прядь: лента, которая к концу сходит на нет */
-function blade(x,y,len,wd,ang,bend,ph){
- const dx=Math.sin(ang),dy=Math.cos(ang),A=[],B=[];
+function blade(x,y,len,wd,ang,bend,ph,side){
+ const dx=Math.sin(ang),dy=Math.cos(ang),A=[],B=[],E0=side?edgeR(S.d-y):edgeL(S.d-y);
  for(let m=0;m<=9;m++){const q=m/9,off=bend*q*q+Math.sin(S.t*.55-q*4.5+ph)*11*q+Math.sin(S.t*.23+ph*2)*7*q*q,
-   px=x+dx*len*q+dy*off,py=y+dy*len*q-dx*off,h=wd/2*Math.pow(1-q,.75)*(.45+.55*Math.min(1,q*4));
-  A.push([px+dy*h,py-dx*h]);B.push([px-dy*h,py+dx*h])}
+   px=x+dx*len*q+dy*off,py=y+dy*len*q-dx*off,
+   mx=px+(side?E0-edgeR(S.d-py):edgeL(S.d-py)-E0), // пряди повторяют изгиб берега
+   h=wd/2*Math.pow(1-q,.75)*(.45+.55*Math.min(1,q*4));
+  A.push([mx+dy*h,py-dx*h]);B.push([mx-dy*h,py+dx*h])}
  g.beginPath();g.moveTo(...A[0]);for(let m=1;m<10;m++)g.lineTo(...A[m]);for(let m=8;m>=0;m--)g.lineTo(...B[m]);g.fill()}
 function weeds(){
  for(let n=Math.floor((S.d-H-320)/WEED);n<=Math.floor((S.d+60)/WEED);n++)for(let j=0;j<2;j++){
   const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5)continue; // в бетонном канале не растут
-  const L=edgeL(w_),R=W-edgeR(w_),x0=L+40+hash(k+2)*(R-L-80),slant=(hash(k+4)-.5)*.7,size=.75+hash(k+6)*.45;
+  const x0=j?W-edgeR(w_)-30-hash(k+2)*22:edgeL(w_)+30+hash(k+2)*22,slant=(hash(k+4)-.5)*.3,size=.7+hash(k+6)*.4; // j: левый или правый берег
   for(let tone=0;tone<BLADE.length;tone++){g.fillStyle=BLADE[tone];
    for(let i=tone;i<22;i+=BLADE.length){const r=hash(k*3+i*11),r2=hash(k*5+i*17),r3=hash(k+i*29);
     // корни разбросаны по пятну примерно 60×55
-    blade(x0+(r-.5)*62*size,y0+(r2-.5)*55,(95+r3*150)*size,2+hash(i*7+k)*5,slant+(r-.5)*.22+(r3-.5)*.14,(r2-.5)*44,r*6.28)}}
+    blade(x0+(r-.5)*44*size,y0+(r2-.5)*55,(95+r3*150)*size,2+hash(i*7+k)*5,slant+(r-.5)*.22+(r3-.5)*.14,(r2-.5)*30,r*6.28,j)}}
  }}
-/** рябь на поверхности: плавные волнистые блики и редкие искорки */
+/** редкие искорки на воде */
 function ripples(){
- g.lineCap='round';g.lineWidth=1.8;
- for(let i=0;i<18;i++){const y=(i*109+S.flow)%(H+120)-60,x=(i*137)%W+Math.sin(S.t*.35+i)*8,len=34+i%4*14,a=.07+.17*(.5+.5*Math.sin(S.t*.9+i*2.3));
-  g.strokeStyle='rgba(205,242,255,'+a+')';g.beginPath();
-  for(let m=0;m<=8;m++){const q=m/8,px=x+Math.sin(q*5+S.t*1.1+i)*4,py=y+(q-.5)*len;m?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+ g.lineCap='round';
  for(let i=0;i<16;i++){const k=(S.t*.22+hash(i*9))%1,a=Math.sin(Math.PI*k);if(a<.55)continue;
   const y=(i*211+S.flow)%(H+40)-20,x=(i*97+40)%W,r=3.5*(a-.55)/.45;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
  g.lineCap='butt'}
@@ -71,7 +89,7 @@ function weather(dt){S.wxt+=dt;if(S.wxt>WX[S.wx].dur){S.wxt=0;S.wx=(S.wx+1)%WX.l
  if(zone!==S.zone){S.zone=zone;S.city=zone==='city'?1:0;S.banner=4;S.msg=ZONES[zone].msg;
   for(const k of ZONES[zone].soon)S.next[k]=Math.min(S.next[k],400)}
  const w=WX[S.wx],to=(v,t,k)=>v+Math.max(-k*dt,Math.min(k*dt,t-v));
- S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
+ S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.rain=to(S.rain||0,w.rain||0,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
 // под глубоким снегом корм на берегу и льду не достать
 const buried=()=>S.snow>.5;
 function mound(x,y){oval(x,y+7,24,12,'rgba(90,140,170,.3)');oval(x,y+3,23,13,'#fbfeff')}
@@ -91,6 +109,16 @@ function weatherFx(){
   g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
   for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
    for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
- for(let i=0,n=Math.round(30+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.65+.3*a)+')')}
+ rainfall();
+ for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
 }
+/** круги от капель на воде */
+function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
+ for(let i=0,n=Math.round(34*r);i<n;i++){const t=S.t*1.3+hash(i*13),k=t%1,seed=i*31+Math.floor(t)*7,x=hash(seed)*W,y=hash(seed+1)*H;
+  g.strokeStyle='rgba(215,244,255,'+(.5*(1-k)*r)+')';g.beginPath();g.ellipse(x,y,2+k*11,1.4+k*7,0,0,7);g.stroke()}}
+/** струи дождя: тонкие, чуть наискосок */
+function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';g.fillRect(0,0,W,H);
+ g.lineCap='round';g.lineWidth=1.3;g.strokeStyle='rgba(215,238,255,'+(.45*r)+')';g.beginPath();
+ for(let i=0,n=Math.round(150*r);i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+60)+S.t*v)%(H+60)-30,x=((hash(i*3)*(W+120)+S.t*v*.16)%(W+120))-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
+ g.stroke();g.lineCap='butt'}
 const cold=()=>Math.max(0,Math.min(1,(-3-S.temp)/16));

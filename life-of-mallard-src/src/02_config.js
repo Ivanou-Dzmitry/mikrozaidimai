@@ -31,9 +31,11 @@ const ZONES={
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
  village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},
  city:   {warm:6, snow:.3,msg:['City canal','Warm, but boats, lines and sewage'],soon:['rod','toxic','boat','snack']}};
-// погода по кругу: ясно, снег, ясно, мороз, снег с морозом
+// погода по кругу: ясно, снег, мокрый снег, дождь, ясно, мороз, снег с морозом
 const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
  {n:'Snowfall',s:'Food on the banks is buried. Dive!',t:-7,snow:1,frost:0,dur:45},
+ {n:'Sleet',s:'Wet snow and rain',t:-3,snow:.45,rain:.6,frost:0,dur:35},
+ {n:'Rain',s:'A quiet winter rain',t:-2,snow:0,rain:1,frost:0,dur:40},
  {n:'Clear sky',s:'The snow is melting',t:-5,snow:0,frost:0,dur:45},
  {n:'Frost',s:'You freeze faster',t:-17,snow:0,frost:1,dur:45},
  {n:'Snow + Frost',s:'Dive for food and keep warm',t:-19,snow:1,frost:1,dur:40},

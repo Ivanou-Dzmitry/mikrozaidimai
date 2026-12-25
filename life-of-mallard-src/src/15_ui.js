@@ -136,9 +136,12 @@ function tally(){const x=205,y=16;card(x,y,220,40,20);
  if(S.skin&&S.home){card(x+140,y+48,80,28,14);ink('Home '+S.home,x+180,y+67,14,UI.ink,800)}}
 function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
 // корм прямо под уткой: можно нырять
-function hint(f,b){const p=.5+.5*Math.sin(S.t*6),x=S.x,y=dy();
- g.strokeStyle='rgba(152,220,174,.95)';g.lineWidth=5;g.beginPath();g.ellipse(x,y,36+p*7,52+p*7,0,0,7);g.stroke();
- g.strokeStyle='rgba(152,220,174,'+(1-p)+')';g.beginPath();g.arc(b.x,b.y,46+p*10,0,7);g.stroke();
+let hintFrom=0,hintSeen=-9;
+function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
+ if(S.t-hintSeen>.25||S.t<hintSeen)hintFrom=S.t;hintSeen=S.t;const a=Math.min(1,(S.t-hintFrom)/.4);
+ g.lineWidth=1.8;g.strokeStyle='rgba(190,242,208,'+(.85*a)+')';g.beginPath();g.ellipse(x,y,40+p*2.5,56+p*2.5,0,0,7);g.stroke();
+ g.lineWidth=1;g.strokeStyle='rgba(190,242,208,'+(.35*a*(1-p*.5))+')';g.beginPath();g.ellipse(x,y,45+p*5,61+p*5,0,0,7);g.stroke();
+ g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,45+p*4,0,7);g.stroke();
  const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
 /** меню паузы: громкость, звук, продолжить, заново, правила */
@@ -155,8 +158,8 @@ function ui(){
  if(S.book){bookScreen();return}
  if(S.badges){badgesScreen();return}
  if(S.mode==='start'){menu();return}
- if(S.mode==='over'){g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,H*.3,W-100,240,34);ink('The duck froze',W/2,H*.3+64,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,H*.3+116,22);ink('Tap to warm her up',W/2,H*.3+170,20,UI.soft);ink('and start again',W/2,H*.3+200,20,UI.soft);return}
- meters();tally();badgeToast();
+ if(S.mode==='over'){overScreen();return}
+ meters();tally();fatCount(205,64);healButton();badgeToast();
  const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
  if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;

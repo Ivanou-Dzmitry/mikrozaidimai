@@ -1,6 +1,6 @@
 // Всё состояние партии (S) и начало/перезапуск игры.
 /** v32 — версия формата: меняйте при изменении полей, чтобы сбросить старое состояние. */
-const fresh=()=>({v33:1,zone:'wild',mhp:100,mhurt:0,mateIn:0,home:0,hp:100,city:0,msg:null,wx:0,wxt:0,snow:0,frost:0,banner:0,skin:0,energy:100,hurt:0,kfed:100,fed:0,leave:0,temp:-3,mode:'start',paused:false,t:0,d:0,flow:0,x:W/2,tx:W/2,oy:0,hold:0,vy:0,ty:0,tilt:0,tilts:[],trail:[],dive:0,air:1,food:0,kids:0,walk:0,isle:0,drift:0,sick:0,
+const fresh=()=>({v33:1,zone:'wild',mhp:100,mhurt:0,mateIn:0,home:0,hp:100,city:0,msg:null,wx:0,wxt:0,snow:0,rain:0,frost:0,banner:0,skin:0,energy:100,fat:0,hurt:0,kfed:100,fed:0,leave:0,temp:-3,mode:'start',paused:false,t:0,d:0,flow:0,x:W/2,tx:W/2,oy:0,hold:0,vy:0,ty:0,tilt:0,tilts:[],trail:[],dive:0,air:1,food:0,kids:0,walk:0,isle:0,drift:0,sick:0,
  list:[],next:Object.fromEntries(Object.entries(PREFABS).map(([k,p])=>[k,p.first])),pop:[]});
 function seed(){const add=(k,x,y)=>{const o=make(k);o.x=x??o.x;o.y=y;add_(o)};add('food',170,470);add('food',400,230);add('kid',360,400);add('floe',130,200);add('food',150,610)}
 function restart(){const sk=S.skin;S=fresh();S.skin=sk;seed();main=null;jx=jy=0}

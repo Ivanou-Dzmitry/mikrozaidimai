@@ -88,9 +88,11 @@ const ZONES={
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
  village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},
  city:   {warm:6, snow:.3,msg:['City canal','Warm, but boats, lines and sewage'],soon:['rod','toxic','boat','snack']}};
-// погода по кругу: ясно, снег, ясно, мороз, снег с морозом
+// погода по кругу: ясно, снег, мокрый снег, дождь, ясно, мороз, снег с морозом
 const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
  {n:'Snowfall',s:'Food on the banks is buried. Dive!',t:-7,snow:1,frost:0,dur:45},
+ {n:'Sleet',s:'Wet snow and rain',t:-3,snow:.45,rain:.6,frost:0,dur:35},
+ {n:'Rain',s:'A quiet winter rain',t:-2,snow:0,rain:1,frost:0,dur:40},
  {n:'Clear sky',s:'The snow is melting',t:-5,snow:0,frost:0,dur:45},
  {n:'Frost',s:'You freeze faster',t:-17,snow:0,frost:1,dur:45},
  {n:'Snow + Frost',s:'Dive for food and keep warm',t:-19,snow:1,frost:1,dur:40},
@@ -185,10 +187,29 @@ function reed(x,y,n){const h=110+(Math.abs(Math.floor(n))%3)*11,w=h*cattail.widt
 
 // ===== 05_water_weather.js =====
 // Вода, плывущие льдинки, погода, снег и метель.
+// цвет воды по высоте экрана: сверху светлее (небо), снизу глубже
+const WATER=[[0,54,164,206],[.45,21,112,162],[1,8,62,104]];
+function waterTone(y){const q=Math.max(0,Math.min(1,y/H)),i=q<WATER[1][0]?0:1,a=WATER[i],b=WATER[i+1],k=(q-a[0])/(b[0]-a[0]);return[1,2,3].map(n=>Math.round(a[n]+(b[n]-a[n])*k)).join(',')}
 function water(){
- const wg=g.createLinearGradient(0,0,W,0);wg.addColorStop(0,'#1c83b0');wg.addColorStop(.25,'#15709f');wg.addColorStop(.5,'#0d5785');wg.addColorStop(.75,'#15709f');wg.addColorStop(1,'#1c83b0');g.fillStyle=wg;g.fillRect(0,0,W,H);
- deeps();weeds();ripples();
+ const wg=g.createLinearGradient(0,0,0,H);for(const[s,...c]of WATER)wg.addColorStop(s,'rgb('+c+')');g.fillStyle=wg;g.fillRect(0,0,W,H);
+ deeps();weeds();waves();reflections();ripples();raindrops();
 }
+/** размытое вытянутое пятно: мягкая волна или блик без резких краёв */
+function smear(k,x,y,len,h,alpha){g.globalAlpha=alpha;g.drawImage(spots[k],x-len/2,y-h/2,len,h)}
+/** широкие очень медленные волны: пары из тени и блика */
+function waves(){if(!spots?.[0])return;
+ for(let i=0;i<18;i++){const y=((i*117+S.flow*.3)%(H+80)+H+80)%(H+80)-40,x=(i*211+60)%W+Math.sin(S.t*.16+i*1.7)*34,
+   len=(180+hash(i*5)*220)*(.85+.15*Math.sin(S.t*.22+i)),th=14+hash(i*7)*14,bob=Math.sin(S.t*.38+i*2.1)*4,up=Math.max(0,1-y/H); // up: у верха блики ярче
+  smear(0,x,y+th*.55+bob,len,th,.22);smear(1,x,y+bob,len*.85,th*.7,.1+.14*up)}
+ g.globalAlpha=1}
+/** отражения берегов: размытая тёмная зелень у кромки и редкие бледные блики */
+function reflections(){if(!spots?.[0])return;
+ const step=22,off=S.d%step;
+ for(const side of[0,1])for(let y=off-step;y<H+step;y+=step){const w=Math.round(S.d-y),n=Math.round(w/step),e=(side?edgeR:edgeL)(w),h=hash(n*3+side),
+   sway=Math.sin(S.t*.7+n*.9+side*2)*6,at=d=>side?W-d:d;
+  smear(0,at(e+8+sway),y,56+h*48,26,.34);
+  if(hash(n*3+side+7)>.7)smear(1,at(e+40+h*40+sway),y,34+h*30,7,.22)}
+ g.globalAlpha=1}
 /** мягкое круглое пятно: рисуется один раз, потом только растягивается */
 const softSpot=rgb=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=64;const q=c_.getContext('2d'),f=q.createRadialGradient(32,32,0,32,32,32);
  f.addColorStop(0,'rgba('+rgb+',1)');f.addColorStop(.55,'rgba('+rgb+',.5)');f.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=f;q.fillRect(0,0,64,64);return c_};
@@ -199,32 +220,31 @@ function deeps(){
  for(let i=0;i<20;i++){const dark=i%3!==0,w_=dark?120+i%4*35:60+i%3*22,h=w_*(2+i%3*.5),y=(i*149+S.flow*.55)%(H+h+80)-h/2-40,x=(i*173)%W+Math.sin(S.t*.25+i)*18;
   g.globalAlpha=dark?.34:.2;g.drawImage(spots[dark?0:1],x-w_/2,y-h/2,w_,h)}
  g.globalAlpha=1}
-/** длинные водоросли на дне: пучки растут из пятна, а не из точки; пряди разные по тону и ширине и сужаются к концу */
+/** длинные водоросли на отмелях у берегов: пучки растут из пятна, а не из точки; пряди разные по тону и ширине и сужаются к концу */
 const WEED=260; // шаг куртин вдоль реки
-// тона приглушённые: несъедобное бледнее корма. Сначала тёмные и глубокие, в конце светлые верхние
-const BLADE=['rgba(22,70,78,.6)','rgba(58,98,72,.6)','rgba(112,112,72,.5)','rgba(88,134,86,.62)','rgba(142,166,100,.55)'];
+// тона близки к воде, чтобы не отвлекать. Сначала тёмные и глубокие, в конце светлые верхние
+const BLADE=['rgba(6,58,88,.5)','rgba(18,80,102,.5)','rgba(46,96,106,.4)','rgba(30,112,124,.42)','rgba(70,140,142,.3)'];
 /** одна прядь: лента, которая к концу сходит на нет */
-function blade(x,y,len,wd,ang,bend,ph){
- const dx=Math.sin(ang),dy=Math.cos(ang),A=[],B=[];
+function blade(x,y,len,wd,ang,bend,ph,side){
+ const dx=Math.sin(ang),dy=Math.cos(ang),A=[],B=[],E0=side?edgeR(S.d-y):edgeL(S.d-y);
  for(let m=0;m<=9;m++){const q=m/9,off=bend*q*q+Math.sin(S.t*.55-q*4.5+ph)*11*q+Math.sin(S.t*.23+ph*2)*7*q*q,
-   px=x+dx*len*q+dy*off,py=y+dy*len*q-dx*off,h=wd/2*Math.pow(1-q,.75)*(.45+.55*Math.min(1,q*4));
-  A.push([px+dy*h,py-dx*h]);B.push([px-dy*h,py+dx*h])}
+   px=x+dx*len*q+dy*off,py=y+dy*len*q-dx*off,
+   mx=px+(side?E0-edgeR(S.d-py):edgeL(S.d-py)-E0), // пряди повторяют изгиб берега
+   h=wd/2*Math.pow(1-q,.75)*(.45+.55*Math.min(1,q*4));
+  A.push([mx+dy*h,py-dx*h]);B.push([mx-dy*h,py+dx*h])}
  g.beginPath();g.moveTo(...A[0]);for(let m=1;m<10;m++)g.lineTo(...A[m]);for(let m=8;m>=0;m--)g.lineTo(...B[m]);g.fill()}
 function weeds(){
  for(let n=Math.floor((S.d-H-320)/WEED);n<=Math.floor((S.d+60)/WEED);n++)for(let j=0;j<2;j++){
   const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5)continue; // в бетонном канале не растут
-  const L=edgeL(w_),R=W-edgeR(w_),x0=L+40+hash(k+2)*(R-L-80),slant=(hash(k+4)-.5)*.7,size=.75+hash(k+6)*.45;
+  const x0=j?W-edgeR(w_)-30-hash(k+2)*22:edgeL(w_)+30+hash(k+2)*22,slant=(hash(k+4)-.5)*.3,size=.7+hash(k+6)*.4; // j: левый или правый берег
   for(let tone=0;tone<BLADE.length;tone++){g.fillStyle=BLADE[tone];
    for(let i=tone;i<22;i+=BLADE.length){const r=hash(k*3+i*11),r2=hash(k*5+i*17),r3=hash(k+i*29);
     // корни разбросаны по пятну примерно 60×55
-    blade(x0+(r-.5)*62*size,y0+(r2-.5)*55,(95+r3*150)*size,2+hash(i*7+k)*5,slant+(r-.5)*.22+(r3-.5)*.14,(r2-.5)*44,r*6.28)}}
+    blade(x0+(r-.5)*44*size,y0+(r2-.5)*55,(95+r3*150)*size,2+hash(i*7+k)*5,slant+(r-.5)*.22+(r3-.5)*.14,(r2-.5)*30,r*6.28,j)}}
  }}
-/** рябь на поверхности: плавные волнистые блики и редкие искорки */
+/** редкие искорки на воде */
 function ripples(){
- g.lineCap='round';g.lineWidth=1.8;
- for(let i=0;i<18;i++){const y=(i*109+S.flow)%(H+120)-60,x=(i*137)%W+Math.sin(S.t*.35+i)*8,len=34+i%4*14,a=.07+.17*(.5+.5*Math.sin(S.t*.9+i*2.3));
-  g.strokeStyle='rgba(205,242,255,'+a+')';g.beginPath();
-  for(let m=0;m<=8;m++){const q=m/8,px=x+Math.sin(q*5+S.t*1.1+i)*4,py=y+(q-.5)*len;m?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+ g.lineCap='round';
  for(let i=0;i<16;i++){const k=(S.t*.22+hash(i*9))%1,a=Math.sin(Math.PI*k);if(a<.55)continue;
   const y=(i*211+S.flow)%(H+40)-20,x=(i*97+40)%W,r=3.5*(a-.55)/.45;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
  g.lineCap='butt'}
@@ -257,7 +277,7 @@ function weather(dt){S.wxt+=dt;if(S.wxt>WX[S.wx].dur){S.wxt=0;S.wx=(S.wx+1)%WX.l
  if(zone!==S.zone){S.zone=zone;S.city=zone==='city'?1:0;S.banner=4;S.msg=ZONES[zone].msg;
   for(const k of ZONES[zone].soon)S.next[k]=Math.min(S.next[k],400)}
  const w=WX[S.wx],to=(v,t,k)=>v+Math.max(-k*dt,Math.min(k*dt,t-v));
- S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
+ S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.rain=to(S.rain||0,w.rain||0,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
 // под глубоким снегом корм на берегу и льду не достать
 const buried=()=>S.snow>.5;
 function mound(x,y){oval(x,y+7,24,12,'rgba(90,140,170,.3)');oval(x,y+3,23,13,'#fbfeff')}
@@ -277,8 +297,18 @@ function weatherFx(){
   g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
   for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
    for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
- for(let i=0,n=Math.round(30+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.65+.3*a)+')')}
+ rainfall();
+ for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const y=(i*67+S.t*(22+i%5*6)*(1+2.2*a))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+S.t*(f>.5&&a>.5?110:18)*a)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
 }
+/** круги от капель на воде */
+function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
+ for(let i=0,n=Math.round(34*r);i<n;i++){const t=S.t*1.3+hash(i*13),k=t%1,seed=i*31+Math.floor(t)*7,x=hash(seed)*W,y=hash(seed+1)*H;
+  g.strokeStyle='rgba(215,244,255,'+(.5*(1-k)*r)+')';g.beginPath();g.ellipse(x,y,2+k*11,1.4+k*7,0,0,7);g.stroke()}}
+/** струи дождя: тонкие, чуть наискосок */
+function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';g.fillRect(0,0,W,H);
+ g.lineCap='round';g.lineWidth=1.3;g.strokeStyle='rgba(215,238,255,'+(.45*r)+')';g.beginPath();
+ for(let i=0,n=Math.round(150*r);i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+60)+S.t*v)%(H+60)-30,x=((hash(i*3)*(W+120)+S.t*v*.16)%(W+120))-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
+ g.stroke();g.lineCap='butt'}
 const cold=()=>Math.max(0,Math.min(1,(-3-S.temp)/16));
 
 // ===== 06_current.js =====
@@ -778,8 +808,8 @@ for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet
   /** оставить утят или довести утку */
   visit(){
 const o=this;
- if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
- if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
+ if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;addFat(FAT.mate);Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
+ if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
   }
   drawNest(){
 const o=this;
@@ -1618,7 +1648,7 @@ class Inflow extends Entity {
   /** устье в берегу и струя поперёк реки; рисуется поверх берега */
   drawRocks(){
     const{y}=this,d=this.side?-1:1,edge=this.side?W:0,m=this.across(0),H_=INFLOW.half;
-    const mouth=g.createLinearGradient(edge,0,m+d*80,0);mouth.addColorStop(0,'#15709f');mouth.addColorStop(.6,'#15709f');mouth.addColorStop(1,'rgba(21,112,159,0)');
+    const mouth=g.createLinearGradient(edge,0,m+d*80,0);const tone=waterTone(y);mouth.addColorStop(0,'rgb('+tone+')');mouth.addColorStop(.6,'rgb('+tone+')');mouth.addColorStop(1,'rgba('+tone+',0)');
     g.fillStyle=mouth;g.beginPath();g.moveTo(edge,y-38);g.quadraticCurveTo(m-d*10,y-44,m+d*80,y-H_);g.lineTo(m+d*80,y+H_);g.quadraticCurveTo(m-d*10,y+44,edge,y+38);g.fill();
     g.strokeStyle='#eefaff';g.lineWidth=7;g.lineCap='round';for(const s of[-1,1]){g.beginPath();g.moveTo(edge,y+s*40);g.quadraticCurveTo(m-d*12,y+s*46,m+d*4,y+s*(H_-6));g.stroke()}
     const len=Math.abs(this.across(1)-edge),rocks=this.stones();
@@ -1694,7 +1724,7 @@ Awards.load();
 // ===== 07_state.js =====
 // Всё состояние партии (S) и начало/перезапуск игры.
 /** v32 — версия формата: меняйте при изменении полей, чтобы сбросить старое состояние. */
-const fresh=()=>({v33:1,zone:'wild',mhp:100,mhurt:0,mateIn:0,home:0,hp:100,city:0,msg:null,wx:0,wxt:0,snow:0,frost:0,banner:0,skin:0,energy:100,hurt:0,kfed:100,fed:0,leave:0,temp:-3,mode:'start',paused:false,t:0,d:0,flow:0,x:W/2,tx:W/2,oy:0,hold:0,vy:0,ty:0,tilt:0,tilts:[],trail:[],dive:0,air:1,food:0,kids:0,walk:0,isle:0,drift:0,sick:0,
+const fresh=()=>({v33:1,zone:'wild',mhp:100,mhurt:0,mateIn:0,home:0,hp:100,city:0,msg:null,wx:0,wxt:0,snow:0,rain:0,frost:0,banner:0,skin:0,energy:100,fat:0,hurt:0,kfed:100,fed:0,leave:0,temp:-3,mode:'start',paused:false,t:0,d:0,flow:0,x:W/2,tx:W/2,oy:0,hold:0,vy:0,ty:0,tilt:0,tilts:[],trail:[],dive:0,air:1,food:0,kids:0,walk:0,isle:0,drift:0,sick:0,
  list:[],next:Object.fromEntries(Object.entries(PREFABS).map(([k,p])=>[k,p.first])),pop:[]});
 function seed(){const add=(k,x,y)=>{const o=make(k);o.x=x??o.x;o.y=y;add_(o)};add('food',170,470);add('food',400,230);add('kid',360,400);add('floe',130,200);add('food',150,610)}
 function restart(){const sk=S.skin;S=fresh();S.skin=sk;seed();main=null;jx=jy=0}
@@ -1904,7 +1934,7 @@ const hurt=t=>{S.hurt=Math.max(S.hurt,t)}; // красная вспышка
 const energyGain=en=>S.kids?Math.round(en*.7):en;
 /** показать значок «+энергия» рядом с уткой */
 const boost=n=>{S.boost={n:Math.round(n),t:1.1}};
-function feed(n,en){const before=S.energy;if(S.skin&&S.kids)S.mhp=Math.min(100,S.mhp+10);S.energy=Math.min(100,S.energy+energyGain(en));boost(S.energy-before);if(S.kids){S.hp=Math.min(100,S.hp+n*.7);S.kfed=Math.min(100,S.kfed+70-6*S.kids);S.fed=1.5}else S.hp=Math.min(100,S.hp+n)}
+function feed(n,en){const before=S.energy,part=S.kids?.7:1;addFat(FAT.food);store(Math.max(0,energyGain(en)-(100-S.energy))+Math.max(0,n*part-(100-S.hp)));if(S.skin&&S.kids)S.mhp=Math.min(100,S.mhp+10);S.energy=Math.min(100,S.energy+energyGain(en));boost(S.energy-before);if(S.kids){S.hp=Math.min(100,S.hp+n*.7);S.kfed=Math.min(100,S.kfed+70-6*S.kids);S.fed=1.5}else S.hp=Math.min(100,S.hp+n)}
 function say(t){S.pop.push({t,x:S.x,y:dy()-70,a:1.6})}
 const dy=()=>BY+S.oy;
 /** взлёт: пока S.fly>0, ничто внизу не задевает */
@@ -1941,6 +1971,28 @@ function surface(){S.hold=S.oy;S.vy=0;
 }
 // сколько ещё осталось от корма под уткой: 1 целый, 0 съеден
 const left=(here)=>S.dive>0&&S.eat&&here?Math.max(0,S.dive/S.dur):1;
+
+// ===== 10b_fat.js =====
+// Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
+const FAT={food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60};
+const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:90,y:452,w:360,h:76},AGAINB={x:150,y:548,w:240,h:56};
+const addFat=n=>{S.fat=(S.fat||0)+Math.round(n)};
+/** лишнее сверх полной шкалы уходит в жир */
+function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;say('Extra food is stored as fat')}}
+const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
+function heal(){if(!canHeal()||S.fat<FAT.heal)return;S.fat-=FAT.heal;const before=S.hp;S.hp=Math.min(100,S.hp+FAT.healHp);sfx('eat');sfx('happy');say('+'+Math.round(S.hp-before)+' health')}
+/** замёрзшую утку можно отогреть и накормить */
+function revive(){if(S.mode!=='over'||S.fat<FAT.revive)return;S.fat-=FAT.revive;S.mode='play';S.hp=FAT.reviveHp;S.energy=Math.max(S.energy,FAT.reviveHp);S.wet=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
+/** капля жира */
+function fatIcon(x,y){g.fillStyle='#f3cf62';g.beginPath();g.moveTo(x,y-10);g.bezierCurveTo(x+4,y-4,x+8,y,x+8,y+3);g.arc(x,y+3,8,0,Math.PI);g.bezierCurveTo(x-8,y,x-4,y-4,x,y-10);g.fill();oval(x-3,y+3,2,3,'#fff4c8')}
+function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink(S.fat||0,x+58,y+20,17,UI.ink,800)}
+function healButton(){if(!canHeal()||S.paused)return;const ok=S.fat>=FAT.heal,r=HEALB;
+ button(r,ok?'+ Health · '+FAT.heal+' fat':'Need '+FAT.heal+' fat',ok?UI.mint:UI.track,19,ok?UI.ink:UI.soft)}
+function overScreen(){const ok=S.fat>=FAT.revive;
+ g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,288,W-100,348,34);
+ ink('The duck froze',W/2,352,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,394,21);ink('Stored fat: '+(S.fat||0),W/2,428,19,UI.soft,700);
+ button(REVIVE,ok?'Feed her · '+FAT.revive+' fat':'Need '+FAT.revive+' fat to feed her',ok?UI.mint:UI.track,ok?26:20,ok?UI.ink:UI.soft);
+ button(AGAINB,'Start again',UI.sun,21)}
 
 // ===== 11_followers.js =====
 // Те, кто плывёт за игроком (утята или утка), следы и пенный шлейф.
@@ -2395,9 +2447,12 @@ function tally(){const x=205,y=16;card(x,y,220,40,20);
  if(S.skin&&S.home){card(x+140,y+48,80,28,14);ink('Home '+S.home,x+180,y+67,14,UI.ink,800)}}
 function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
 // корм прямо под уткой: можно нырять
-function hint(f,b){const p=.5+.5*Math.sin(S.t*6),x=S.x,y=dy();
- g.strokeStyle='rgba(152,220,174,.95)';g.lineWidth=5;g.beginPath();g.ellipse(x,y,36+p*7,52+p*7,0,0,7);g.stroke();
- g.strokeStyle='rgba(152,220,174,'+(1-p)+')';g.beginPath();g.arc(b.x,b.y,46+p*10,0,7);g.stroke();
+let hintFrom=0,hintSeen=-9;
+function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
+ if(S.t-hintSeen>.25||S.t<hintSeen)hintFrom=S.t;hintSeen=S.t;const a=Math.min(1,(S.t-hintFrom)/.4);
+ g.lineWidth=1.8;g.strokeStyle='rgba(190,242,208,'+(.85*a)+')';g.beginPath();g.ellipse(x,y,40+p*2.5,56+p*2.5,0,0,7);g.stroke();
+ g.lineWidth=1;g.strokeStyle='rgba(190,242,208,'+(.35*a*(1-p*.5))+')';g.beginPath();g.ellipse(x,y,45+p*5,61+p*5,0,0,7);g.stroke();
+ g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,45+p*4,0,7);g.stroke();
  const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
 /** меню паузы: громкость, звук, продолжить, заново, правила */
@@ -2414,8 +2469,8 @@ function ui(){
  if(S.book){bookScreen();return}
  if(S.badges){badgesScreen();return}
  if(S.mode==='start'){menu();return}
- if(S.mode==='over'){g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,H*.3,W-100,240,34);ink('The duck froze',W/2,H*.3+64,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,H*.3+116,22);ink('Tap to warm her up',W/2,H*.3+170,20,UI.soft);ink('and start again',W/2,H*.3+200,20,UI.soft);return}
- meters();tally();badgeToast();
+ if(S.mode==='over'){overScreen();return}
+ meters();tally();fatCount(205,64);healButton();badgeToast();
  const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
  if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
@@ -2527,12 +2582,15 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clie
  if(S.book){if(hit(SHUT))S.book=0;else if(hit(PREV))S.book=S.book%(Math.ceil(ENEMIES.length/4)+1)+1;return}
  if(S.badges){badgesTap(hit);return}
  if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0)S.skin=i;else if(hit(PLAY))go();else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;return}
+ // пока хватает жира на еду, заново только по кнопке: случайный тап не сотрёт партию
+ if(S.mode==='over'){if(S.ot>.8){if(hit(REVIVE)&&S.fat>=FAT.revive)revive();else if(S.fat<FAT.revive||hit(AGAINB))go()}return}
  if(S.mode!=='play'){go();return}
  if(Math.hypot(x-W+42,y-42)<36){pause();return}
  if(tutOn()&&!S.paused&&hit(SKIP)){tutEnd();return}
  if(S.paused){
   if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;
   return}
+ if(canHeal()&&hit(HEALB)){heal();return}
  if(Math.hypot(x-b.x,y-b.y)<50){dive();return}
  // двойное касание в зоне джойстика (два коротких тычка подряд рядом) — взлёт
  if(y>H-210){if(e.timeStamp-lastTap<380&&Math.hypot(x-tapX,y-tapY)<80){lastTap=-1e9;fly()}downAt=e.timeStamp;moved=0;tapX=x;tapY=y}
@@ -2548,8 +2606,9 @@ function drop(e){if(e&&e.pointerId===volDrag){volDrag=null;sfx('quack');return} 
 addEventListener('pointerup',drop);
 // полный экран браузер разрешает только на отпускании пальца
 c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,r=S.help||S.book||S.badges?null:S.mode==='start'?FULL:S.paused?FULLP:null;
- if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпусканииaddEventListener('pointercancel',drop);
-addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
+ if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
+addEventListener('pointercancel',drop);
+addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
 addEventListener('keyup',e=>keys[e.key]=0);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&!S.paused)pause()});
 

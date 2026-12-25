@@ -15,7 +15,7 @@ const hurt=t=>{S.hurt=Math.max(S.hurt,t)}; // красная вспышка
 const energyGain=en=>S.kids?Math.round(en*.7):en;
 /** показать значок «+энергия» рядом с уткой */
 const boost=n=>{S.boost={n:Math.round(n),t:1.1}};
-function feed(n,en){const before=S.energy;if(S.skin&&S.kids)S.mhp=Math.min(100,S.mhp+10);S.energy=Math.min(100,S.energy+energyGain(en));boost(S.energy-before);if(S.kids){S.hp=Math.min(100,S.hp+n*.7);S.kfed=Math.min(100,S.kfed+70-6*S.kids);S.fed=1.5}else S.hp=Math.min(100,S.hp+n)}
+function feed(n,en){const before=S.energy,part=S.kids?.7:1;addFat(FAT.food);store(Math.max(0,energyGain(en)-(100-S.energy))+Math.max(0,n*part-(100-S.hp)));if(S.skin&&S.kids)S.mhp=Math.min(100,S.mhp+10);S.energy=Math.min(100,S.energy+energyGain(en));boost(S.energy-before);if(S.kids){S.hp=Math.min(100,S.hp+n*.7);S.kfed=Math.min(100,S.kfed+70-6*S.kids);S.fed=1.5}else S.hp=Math.min(100,S.hp+n)}
 function say(t){S.pop.push({t,x:S.x,y:dy()-70,a:1.6})}
 const dy=()=>BY+S.oy;
 /** взлёт: пока S.fly>0, ничто внизу не задевает */

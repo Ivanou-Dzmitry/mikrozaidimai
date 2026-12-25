@@ -95,7 +95,7 @@ class Inflow extends Entity {
   /** устье в берегу и струя поперёк реки; рисуется поверх берега */
   drawRocks(){
     const{y}=this,d=this.side?-1:1,edge=this.side?W:0,m=this.across(0),H_=INFLOW.half;
-    const mouth=g.createLinearGradient(edge,0,m+d*80,0);mouth.addColorStop(0,'#15709f');mouth.addColorStop(.6,'#15709f');mouth.addColorStop(1,'rgba(21,112,159,0)');
+    const mouth=g.createLinearGradient(edge,0,m+d*80,0);const tone=waterTone(y);mouth.addColorStop(0,'rgb('+tone+')');mouth.addColorStop(.6,'rgb('+tone+')');mouth.addColorStop(1,'rgba('+tone+',0)');
     g.fillStyle=mouth;g.beginPath();g.moveTo(edge,y-38);g.quadraticCurveTo(m-d*10,y-44,m+d*80,y-H_);g.lineTo(m+d*80,y+H_);g.quadraticCurveTo(m-d*10,y+44,edge,y+38);g.fill();
     g.strokeStyle='#eefaff';g.lineWidth=7;g.lineCap='round';for(const s of[-1,1]){g.beginPath();g.moveTo(edge,y+s*40);g.quadraticCurveTo(m-d*12,y+s*46,m+d*4,y+s*(H_-6));g.stroke()}
     const len=Math.abs(this.across(1)-edge),rocks=this.stones();
