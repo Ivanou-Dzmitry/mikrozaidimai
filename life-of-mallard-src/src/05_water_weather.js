@@ -8,20 +8,19 @@ function water(){
 }
 /** размытое вытянутое пятно: мягкая волна или блик без резких краёв */
 function smear(k,x,y,len,h,alpha){g.globalAlpha=alpha;g.drawImage(spots[k],x-len/2,y-h/2,len,h)}
-/** мягкая волнистая лента: синусоида с размытыми краями и сходящими на нет концами; рисуется один раз */
-const waveSprite=rgb=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=384;c_.height=48;const q=c_.getContext('2d');
- q.lineCap=q.lineJoin='round';
- for(const[w_,a]of[[18,.07],[12,.1],[7,.18],[3,.34]]){q.strokeStyle='rgba('+rgb+','+a+')';q.lineWidth=w_;q.beginPath();for(let x=10;x<=374;x+=6)q.lineTo(x,24+Math.sin(x/384*Math.PI*5)*8);q.stroke()}
- const f=q.createLinearGradient(0,0,384,0);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(.3,'#000');f.addColorStop(.7,'#000');f.addColorStop(1,'rgba(0,0,0,0)');
- q.globalCompositeOperation='destination-in';q.fillStyle=f;q.fillRect(0,0,384,48);return c_};
-let swell=null;
-/** волны на воде: лежат на месте реки (едут только вместе с миром) и очень медленно покачиваются */
-function waves(){swell??=[waveSprite('4,44,78'),waveSprite('170,228,248')];if(!swell[0])return;
- for(let i=0;i<16;i++){const y=(i*131+S.d)%(H+100)-50,x=(i*211+60)%W+Math.sin(S.t*.3+i*1.7)*22,
-   len=(170+hash(i*5)*170)*(.92+.08*Math.sin(S.t*.25+i)),th=34+hash(i*7)*16,bob=Math.sin(S.t*.45+i*2.1)*4,up=Math.max(0,1-y/H); // up: у верха блики ярче
-  g.globalAlpha=.5;g.drawImage(swell[0],x-len/2,y+7+bob-th/2,len,th);
-  g.globalAlpha=.3+.3*up;g.drawImage(swell[1],x-len/2,y+bob-th/2,len,th)}
- g.globalAlpha=1}
+/** группа волн по рисунку: [сдвиг начала, ряд, длина]; в нижнем ряду два коротких штриха с разрывом */
+const WAVES=[[-55,-24,165],[-72,0,150],[-112,23,92],[24,25,100]];
+/** волны на воде: 2-3 группы полупрозрачных неровных штрихов; лежат на месте реки и очень медленно покачиваются */
+function waves(){g.lineCap=g.lineJoin='round';
+ for(let n=0;n<3;n++){const y=(n*397+S.d)%(H+190)-70,L=edgeL(S.d-y),R=W-edgeR(S.d-y),
+   cx=L+110+hash(n*7+2)*Math.max(0,R-L-220)+Math.sin(S.t*.3+n*2)*12;
+  WAVES.forEach(([dx,dy,len],k)=>{const ph=n*2.3+k*1.9,x0=cx+dx+Math.sin(S.t*.37+ph)*7,yy=y+dy+Math.sin(S.t*.5+ph)*2,
+    gr=g.createLinearGradient(x0,0,x0+len,0),col='rgba(200,236,252,';
+   gr.addColorStop(0,col+'0)');gr.addColorStop(.25,col+'.22)');gr.addColorStop(.75,col+'.22)');gr.addColorStop(1,col+'0)');
+   g.strokeStyle=gr;g.lineWidth=3;g.beginPath();
+   for(let x=0;x<=len;x+=5)g.lineTo(x0+x,yy+Math.sin(x*.075+ph+S.t*.6)*3+Math.sin(x*.19+ph*3-S.t*.35)*1.3);
+   g.stroke()})}
+ g.lineCap='butt';g.lineJoin='miter'}
 /** отражения берегов: размытая тёмная зелень у кромки и редкие бледные блики */
 function reflections(){if(!spots?.[0])return;
  const step=22,off=S.d%step;
