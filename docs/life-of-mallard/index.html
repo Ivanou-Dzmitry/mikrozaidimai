@@ -2020,32 +2020,44 @@ function ensureSnow(){const base=Math.floor(S.d/CYCLE)*CYCLE;
   const o=new Snowfield('snowfield');o.y=S.d-(base+SNOW.to);S.list.unshift(o)}
 
 // ===== entities/oil.js =====
+/** переливы плёнки от края к середине: тёмное, золотистое, пурпурное, синее, бирюзовое, в центре снова тёмное */
+const OIL_FILM=[[24,21,30],[34,28,30],[112,84,44],[96,52,62],[30,24,36],[86,46,116],[42,66,136],[36,116,128],[78,120,72],[116,66,92],[28,25,34],[20,18,26]];
+/** место пятна вдоль реки */
+const phaseW=o=>S.d-o.y;
 // Нефтяное пятно: неживой враг городского канала. Плывёт по течению на утку, медленно переливается формой.
 const OIL={speed:34,damage:7}; // своё движение вниз по реке (px/с) и урон в секунду
 class Oil extends Entity {
-  init(){this.y=-150;this.x=rnd(150,W-150);this.r=rnd(70,100);this.ph=rnd(0,9)}
+  init(){this.y=-150;this.x=rnd(150,W-150);this.r=rnd(70,100);this.ph=rnd(0,9);this.a=0;this.seen=0}
   get dropBelow(){return 200}
   place(w){this.x=water_(this.x,this.y,this.r*.8)}
   /** радиус по направлению a: несколько медленных волн, как у мыльного пузыря */
   rad(a){const t=S.t+this.ph;return this.r*(1+.17*Math.sin(2*a+t*.7)+.12*Math.sin(3*a-t*.9)+.07*Math.sin(5*a+t*1.3))}
   inside(x,y){const dx=x-this.x,my=(y-this.y)/.8;return Math.hypot(dx,my)<this.rad(Math.atan2(my,dx))*.92}
   behave(dt){
+    // пятно живёт только в городском канале и не на льду: вне его тихо растворяется
+    const w=phaseW(this),ok=townAt(w-this.r)>.9&&townAt(w+this.r)>.9&&!onIce(this.x,this.y);
+    this.a=Math.max(0,Math.min(1,this.a+(ok?dt:-dt*1.4)));
+    if(this.a>0)this.seen=1;else if(this.seen)this.y=H+999; // растаяло: убрать из мира
     if(this.y>-this.r)this.y+=OIL.speed*dt;
     // чуть подтягивается к утке: надо уходить в сторону заранее
     if(this.y<dy())this.x+=Math.max(-14,Math.min(14,S.x-this.x))*dt;
     this.x=water_(this.x,this.y,this.r*.6)}
   hitDuck(dt,y){
-    const bad=!S.fly&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
+    const bad=this.a>.5&&!S.fly&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
     if(bad){damage(OIL.damage*dt,0);hurt(.25);if(!this.touched){say('Oil! Swim away');this.touched=1}}else this.touched=0}
-  hitMate(dt){const p=matePos();if(p&&this.inside(p.x,p.y))mateHurt(OIL.damage*dt,S.mhurt>0?null:'She is in the oil!')}
+  hitMate(dt){const p=matePos();if(p&&this.a>.5&&this.inside(p.x,p.y))mateHurt(OIL.damage*dt,S.mhurt>0?null:'She is in the oil!')}
   drawOil(){
-    const o=this,path=k=>{g.beginPath();for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=o.rad(a)*k;g.lineTo(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r*.8)}g.closePath()};
-    path(1.08);g.fillStyle='rgba(30,26,34,.3)';g.fill();
-    path(1);g.fillStyle='rgba(28,24,30,.82)';g.fill();
-    // приглушённая радужная плёнка: переливается, но не ярче корма
-    g.lineWidth=5;['rgba(150,110,170,.55)','rgba(90,150,150,.5)','rgba(170,150,95,.45)'].forEach((c,i)=>{path(.86-i*.17+.03*Math.sin(S.t*.8+i*2));g.strokeStyle=c;g.stroke()});
-    oval(o.x-o.r*.3+Math.sin(S.t*.5)*8,o.y-o.r*.28,o.r*.22,o.r*.09,'rgba(220,228,240,.28)');
-    label('Oil',o.x,o.y+o.r*.8+18)
+    const o=this,path=(k,cx,cy)=>{g.beginPath();for(let i=0;i<48;i++){const a=i/48*Math.PI*2,r=o.rad(a+(1-k)*.6)*k;g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8)}g.closePath()};
+    if(o.a<=0)return;g.globalAlpha=o.a;
+    // мягкая бледная кайма, как у настоящей плёнки: на краю сходит на нет
+    for(const[k,c]of[[1.24,'rgba(160,180,200,.07)'],[1.17,'rgba(160,180,200,.11)'],[1.1,'rgba(90,100,118,.22)'],[1.04,'rgba(30,28,38,.45)']]){path(k,o.x,o.y);g.fillStyle=c;g.fill()}
+    // тёмное пятно с переливами: цвет плавно меняется от края к середине и медленно «дышит»
+    const n=OIL_FILM.length-1,steps=30;
+    for(let i=0;i<steps;i++){const q=i/steps,t=Math.max(0,Math.min(n-.001,q*n+Math.sin(S.t*.6+o.ph)*.45*Math.sin(q*Math.PI))),j=t|0,u=t-j,
+      c=OIL_FILM[j].map((v,m)=>Math.round(v+(OIL_FILM[j+1][m]-v)*u));
+     path(1-q*.94,o.x+Math.sin(S.t*.4+o.ph)*o.r*.14*q,o.y+Math.cos(S.t*.33+o.ph)*o.r*.1*q);g.fillStyle='rgb('+c+')';g.fill()}
+    oval(o.x-o.r*.3+Math.sin(S.t*.5)*8,o.y-o.r*.34,o.r*.2,o.r*.07,'rgba(220,228,240,.22)');
+    label('Oil',o.x,o.y+o.r*.8+18);g.globalAlpha=1
   }
 }
 
@@ -2819,20 +2831,16 @@ function drawOverlays(){
 const FOG={gap:2700,len:800,puffs:16};
 let fogSpot=null;
 function puff(x,y,rx,ry,a){if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
-/** болото: туман клубится по берегам круглыми клубами; круги очень медленно растут и сжимаются */
+/** болото: туман клубится по берегам; каждый клуб - мягкое пятно (радиальный градиент), они очень медленно растут и сжимаются */
 function swampMist(){
- const step=62,from=Math.floor((S.d-H-OY-120)/step),to=Math.ceil((S.d+OY+120)/step);
- // три слоя один поверх другого: широкая бледная кайма, основное облако и плотная сердцевина
- for(const[grow,alpha,shift]of[[14,.13,0],[0,.2,0],[-20,.17,2.1]]){
-  g.beginPath();let any=false;
-  for(const side of[0,1])for(let n=from;n<=to;n++){const w=n*step,k=swampAt(w);if(k<=0)continue;
-   const h=hash(n*7+side*13),t=S.t*(.22+h*.16)+h*9+shift,e=(side?edgeR:edgeL)(w),
-    r=(34+h*30+18*Math.sin(t))*k+grow*k,in_=e+4+hash(n*11+side)*34+Math.sin(t*.6)*9,
-    x=(side?W-in_:in_)+Math.cos(t*.7)*16,y=S.d-w+Math.sin(t*.7)*20; // клуб медленно ходит по кругу
-   if(r<4)continue;any=true;g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);
-   // второй клуб дальше от воды: облако уходит на берег и там кончается такими же круглыми краями
-   const r2=r*(.8+.2*Math.sin(t*.7+2)),x2=x+(side?44:-44),y2=y+26;g.moveTo(x2+r2,y2);g.arc(x2,y2,r2,0,Math.PI*2)}
-  if(any){g.fillStyle='rgba(226,234,236,'+alpha+')';g.fill()}}
+ const step=62,from=Math.floor((S.d-H-OY-160)/step),to=Math.ceil((S.d+OY+160)/step);
+ for(const side of[0,1])for(let n=from;n<=to;n++){const w=n*step,k=swampAt(w);if(k<=0)continue;
+  const h=hash(n*7+side*13),t=S.t*(.22+h*.16)+h*9,e=(side?edgeR:edgeL)(w),
+   r=(58+h*40+22*Math.sin(t))*k,in_=e+4+hash(n*11+side)*34+Math.sin(t*.6)*9,
+   x=(side?W-in_:in_)+Math.cos(t*.7)*16,y=S.d-w+Math.sin(t*.7)*20; // клуб медленно ходит по кругу
+  if(r<6)continue;puff(x,y,r,r,.62*k);
+  // второй клуб дальше от воды: облако уходит на берег и там сходит на нет
+  const r2=r*(.95+.2*Math.sin(t*.7+2));puff(x+(side?48:-48),y+26,r2,r2,.48*k)}
 }
 /** клочья тумана над рекой: каждый сам густеет почти до непрозрачного и тает */
 function fogBanks(){
@@ -2851,7 +2859,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.38.4';
+const VERSION='v0.38.7';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -2965,14 +2973,18 @@ const MENU=[
  ['Oats','city, a little',(x,y)=>picture(oatsPic,x,y,44)],['Carrot','village, city',(x,y)=>{g.save();g.translate(x,y);g.scale(1.3,1.3);carrotArt(0,0);g.restore()}],
  ['Algae','river, swamp',(x,y)=>picture(algaePic,x,y,44)],['Snails','river, swamp',(x,y)=>picture(snailPic,x,y,22)],
  ['Seeds','wild river',seeds],['Salad','village',lettuce]];
+/** сколько энергии даёт еда из меню (порядок как в MENU): береговая из VALUE, донная - за нырок */
+const MENU_EN=[VALUE[0][1],VALUE[1][1],VALUE[2][1],VALUE[4][1],22,22,22,VALUE[5][1]];
 function menuPage(){
  ink('Good for ducks',W/2,118,23,'#3f8f62',800);
  MENU.forEach(([n,where,icon],i)=>{const x=36+(i%2)*238,y=132+(i>>1)*98;rr(x,y,230,90,22,'#f4e8d8');oval(x+46,y+45,34,34,'#d8efe0');icon(x+46,y+45);
-  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left')});
+  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left');
+  boltIcon(x+182,y+38,'#f0ac1c');ink('+'+MENU_EN[i],x+222,y+44,17,'#b9780a',800,'right')});
  ink('Also: insects, worms, duckweed, small fish',W/2,546,17,UI.ink,700);
  rr(36,568,468,276,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
  picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
- ['Fills the belly,','but has little goodness.','It pollutes the water too.'].forEach((t,k)=>ink(t,150,692+k*24,17,UI.ink,600,'left'));
+ boltIcon(330,657,'#f0ac1c');ink('+16',346,664,19,'#b9780a',800,'left');heartIcon(418,657,'#e5483f');ink('−'+DAMAGE.bread,434,664,19,'#c22f27',800,'left');
+ ['Fills the belly,','but has little goodness.','It pollutes the water too.','And it does not count as food.'].forEach((t,k)=>ink(t,150,690+k*23,17,UI.ink,600,'left'));
  ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
 function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
  const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
@@ -3051,7 +3063,7 @@ function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
  card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
  rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
 /** ссылка на Google-форму отзывов: пока пусто, кнопка честно пишет «скоро» */
-const FEEDBACK_URL='';
+const FEEDBACK_URL='https://forms.gle/GKsbzXQBwot22fFU6';
 let fbSoon=-1e9;
 function feedback(){if(FEEDBACK_URL)window.open(FEEDBACK_URL,'_blank','noopener');else fbSoon=performance.now()}
 const COPYRIGHT='© frosofco.com, 2026';

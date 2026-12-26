@@ -1,7 +1,7 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.38.4';
+const VERSION='v0.38.7';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -115,14 +115,18 @@ const MENU=[
  ['Oats','city, a little',(x,y)=>picture(oatsPic,x,y,44)],['Carrot','village, city',(x,y)=>{g.save();g.translate(x,y);g.scale(1.3,1.3);carrotArt(0,0);g.restore()}],
  ['Algae','river, swamp',(x,y)=>picture(algaePic,x,y,44)],['Snails','river, swamp',(x,y)=>picture(snailPic,x,y,22)],
  ['Seeds','wild river',seeds],['Salad','village',lettuce]];
+/** сколько энергии даёт еда из меню (порядок как в MENU): береговая из VALUE, донная - за нырок */
+const MENU_EN=[VALUE[0][1],VALUE[1][1],VALUE[2][1],VALUE[4][1],22,22,22,VALUE[5][1]];
 function menuPage(){
  ink('Good for ducks',W/2,118,23,'#3f8f62',800);
  MENU.forEach(([n,where,icon],i)=>{const x=36+(i%2)*238,y=132+(i>>1)*98;rr(x,y,230,90,22,'#f4e8d8');oval(x+46,y+45,34,34,'#d8efe0');icon(x+46,y+45);
-  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left')});
+  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left');
+  boltIcon(x+182,y+38,'#f0ac1c');ink('+'+MENU_EN[i],x+222,y+44,17,'#b9780a',800,'right')});
  ink('Also: insects, worms, duckweed, small fish',W/2,546,17,UI.ink,700);
  rr(36,568,468,276,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
  picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
- ['Fills the belly,','but has little goodness.','It pollutes the water too.'].forEach((t,k)=>ink(t,150,692+k*24,17,UI.ink,600,'left'));
+ boltIcon(330,657,'#f0ac1c');ink('+16',346,664,19,'#b9780a',800,'left');heartIcon(418,657,'#e5483f');ink('−'+DAMAGE.bread,434,664,19,'#c22f27',800,'left');
+ ['Fills the belly,','but has little goodness.','It pollutes the water too.','And it does not count as food.'].forEach((t,k)=>ink(t,150,690+k*23,17,UI.ink,600,'left'));
  ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
 function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
  const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
@@ -201,7 +205,7 @@ function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
  card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
  rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
 /** ссылка на Google-форму отзывов: пока пусто, кнопка честно пишет «скоро» */
-const FEEDBACK_URL='';
+const FEEDBACK_URL='https://forms.gle/GKsbzXQBwot22fFU6';
 let fbSoon=-1e9;
 function feedback(){if(FEEDBACK_URL)window.open(FEEDBACK_URL,'_blank','noopener');else fbSoon=performance.now()}
 const COPYRIGHT='© frosofco.com, 2026';
