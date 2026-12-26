@@ -18,7 +18,7 @@ function channelAim(){const y=dy();for(const s of S.list)if(s.k==='sheet'&&s.ch&
 /** стоит ли точка на льду (не в полынье и не в проходе) */
 function onIce(x,y){if(S.list.some(s=>s.k==='snowfield'&&s.covers(x,y)))return true;if(S.list.some(s=>s.k==='fork'&&s.icy(x,y)))return true;for(const s of S.list)if(s.k==='sheet'&&y>s.y&&y<s.y+s.h&&!inChannel(s,x,y)&&!s.holes.some(h=>inHole(s,h,x,y)))return true;return false}
 /** середина прохода сверху вниз, точками: из них рисуются плавные кромки */
-function chanLine(s){const P=[],end=s.h+22;for(let ly=-24;ly<end;ly+=8)P.push([chanX(s,s.y+ly),s.y+ly]);P.push([chanX(s,s.y+end),s.y+end]);return P}
+function chanLine(s,tail=22){const P=[],end=s.h+tail;for(let ly=-24;ly<end;ly+=8)P.push([chanX(s,s.y+ly),s.y+ly]);P.push([chanX(s,s.y+end),s.y+end]);return P}
 /** Поле льда. solid: сплошное, без воды. */
 class Sheet extends Entity {
   init(){
@@ -96,7 +96,8 @@ this.drawSheet();if(!buried())for(const i of o.items||[])if(!i.got){if(i.rich){g
 const s=this;
  const E=s.edge,n=E.length-1,shape=()=>{g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y-s.top[i]);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]);g.closePath();for(const h of s.holes){g.moveTo(h.x+h.rx,s.y+h.y);g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2)}};
  const cut=s.ch?chanLine(s):null;g.save();
- if(cut){g.beginPath();g.rect(-20,s.y-20,W+40,s.h+80);for(const [x,y] of cut)g.lineTo(x-CHANNEL.width/2,y);for(let i=cut.length-1;i>=0;i--)g.lineTo(cut[i][0]+CHANNEL.width/2,cut[i][1]);g.closePath();g.clip('evenodd')}
+ if(cut){g.beginPath();g.rect(-20,s.y-20,W+40,s.h+80);const hole=chanLine(s,50); // вырез длиннее кромок: иначе в устье торчат кончики зубцов
+  for(const [x,y] of hole)g.lineTo(x-CHANNEL.width/2,y);for(let i=hole.length-1;i>=0;i--)g.lineTo(hole[i][0]+CHANNEL.width/2,hole[i][1]);g.closePath();g.clip('evenodd')}
  // толщина льда вдоль рваного края
  g.fillStyle='#6fb4c9';g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y+s.h+E[i]-2);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]+11);g.fill();
  g.save();shape();

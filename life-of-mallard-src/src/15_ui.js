@@ -1,7 +1,7 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.8';
+const VERSION='v0.40.10';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -262,9 +262,11 @@ function ui(){
  if(S.set){settingsScreen();return}
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
+ g.save();g.translate(0,-hudLift()); // верхняя панель
  meters();tally();fatCount(205,64);healButton();badgeToast();
  const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
  if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
  let kx=W/2,ky=H-90,ox=0,oy=0;
@@ -284,5 +286,5 @@ function ui(){
  tutDraw();
  if(S.paused)pauseMenu();
  // пауза
- oval(W-42,46,29,29,'rgba(20,50,70,.22)');oval(W-42,42,29,29,UI.cream);mi(S.paused?'play':'pause',W-42,42,38,UI.ink);
+ const py=42-hudLift();oval(W-42,py+4,29,29,'rgba(20,50,70,.22)');oval(W-42,py,29,29,UI.cream);mi(S.paused?'play':'pause',W-42,py,38,UI.ink);
 }

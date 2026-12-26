@@ -25,10 +25,12 @@ function tutTick(dt){
 function tutDraw(){
  if(!tutOn()||S.mode!=='play'||S.paused)return;
  const good=S.tutAt?.good>0,[a,b]=TUT[S.tut].text();
+ g.save();g.translate(0,-hudLift());
  card(50,190,W-100,74,28,good?'#d8efe0':UI.cream);
  if(good){ink('Well done!',W/2,235,26,'#2f6f4a',800)}
  else{ink(a,W/2,221,21,UI.ink,800);ink(b,W/2,249,18,'#7d6453',700)}
  button(SKIP,'Skip',UI.track,17);
+ g.restore();
  if(good)return;
  const k=(S.t*.7)%1;
  if(S.tut<2&&main===null){const x=W/2+(S.tut===1?Math.sin(S.t*2.5)*80:0),y=H-90-(S.tut===0?k*90:0);g.globalAlpha=.75*(1-(S.tut?0:k*.7));knob(x,y);g.globalAlpha=1}
