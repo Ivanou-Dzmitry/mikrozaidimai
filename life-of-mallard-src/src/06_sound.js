@@ -13,8 +13,11 @@ function toggleMute(){muted=!muted;if(!muted&&vol===0)vol=.7;saveSound()}
 /** записи: имя и громкость (все файлы выровнены по пику) */
 const SND_VOL={dive:.55,surface:.4,eat:.55,hurt:.55,quack:.5,alarm:.55,happy:.45,peep:.35,fly:.55,gull:.45,fox:.45,cat:.55,level:.6,click:.35,crack:.35,crack2:.35,cast:.45,pop:.5};
 /** фоны по кругу: громкость, когда источник рядом (порядок: лодка, стоки, болото (вместо реки), город, пороги) */
-const LOOP_VOL={boat:.5,toxic:.4,lake:.35,city:.3,rapids:.45,ice:.5,wind:.45},loops={};
-const SND_DATA={river:'{{snd:river}}',dive:'{{snd:dive}}',surface:'{{snd:surface}}',eat:'{{snd:eat}}',hurt:'{{snd:hurt}}',quack:'{{snd:quack}}',alarm:'{{snd:alarm}}',happy:'{{snd:happy}}',peep:'{{snd:peep}}',fly:'{{snd:fly}}',ice:'{{snd:ice}}',gull:'{{snd:gull}}',fox:'{{snd:fox}}',cat:'{{snd:cat}}',level:'{{snd:level}}',pop:'{{snd:pop}}',cast:'{{snd:cast}}',crack:'{{snd:crack}}',crack2:'{{snd:crack2}}',wind:'{{snd:wind}}',click:'{{snd:click}}',boat:'{{snd:boat}}',toxic:'{{snd:toxic}}',lake:'{{snd:lake}}',city:'{{snd:city}}',rapids:'{{snd:rapids}}'};
+const LOOP_VOL={boat:.5,toxic:.4,lake:.35,city:.3,rapids:.45,ice:.5,wind:.45,floes:.85,blizzard:.5,slide:.6},loops={};
+/** сколько секунд звук плавно нарастает и затихает при смене мест; шаги и машины отзываются быстрее */
+const FADE={zone:2.8,near:.8,slide:.35},ZONE_LOOPS=['lake','city','wind','floes','blizzard'];
+function ramp(p,v,sec){const t=ac.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+sec)}
+const SND_DATA={river:'{{snd:river}}',slide:'{{snd:slide}}',blizzard:'{{snd:blizzard}}',floes:'{{snd:floes}}',dive:'{{snd:dive}}',surface:'{{snd:surface}}',eat:'{{snd:eat}}',hurt:'{{snd:hurt}}',quack:'{{snd:quack}}',alarm:'{{snd:alarm}}',happy:'{{snd:happy}}',peep:'{{snd:peep}}',fly:'{{snd:fly}}',ice:'{{snd:ice}}',gull:'{{snd:gull}}',fox:'{{snd:fox}}',cat:'{{snd:cat}}',level:'{{snd:level}}',pop:'{{snd:pop}}',cast:'{{snd:cast}}',crack:'{{snd:crack}}',crack2:'{{snd:crack2}}',wind:'{{snd:wind}}',click:'{{snd:click}}',boat:'{{snd:boat}}',toxic:'{{snd:toxic}}',lake:'{{snd:lake}}',city:'{{snd:city}}',rapids:'{{snd:rapids}}'};
 const buffers={};
 function loadSounds(){for(const n in SND_DATA){const bin=atob(SND_DATA[n]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
   // decodeAudioData с колбэками: так работает и старый Safari
@@ -24,14 +27,20 @@ let synthRiver=null;
 function startRiver(b){synthRiver?.stop();const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;k.gain.value=2.2;s.connect(k);k.connect(water_amb);s.start(0,.06)}
 /** фон крутится всегда, слышно его только когда поднята громкость */
 function startLoop(n,b){const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;k.gain.value=0;s.connect(k);k.connect(master);s.start(0,.06);loops[n]={k,t:0}}
-function loopTo(n,v){const L=loops[n];v=Math.round(v*50)/50;if(L&&L.t!==v){L.t=v;L.k.gain.setTargetAtTime(v*LOOP_VOL[n],ac.currentTime,.3)}}
+function loopTo(n,v){const L=loops[n];v=Math.round(v*50)/50;if(L&&L.t!==v){L.t=v;ramp(L.k.gain,v*LOOP_VOL[n],ZONE_LOOPS.includes(n)?FADE.zone:n==='slide'?FADE.slide:FADE.near)}}
 /** 0..1: насколько близко к утке ближайший объект этих типов */
 function near(...kinds){let v=0;for(const q of S.list||[])if(kinds.includes(q.k))v=Math.max(v,Math.min(1,1-(Math.abs(q.y-dy())-150)/400));return v}
 function loopTick(on){loopTo('boat',on?near('boat'):0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
  // шаги по льду и снегу: только пока утка идёт
  loopTo('ice',on&&S.walk&&!S.glide&&!(S.fly>0)&&(S.moving||Math.abs(S.walkV||0)>8)?1:0);
+ // скольжение по ледяной дорожке: чем быстрее, тем громче
+ loopTo('slide',on&&S.glide>0&&!(S.fly>0)?Math.min(1,.45+S.glide/GLIDE.max*.55):0);
  // стужа: ветер растёт вместе с морозом
- loopTo('wind',on?(S.zone==='drift'||S.zone==='snow'?1:Math.min(1,S.frost||0)):0); // на ледоходе холодный ветер вместо журчания
+ loopTo('wind',on?(S.zone==='snow'?0:Math.max(S.zone==='drift'?.4:0,Math.min(1,S.frost||0))):0);
+ // ледоход: вместо журчания треск и шорох льдин, ветер под ними тише
+ loopTo('floes',on&&S.zone==='drift'?1:0);
+ // ледяное поле: вьюга
+ loopTo('blizzard',on&&S.zone==='snow'?1:0);
  loopTo('lake',on&&S.zone==='swamp'?1:0);loopTo('city',on&&S.zone==='city'?1:0)}
 // вкладку свернули: кадры стоят, поэтому фоны глушим сразу
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&ac)for(const n in loops)loopTo(n,0)});
@@ -98,7 +107,7 @@ function soundTick(dt){
  if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
  const on=S.mode==='play'&&!S.paused;
  if(water_amb){// в болоте вместо реки звучит озеро: река плавно уходит и возвращается
-  const v=on&&(S.zone==='swamp'&&loops.lake||(S.zone==='drift'||S.zone==='snow')&&loops.wind)?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;water_amb.gain.setTargetAtTime(v,ac.currentTime,.3)}}
+  const v=on&&(S.zone==='swamp'&&loops.lake||S.zone==='drift'&&loops.floes||S.zone==='snow'&&loops.blizzard)?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;ramp(water_amb.gain,v,FADE.zone)}}
  loopTick(on);
  if(on){
   if(was.fly>0&&!(S.fly>0)){splash(S.x,dy(),1);sfx('surface')}

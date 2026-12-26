@@ -1,10 +1,10 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.2';
+const VERSION='v0.40.3';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
+const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -211,15 +211,17 @@ let fbSoon=-1e9;
 function feedback(){if(FEEDBACK_URL)window.open(FEEDBACK_URL,'_blank','noopener');else fbSoon=performance.now()}
 const COPYRIGHT='© frosofco.com, 2026';
 /** авторы звуков: первая часть имени исходного файла с Pixabay */
-const SOUND_AUTHORS=['freesound_community','soul_serenity_sounds','dragon-studio','universfield','spinopel','stepir44','mixtified_yt','u_up4clmd95a'];
+const SOUND_AUTHORS=['freesound_community','soul_serenity_sounds','dragon-studio','universfield','spinopel','stepir44','mixtified_yt','u_up4clmd95a','mightuser'];
 /** настройки до начала игры: звук, подписи, отзыв и авторы (S.set=2) */
-function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(50,276,W-100,462,34);
- if(S.set===2){ink('Authors',W/2,332,34,UI.ink,800);
-  ink('Dzmitry Ivanou',W/2,378,24,UI.ink,800);ink('Idea, game design and art',W/2,401,16,UI.soft,700);
-  ink('Claude (Anthropic)',W/2,442,24,UI.ink,800);ink('Lead programmer',W/2,465,16,UI.soft,700);
-  ink('Sounds from Pixabay',W/2,510,19,'#3f8a61',800);
-  SOUND_AUTHORS.forEach((n,i)=>ink(n,i%2?W*.69:W*.31,540+(i>>1)*24,15,UI.ink,600));
-  ink('Icons: Google Material Icons',W/2,624,12,UI.soft,400);ink(COPYRIGHT+' · '+VERSION,W/2,643,12,UI.soft,400);button(AUBACK,'Back',UI.sun,24);return}
+function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();
+ if(S.set===2){card(50,232,W-100,584,34); // карточка авторов выше настроек: список звуковиков растёт
+  ink('Authors',W/2,292,34,UI.ink,800);
+  ink('Dzmitry Ivanou',W/2,346,24,UI.ink,800);ink('Idea, game design and art',W/2,371,16,UI.soft,700);
+  ink('Claude (Anthropic)',W/2,418,24,UI.ink,800);ink('Lead programmer',W/2,443,16,UI.soft,700);
+  ink('Sounds from Pixabay',W/2,498,19,'#3f8a61',800);
+  SOUND_AUTHORS.forEach((n,i)=>ink(n,i%2?W*.69:W*.31,532+(i>>1)*26,16,UI.ink,600));
+  ink('Icons: Google Material Icons',W/2,676,13,UI.soft,400);ink(COPYRIGHT+' · '+VERSION,W/2,698,13,UI.soft,400);button(AUBACK,'Back',UI.sun,24);return}
+ card(50,276,W-100,462,34);
  ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
  button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);
  button(SETFB,'Feedback',UI.mint,20);button(SETAU,'Authors',UI.track,20);button(SETOK,'Done',UI.sun,24);
