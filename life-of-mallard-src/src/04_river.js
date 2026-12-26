@@ -48,7 +48,7 @@ const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.mi
 const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
 // деревенские дома: крупные и редкие, по очереди на левом и правом берегу; под домом берег расширяется во двор
-const HOUSE={w:200,gap:680,yard:150,chim:[.24,.03]};
+const HOUSE={w:160,gap:680,yard:128,chim:[.24,.03]};
 const houseW=n=>n*HOUSE.gap+HOUSE.gap/2,
  houseOk=n=>{const w=houseW(n),side=n&1;return[-240,0,240].every(k=>zoneAt(w+k)==='village')&&!openNear(side,w)&&!widen(w)};
 /** ширина двора у дома в точке w (0 вдали от домов) */

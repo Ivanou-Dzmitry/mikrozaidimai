@@ -91,7 +91,7 @@ const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
 const DIVE_TIME={food:[1,.5,.75,.8],empty:.5};
 /** Шанс найти еду в пучке травы */
 const TUFT_CHANCE=.5;
-const FOOD=['Algae','Snail','Seeds'];            // донный корм
+const FOOD=['Algae','Snail','Seeds'],BOTTOM_EN=[22,24,23]; // энергия за нырок по видам корма
 const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на берегу и льду; вреден только хлеб (номер 3)
 /** польза берегового корма: [здоровье, энергия] */
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
@@ -193,7 +193,7 @@ const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.mi
 const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
 // деревенские дома: крупные и редкие, по очереди на левом и правом берегу; под домом берег расширяется во двор
-const HOUSE={w:200,gap:680,yard:150,chim:[.24,.03]};
+const HOUSE={w:160,gap:680,yard:128,chim:[.24,.03]};
 const houseW=n=>n*HOUSE.gap+HOUSE.gap/2,
  houseOk=n=>{const w=houseW(n),side=n&1;return[-240,0,240].every(k=>zoneAt(w+k)==='village')&&!openNear(side,w)&&!widen(w)};
 /** ширина двора у дома в точке w (0 вдали от домов) */
@@ -2238,7 +2238,7 @@ const PREFABS={
   tuft:   {type:Tuft, zones:['wild','swamp','village'],   first:520, gap:[420,720],   city:1.6, swamp:.6},
   stump:  {type:Stump, zones:['swamp'],  first:300, gap:[230,420]},
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
-  sheet:  {type:Sheet, zones:['wild','village','city'],  first:900, gap:[1100,1600], city:3.5, country:.85, retry:true},
+  sheet:  {type:Sheet, zones:['wild','village'],  first:900, gap:[1100,1600], country:.85, retry:true},
   isle:   {type:Isle,   first:1600,gap:[1300,1900], retry:true},
   bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[2100,3000]},
   kid:    {type:Kid,    first:350, gap:[700,1100]},
@@ -2318,8 +2318,13 @@ const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest',
 function add_(o){
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
+ // поле не заезжает в город ни одним краем
+ if(o.k==='sheet'&&(townAt(S.d-o.y)>0||townAt(S.d-o.y-o.h)>0))return;
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
+ // у дома не ставим удочку, кота, гнездо, лису и мостки: переносим на другой берег
+ if(['rod','cat','nest','fox','pier'].includes(o.k)){const w=S.d-o.y,a=w-60,b=w+(o.len||0)+60,at=side=>{for(let k=a;k<=b;k+=30)if(yard(k,side)>HOUSE.yard*.6)return true};
+  if(at(o.side??0)){o.side=1-(o.side??0);if(at(o.side))return}}
  // в ледоходе и рядом с ним только корм и утята: ни полей, ни островов, ни водоворотов (льдины идут рядами)
  // на снежном поле только то, что оно принесло с собой
  if(snowTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
@@ -2452,7 +2457,7 @@ function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.
   S.dive=S.dur;S.air=0;splash(S.x,dy(),1);sfx('dive');
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
   const light=S.list.some(o=>o.light?.some(q=>!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55));
-  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?12:22)):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
+  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?12:BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
   S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
 /** что лежит на дне под уткой: 0 ничего, иначе вид корма + 1 */
 function foodHere(){const y=dy();for(const o of S.list){const f=o.foodBelow?.(y);if(f)return f}return 0}
@@ -2467,7 +2472,7 @@ function surface(){S.hold=S.oy;S.vy=0;
 
  if(found){S.food++;sfx('pop'); // всплыла с добычей: один звук пузыря
   if(S.lightFood){S.lightFood=0;feed(8,12);say('Snail: a light snack')}
-  else{learnFood(FOOD[found-1]);feed(12,22);say(FOOD[found-1]+': lots of energy!')}
+  else{learnFood(FOOD[found-1]);feed(12,BOTTOM_EN[found-1]);say(FOOD[found-1]+': lots of energy!')}
   S.boost.n=Math.max(0,Math.round(S.boost.n-S.cost));if(S.loss)delete S.loss.energy}
  else if(S.eat&&S.eat<4)lose('energy',S.cost); // корм ушёл из-под клюва
 }
@@ -2961,7 +2966,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.3';
+const VERSION='v0.40.5';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -3077,7 +3082,7 @@ const MENU=[
  ['Algae','river, swamp',(x,y)=>picture(algaePic,x,y,44)],['Snails','river, swamp',(x,y)=>picture(snailPic,x,y,22)],
  ['Seeds','wild river',seeds],['Salad','village',lettuce]];
 /** сколько энергии даёт еда из меню (порядок как в MENU): береговая из VALUE, донная - за нырок */
-const MENU_EN=[VALUE[0][1],VALUE[1][1],VALUE[2][1],VALUE[4][1],22,22,22,VALUE[5][1]];
+const MENU_EN=[VALUE[0][1],VALUE[1][1],VALUE[2][1],VALUE[4][1],...BOTTOM_EN,VALUE[5][1]];
 function menuPage(){
  ink('Good for ducks',W/2,118,23,'#3f8f62',800);
  MENU.forEach(([n,where,icon],i)=>{const x=36+(i%2)*238,y=132+(i>>1)*98;rr(x,y,230,90,22,'#f4e8d8');oval(x+46,y+45,34,34,'#d8efe0');icon(x+46,y+45);

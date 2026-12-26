@@ -21,7 +21,7 @@ const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
 const DIVE_TIME={food:[1,.5,.75,.8],empty:.5};
 /** Шанс найти еду в пучке травы */
 const TUFT_CHANCE=.5;
-const FOOD=['Algae','Snail','Seeds'];            // донный корм
+const FOOD=['Algae','Snail','Seeds'],BOTTOM_EN=[22,24,23]; // энергия за нырок по видам корма
 const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на берегу и льду; вреден только хлеб (номер 3)
 /** польза берегового корма: [здоровье, энергия] */
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
