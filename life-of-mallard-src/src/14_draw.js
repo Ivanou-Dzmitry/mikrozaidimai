@@ -87,6 +87,7 @@ function draw(){
  layer('drawWake');       // шлейф лодки
  banks();
  snowCover();
+ houses();                // дома поверх выпавшего снега
  layer('drawRocks');     // валуны поверх берега
  layer('drawMounds');     // корм под снегом
  layer('drawOverBank');   // трубы и знаки

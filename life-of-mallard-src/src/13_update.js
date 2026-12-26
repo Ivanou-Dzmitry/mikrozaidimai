@@ -160,9 +160,9 @@ function leavePrints(y,walk){
  // следы утят: крошечные, только там, где утёнок стоит на льду или берегу
  if(!S.klast)S.klast={x:S.x,y,side:1};
  else{const dx=S.x-S.klast.x,my=y-S.klast.y,d=Math.hypot(dx,my);
-  if(d>11){const a=Math.atan2(dx,-my),k=-S.klast.side;for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(onBank(p.x,p.y)||onIce(p.x,p.y)||shallowAt(p.x,p.y))S.prints.push({wet:shallowAt(p.x,p.y),x:p.x+Math.cos(a)*4*k,y:p.y+(S.skin?26:6)+Math.sin(a)*4*k,a,t:0,s:S.skin?.8:.45})}S.klast={x:S.x,y,side:k}}}
+  if(d>11){const a=Math.atan2(dx,-my),k=-S.klast.side;for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(onBank(p.x,p.y)||onIce(p.x,p.y)||shallowAt(p.x,p.y))S.prints.push({wet:shallowAt(p.x,p.y),x:p.x+Math.cos(a)*4*k,y:p.y+(S.skin?26:6)+Math.sin(a)*4*k,a,t:0,s:S.skin?.8:.45,al:S.skin?1:.7})}S.klast={x:S.x,y,side:k}}}
  if(!walk)S.last=null;
  else if(!S.last)S.last={x:S.x,y,side:1};
  else{const dx=S.x-S.last.x,my=y-S.last.y,d=Math.hypot(dx,my);
-  if(d>21){const a=Math.atan2(dx,-my),k=-S.last.side;S.prints.push({wet:S.ford,x:S.x+Math.cos(a)*9*k,y:y+28+Math.sin(a)*9*k,a,t:0});S.last={x:S.x,y,side:k}}}
+  if(d>21){const a=Math.atan2(dx,-my),k=-S.last.side;S.prints.push({wet:S.ford,x:S.x+Math.cos(a)*9*k,y:y+28+Math.sin(a)*9*k,a,t:0,s:.8});S.last={x:S.x,y,side:k}}}
 }

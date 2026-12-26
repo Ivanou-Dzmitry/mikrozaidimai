@@ -121,7 +121,7 @@ class Tuft extends Entity {
     oval(x,y+6,20,7,'rgba(10,45,55,.45)');
     g.restore();
     // пучок из картинки; обысканный примят и бледный
-    if(tuftPic.width){const w=104,h=w*tuftPic.height/tuftPic.width;g.save();g.translate(x,y+10);
+    if(tuftPic.width){const w=90,h=w*tuftPic.height/tuftPic.width;g.save();g.translate(x,y+10);
       g.transform(this.side?-1:1,0,Math.sin(S.t*1.6+x)*.06,done?.45:1,0,0);if(done)g.globalAlpha=.55;g.drawImage(tuftPic,-w/2,-h,w,h);g.restore()}
     g.strokeStyle='rgba(225,248,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(x,y+9,44+Math.sin(S.t*2+x)*2,9,0,.1,3.04);g.stroke(); // вода у основания
     if(!done){const seen=this.food>=0&&!this.murky;foodLabel(seen?'Grass · '+FOOD[this.food]:'Grass',x,y+42,seen?FOOD[this.food]:'Grass')}

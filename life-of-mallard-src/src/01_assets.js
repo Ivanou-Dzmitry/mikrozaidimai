@@ -21,11 +21,15 @@ const snailPic=img('{{img:snail}}');
 const peasPic=img('{{img:peas}}');
 const oatsPic=img('{{img:oats}}');
 // сухая трава на берегах: цвета чуть приглушены, это не еда
-const grassPics=[img('{{img:grass1_bank}}'),img('{{img:grass2_bank}}')];
+const grassPic=img('{{img:grass_bank}}'),grassPics=[grassPic,grassPic]; // сухая трава на берегу (картинка игрока), в два размера
 const snowPics=[img('{{img:grass_snow}}'),img('{{img:cattail_snow}}')]; // трава и рогоз под снегом
 const tuftPic=img('{{img:tuft_water}}'); // пучок в воде: здесь ищут корм
 const cattail=img('{{img:cattail}}'); // рогоз
 const pierPic=img('{{img:pier}}'); // деревенские мостки, вид сверху
+const stumpPic=img('{{img:stump}}'); // гнилой пень в болоте (картинка игрока)
+const flyPic=img('{{img:flyicon}}');   // значок «взлететь» (картинка игрока)
+const frozenPic=img('{{img:frozen}}'); // замёрзшая утка на экране конца (картинка игрока)
+const logPic=img('{{img:log}}');     // бревно со снегом (картинка игрока)
 const printPic=img('{{img:print}}'); // след утиной лапки
 const housePic=img('{{img:house}}'); // деревенский дом, вид сверху
 /** куст сухой травы: (x,y) — низ середины, w — ширина */

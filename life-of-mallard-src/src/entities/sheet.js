@@ -103,7 +103,9 @@ const s=this;
  g.fillStyle='#cfe7f1';g.fill('evenodd');g.clip('evenodd');
  g.strokeStyle='rgba(90,140,165,.35)';g.lineWidth=2;for(let i=0;i<5;i++){const x=(i*131+40)%W,y=s.y+(i*83+30)%s.h;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y+14);g.lineTo(x+42,y+40);g.stroke()}
  g.restore();
- g.strokeStyle='#f4fbff';g.lineWidth=6;for(const h of s.holes){g.beginPath();g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2);g.stroke()}
+ // снежные кольца вокруг лунок: не вылезают за край поля
+ g.save();g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y-s.top[i]);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]);g.closePath();g.clip();
+ for(const h of s.holes)holeRing(h.x,s.y+h.y,h.rx,h.ry);g.restore();
  g.strokeStyle='#f4fbff';g.lineWidth=6;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y-s.top[i]);g.stroke();g.lineWidth=4;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y+s.h+E[i]);g.stroke();
  g.restore();
  // кромки прохода

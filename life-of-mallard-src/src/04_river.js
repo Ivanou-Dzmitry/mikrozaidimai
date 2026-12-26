@@ -58,6 +58,9 @@ const bank=(e,w,side)=>{const c=townAt(w),r=ripple(w,side),k=widen(w),kd=Math.ma
  soft=Math.max(driftAt(w),openAt(side,w),snowAt(w)),open=(21+11*Math.sin(w/85+side*2.6)+r)*(1-c)-14*c,v=a+(open-a)*soft,
  ice=20+9*Math.sin(w/70+side*2)+r; // у ледяного поля берег тоже извилистый
  const u=v+(ice-v)*fieldAt(w);return Math.max(u+(-14-u)*bayAt(w),yard(w,side))};
+/** если точка w берега side занята домом, вернёт свободную точку сразу за ним (выше по экрану), иначе 0 */
+function pastHouse(w,side){const n=Math.floor(w/HOUSE.gap),half=(housePic.width?HOUSE.w*housePic.height/housePic.width:240)/2;
+ return(n&1)===side&&houseOk(n)&&Math.abs(w-houseW(n))<half+45?houseW(n)+half+50:0}
 /** дома с дымком из трубы; часть дома может уходить за экран */
 function houses(){
  if(!housePic.width)return;
@@ -135,10 +138,9 @@ function banks(){
   if(side)lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)<2&&!yard(S.d-y,x<W/2?0:1),0,W); // кочки вечного снега
   for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
- houses();
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();houses();g.restore()});
 }
-function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.4:5)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
+function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.8:5.2)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
   g.save();g.translate(x+(hash(k*5+2)-.5)*14,y+4);if(q<.5)g.scale(-1,1);grassAt(grassPics[n],0,0,w);g.restore()}
 const GRASS=1.6; // во сколько раз крупнее кусты на берегах
 // рогоз: картинка, верхушки чуть качаются, низ стоит на месте
