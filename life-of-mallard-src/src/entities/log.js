@@ -18,12 +18,13 @@ o.x0=o.side?W-R*.4:L*.4;o.x1=(o.side?W-R:L)+d*(W-L-R)*o.part;o.x=(o.x0+o.x1)/2;
   }
   drawFloating(){
 const o=this,{y,x0,x1}=o,a=Math.min(x0,x1),b=Math.max(x0,x1),end=x1,d=o.side?-1:1;
-g.fillStyle='rgba(4,28,45,.3)';g.fillRect(a,y+6,b-a,18);
-g.fillStyle='#6e4525';g.fillRect(a,y-15,b-a,30);g.fillStyle='#855733';g.fillRect(a,y-10,b-a,8);
-g.strokeStyle='#4a2d17';g.lineWidth=2;g.beginPath();for(let x=a+14;x<b-14;x+=34){g.moveTo(x,y+5);g.lineTo(x+18,y+7)}g.stroke();
-oval(end,y,9,15,'#c99b63');oval(end,y,4,7,'#8a5f35');
-// сучок и снег сверху
-g.strokeStyle='#6e4525';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(end-d*50,y-8);g.lineTo(end-d*32,y-30);g.stroke();g.lineCap='butt';
-for(let x=a+20;x<b-30;x+=52)oval(x+hash(x|0)*10,y-13,16,5,'#f4fbff');
+g.fillStyle='rgba(4,28,45,.3)';g.fillRect(a+6,y+8,b-a-6,18);
+if(!logPic.width)return;
+// рисунок автора: спил всегда на свободном конце, у левого берега как есть, у правого отражён
+const w=b-a,h=Math.max(52,Math.min(60,w*logPic.height/logPic.width));
+g.save();g.translate(o.x,y);g.scale(d,1);g.drawImage(logPic,-w/2,-h*.65,w,h);g.restore();
+// вода плещет вдоль нижнего края
+g.strokeStyle='rgba(215,240,250,.45)';g.lineWidth=2;g.beginPath();
+for(let x=a;x<=b;x+=8){const wy=y+h*.35+1+Math.sin(x*.09-S.t*3)*1.5;x===a?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke();
   }
 }

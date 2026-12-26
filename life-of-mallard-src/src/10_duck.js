@@ -20,10 +20,12 @@ function feed(n,en){const before=S.energy,part=S.kids?.7:1;addFat(FAT.food);stor
 // над уткой одна надпись за раз: новая заменяет прежнюю, иначе они ложатся друг на друга
 function say(t){S.pop=[{t,x:S.x,y:dy()-70,a:1.6}]}
 const dy=()=>BY+S.oy;
+/** сколько сил сейчас нужно на взлёт (перелететь бревно дешевле) */
+function flyCost(){const log=S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)>-12&&logGap(o)<160);return(log?FLY.overLog:FLY.cost)*spendE()}
 /** взлёт: пока S.fly>0, ничто внизу не задевает */
 function fly(){if(S.mode!=='play'||S.paused||S.dive>0||S.fly>0)return;
  // перелететь бревно стоит столько же, сколько обплыть или поднырнуть
- const log=S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)>-12&&logGap(o)<160),cost=(log?FLY.overLog:FLY.cost)*spendE();
+ const cost=flyCost();
  if(S.energy<cost){say('Too tired to fly');return}
  splash(S.x,dy(),1);sfx('fly');S.energy-=cost;lose('energy',cost);S.fly=FLY.time;for(const o of S.list)o.free?.();S.walk=0;S.isle=0;S.chan=false}
 /** высота полёта 0..1: плавный взлёт и посадка */

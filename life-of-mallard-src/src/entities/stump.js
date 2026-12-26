@@ -13,14 +13,11 @@ class Stump extends Entity {
     const{x,y,r,a}=this;
     g.strokeStyle='rgba(205,200,150,.4)';g.lineWidth=2;g.beginPath();g.ellipse(x,y+r*.45,r*1.55+Math.sin(S.t*1.5+a)*2,r*.75,0,0,7);g.stroke();
     oval(x+5,y+r*.6,r*1.15,r*.6,'rgba(20,24,12,.45)');
-    // корни из воды
-    g.strokeStyle='#3d2f1f';g.lineWidth=5;g.lineCap='round';g.beginPath();for(const k of[-1,1,.45]){g.moveTo(x+k*r*.7,y+r*.2);g.quadraticCurveTo(x+k*r*1.3,y+r*.2,x+k*r*1.5,y+r*.75)}g.stroke();g.lineCap='butt';
-    // ствол с рваным гнилым верхом
-    g.fillStyle='#4a3a26';g.beginPath();g.moveTo(x-r*.85,y+r*.45);g.lineTo(x-r*.75,y-r*.55);
-    for(let i=0;i<=6;i++)g.lineTo(x-r*.75+r*.25*i,y-r*.55-(i%2?hash(i+a*9)*r*.8:0));
-    g.lineTo(x+r*.85,y+r*.45);g.quadraticCurveTo(x,y+r*.8,x-r*.85,y+r*.45);g.fill();
-    oval(x,y-r*.45,r*.68,r*.3,'#6b5538');oval(x-r*.1,y-r*.45,r*.34,r*.15,'#1f170e');
-    // мох
-    oval(x-r*.45,y+r*.05,r*.3,r*.22,'#5d7a35');oval(x+r*.35,y+r*.3,r*.24,r*.16,'#6f8c3c')
+    // ствол с корнями: рисунок автора; основание стоит в воде
+    if(!stumpPic.width)return;
+    const w=r*4.2,h=w*stumpPic.height/stumpPic.width;
+    g.drawImage(stumpPic,x-w*.5,y+r*.75-h,w,h);
+    // вода плещет у корней и прячет ровный срез
+    g.strokeStyle='rgba(205,215,170,.55)';g.lineWidth=2.5;g.beginPath();g.ellipse(x,y+r*.55,w*.5+Math.sin(S.t*1.5+a)*2,r*.36,0,.1,3.04);g.stroke()
   }
 }

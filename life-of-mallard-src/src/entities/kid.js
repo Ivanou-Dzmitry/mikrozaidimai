@@ -69,9 +69,9 @@ class Bridge extends Entity {
     for(const s of[-1,1]){g.fillStyle='#6d7176';g.fillRect(x0,o.y+s*(half-5)-5,w,10);g.fillStyle='#f4fbff';g.fillRect(x0,o.y+s*(half-5)-5,w,4)
       for(let x=x0+10;x<W+OX;x+=46)oval(x,o.y+s*(half-5),5,5,'#3f4449')}
     if(!carPic.width)return;
-    // одна полоса: крупные машины едут друг за другом
+    // одна полоса: крупная машина изредка и не спеша
     const cw=270,ch=cw*carPic.height/carPic.width,span=W+2*OX+cw+420;
-    for(const off of[0,.5]){const x=-OX-cw/2+(S.t*170+off*span)%span;
+    {const x=-OX-cw/2+(S.t*90)%span;
       g.save();g.translate(x,o.y);oval(6,12,cw*.48,ch*.42,'rgba(20,25,30,.3)');g.drawImage(carPic,-cw/2,-ch/2,cw,ch);g.restore()}
   }
 }

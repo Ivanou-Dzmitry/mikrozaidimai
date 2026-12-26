@@ -77,8 +77,10 @@ function add_(o){
  if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>BIG.includes(q.k)&&o.y>q.y-750&&o.y<q.y+(q.k==='sheet'?q.h:0)+750)))return;
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
- // у дома не ставим удочку, кота, гнездо, лису и мостки: переносим на другой берег
- if(['rod','cat','nest','fox','pier'].includes(o.k)){const w=S.d-o.y,a=w-60,b=w+(o.len||0)+60,at=side=>{for(let k=a;k<=b;k+=30)if(yard(k,side)>HOUSE.yard*.6)return true};
+ // еда не лежит на крыше: сдвигаем за дом
+ if(o.k==='snack'){const to=pastHouse(S.d-o.y,o.side);if(to)o.y=S.d-to}
+ // у дома не ставим удочку, кота, гнездо, лису, чайку и мостки: переносим на другой берег
+ if(['rod','cat','nest','fox','pier','gull'].includes(o.k)){const w=S.d-o.y,a=w-60,b=w+(o.len||0)+60,at=side=>{for(let k=a;k<=b;k+=30)if(yard(k,side)>HOUSE.yard*.6)return true};
   if(at(o.side??0)){o.side=1-(o.side??0);if(at(o.side))return}}
  // в ледоходе и рядом с ним только корм и утята: ни полей, ни островов, ни водоворотов (льдины идут рядами)
  // на снежном поле только то, что оно принесло с собой

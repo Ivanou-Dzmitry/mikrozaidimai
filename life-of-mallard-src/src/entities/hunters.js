@@ -50,7 +50,7 @@ class Hunter extends Entity {
 }
 /** Чайка: охотится только на утят. То сидит на берегу, то медленно переплывает на другой. */
 class Gull extends Hunter {
-  init(){super.init();this.swim=false;this.rest=rnd(1,6)}
+  init(){super.init();this.swim=false;this.rest=rnd(1,6);this.wk=0}
   /** где сидеть на берегу стороны side */
   perch(side){const w=S.d-this.y;return side?W-Math.max(30,edgeR(w)-18):Math.max(30,edgeL(w)-18)}
   /** на воде, а не на суше */
@@ -61,17 +61,25 @@ class Gull extends Hunter {
         if(Math.abs(d)<=k){this.x=to;this.swim=false;this.rest=rnd(4,9)}else this.x+=Math.sign(d)*k}
       else if((this.rest-=dt)<=0){ // на тот берег, только если там нет еды и утят
         if(lairBusy({k:'gull',x:this.perch(1-this.side),y:this.y}))this.rest=rnd(2,4);else{this.swim=true;this.side=1-this.side}}}
-    super.behave(dt)
+    super.behave(dt);
+    // след растёт, пока плывёт, и плавно тает после
+    this.wk=Math.max(0,Math.min(1,this.wk+(this.swim&&this.st==='sit'?dt*.8:-dt*1.6)))
+  }
+  /** тот же пенный след, что у уток: за хвостом, чуть снесён вниз по течению */
+  drawWake(){
+    if(!this.wk||!this.afloat)return;
+    const back=this.side?-1:1,pts=[];
+    for(let i=20;i>0;i--){const t=i/20*1.3*this.wk;pts.push({x:0,y:14+t*62,t,wet:true})}
+    g.save();g.translate(this.x,this.y);g.rotate(Math.atan2(-back,.4));
+    duckWake(pts,{x:0,y:12},7,20,2.2);g.restore()
   }
   get name(){return'Gull'} get see(){return 120} get reach(){return 135} get speed(){return 260} get warnT(){return .8} get duckToo(){return false} get cry(){return'gull'}
   body(x,y,out){
     const wet=!out&&this.afloat,heading=this.side?Math.PI/2:-Math.PI/2;
     const a=this.st!=='sit'?this.a:this.swim?heading+Math.sin(S.t*2)*.07:(this.side?-.9:.9)+Math.sin(S.t*.7+this.side*3)*.25;
-    // на воде: круги и расходящийся след вместо лапок
-    if(wet){g.strokeStyle='rgba(225,245,255,.55)';g.lineWidth=2;
-      if(this.swim&&this.st==='sit'){const d=this.side?-1:1;for(const k of[-1,1]){g.beginPath();g.moveTo(x+d*8,y+k*9);g.lineTo(x+d*46,y+k*22+Math.sin(S.t*5)*2);g.stroke()}}
-      g.beginPath();g.ellipse(x,y+2,29+Math.sin(S.t*3)*2,23,0,0,7);g.stroke()}
-    else oval(x+(out?18:4),y+(out?34:6),out?21:16,out?16:22,'rgba(10,40,60,.28)');
+    // тень: на воде мягче и синее, на берегу и в выпаде как раньше
+    if(out)oval(x+18,y+34,21,16,'rgba(10,40,60,.28)');
+    else{g.save();g.translate(x+5,y+8);g.rotate(a);oval(0,0,17,25,wet?'rgba(4,28,45,.33)':'rgba(10,40,60,.28)');g.restore()}
     g.save();g.translate(x,y);g.rotate(a);g.scale(1.32,1.32);
     creatureArt('gull',{action:out,land:!wet});
     g.restore()

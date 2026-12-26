@@ -1,7 +1,7 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.7';
+const VERSION='v0.40.12';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -77,8 +77,8 @@ function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  ink(COPYRIGHT+' · '+VERSION,W/2,945,12,'rgba(255,247,234,.7)',400)}
 const RULES=[
  ['Move','Drag the paw up to swim, sideways to steer.'],
- ['Dive','Tap Dive to find food under water.'],
- ['Fly','Double tap the paw. It costs lots of energy.'],
+ ['Dive','Tap the paw to find food under water.'],
+ ['Fly','Press the Fly button. It costs lots of energy.'],
  ['Six places','River, floes, snow, swamp, village, city.'],
  ['Save energy','Walking and strong current tire you out.'],
  ['Dry feathers','Dives soak them. Rest on land to preen.'],
@@ -143,7 +143,15 @@ function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40
 // ручка джойстика: утиная лапка
 const PAW=[[-0.3,-33],[-1.1,-32.7],[-3.2,-30.9],[-7.4,-23.8],[-10.8,-20.3],[-13.2,-19],[-15,-18.5],[-19,-18.5],[-24,-20.6],[-26.7,-20.3],[-28.2,-18.2],[-28.5,-14],[-27.2,-8.2],[-25.1,-2.4],[-23,1.6],[-23,2.1],[-19,9],[-8.7,24.8],[-5,29.6],[-1.3,32.7],[1.1,32.7],[2.9,31.7],[6.1,28.2],[9.5,22.4],[18.2,9.8],[21.4,4.5],[24.6,-1.8],[26.1,-6.6],[26.7,-7.4],[28,-12.7],[28.2,-16.9],[27.2,-19.5],[25.6,-20.6],[23.8,-20.6],[18.7,-18.5],[14.8,-18.5],[11.4,-19.8],[7.9,-22.7],[6.1,-25.3],[4.5,-28.5],[2.4,-31.4],[0.8,-32.7]];
 function knob(x,y){g.save();g.translate(x,y);g.beginPath();g.moveTo(...PAW[0]);for(const p of PAW)g.lineTo(...p);g.closePath();g.fillStyle='#f39a3d';g.fill();g.strokeStyle=UI.cream;g.lineWidth=4;g.lineJoin='round';g.stroke();g.restore()}
-const btn=()=>({x:W-60,y:H-92});
+const btn=()=>({x:W-60,y:H-92}); // кнопка взлёта
+const pawAt=()=>({x:W/2,y:H-90}); // лапка в покое: тычок по ней — нырок
+/** кнопка взлёта: кольцо показывает, хватает ли сил; полное и зелёное — можно лететь */
+function flyButton(b){
+ const cost=flyCost(),ok=S.energy>=cost,can=ok&&S.dive<=0&&!S.fly,k=S.fly>0?S.fly/FLY.time:Math.min(1,S.energy/cost);
+ g.globalAlpha=S.dive>0?.45:1;oval(b.x,b.y+5,46,46,'rgba(20,50,70,.22)');oval(b.x,b.y,46,46,UI.cream);oval(b.x,b.y,35,35,can?UI.blue:UI.track);
+ g.lineCap='round';g.lineWidth=6;g.strokeStyle=S.fly>0?UI.sun:ok?UI.mint:UI.coral;if(k>0){g.beginPath();g.arc(b.x,b.y,40.5,-Math.PI/2,-Math.PI/2+Math.PI*2*k);g.stroke()}g.lineCap='butt';
+ const a=g.globalAlpha;g.globalAlpha=can||S.fly>0?a:.4;picture(flyPic,b.x,b.y-7,34);g.globalAlpha=a;
+ ink('Fly',b.x,b.y+25,15,can?'#173f58':UI.soft,800);g.globalAlpha=1}
 function heartIcon(x,y,col){mi('heart',x,y,24,col)}
 function boltIcon(x,y,col){mi('bolt',x,y,25,col)}
 function picture(im,x,y,h){if(im.width){const w=h*im.width/im.height;g.drawImage(im,x-w/2,y-h/2,w,h)}}
@@ -193,7 +201,7 @@ function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
  if(S.t-hintSeen>.25||S.t<hintSeen)hintFrom=S.t;hintSeen=S.t;const a=Math.min(1,(S.t-hintFrom)/.4);
  g.lineWidth=1.8;g.strokeStyle='rgba(190,242,208,'+(.85*a)+')';g.beginPath();g.ellipse(x,y,40+p*2.5,56+p*2.5,0,0,7);g.stroke();
  g.lineWidth=1;g.strokeStyle='rgba(190,242,208,'+(.35*a*(1-p*.5))+')';g.beginPath();g.ellipse(x,y,45+p*5,61+p*5,0,0,7);g.stroke();
- g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,45+p*4,0,7);g.stroke();
+ g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,63+p*4,0,7);g.stroke();
  const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
 function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
@@ -254,9 +262,11 @@ function ui(){
  if(S.set){settingsScreen();return}
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
+ g.save();g.translate(0,-hudLift()); // верхняя панель
  meters();tally();fatCount(205,64);healButton();badgeToast();
  const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
  if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
  let kx=W/2,ky=H-90,ox=0,oy=0;
@@ -265,15 +275,16 @@ function ui(){
  // полный ход: кольцо подсвечивается, дальше тянуть незачем
  if(main!==null&&S.ty<=-108){g.strokeStyle=UI.sun;g.lineWidth=6;g.beginPath();g.arc(kx-ox,ky-oy,60,0,7);g.stroke()}
  knob(kx,ky);
- // кнопка нырка: кольцо вокруг показывает воздух
- {const air=S.dive>0?S.dive/S.dur:S.air;g.globalAlpha=dry?.35:1;oval(b.x,b.y+5,46,46,'rgba(20,50,70,.22)');oval(b.x,b.y,46,46,UI.cream);oval(b.x,b.y,35,35,ready?UI.blue:UI.track);
-  g.lineCap='round';g.lineWidth=6;g.strokeStyle=air>=1?UI.mint:UI.blue;if(air>0){g.beginPath();g.arc(b.x,b.y,40.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,air));g.stroke()}g.lineCap='butt';
-  ink('Dive',b.x,b.y+7,20,ready?'#173f58':UI.soft,800);g.globalAlpha=1}
+ // нырок — тычок по лапке: тонкое кольцо вокруг неё показывает воздух
+ {const air=S.dive>0?S.dive/S.dur:S.air;g.lineCap='round';g.lineWidth=5;g.strokeStyle=air>=1&&!dry?UI.mint:UI.blue;g.globalAlpha=dry?.3:.9;
+  if(air>0){g.beginPath();g.arc(kx-ox,ky-oy,55,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,air));g.stroke()}g.lineCap='butt';
+  ink('tap · Dive',kx-ox,ky-oy+49,13,UI.cream,800);g.globalAlpha=1}
+ flyButton(b);
  const blocked=S.dive<=0&&ready&&!S.paused&&!!logAhead(),fh=S.dive<=0&&ready&&!S.paused&&!blocked?foodHere():0;
- if(blocked)hint(0,b);
- if(fh)hint(fh,b);
+ if(blocked)hint(0,pawAt());
+ if(fh)hint(fh,pawAt());
  tutDraw();
  if(S.paused)pauseMenu();
  // пауза
- oval(W-42,46,29,29,'rgba(20,50,70,.22)');oval(W-42,42,29,29,UI.cream);mi(S.paused?'play':'pause',W-42,42,38,UI.ink);
+ const py=42-hudLift();oval(W-42,py+4,29,29,'rgba(20,50,70,.22)');oval(W-42,py,29,29,UI.cream);mi(S.paused?'play':'pause',W-42,py,38,UI.ink);
 }

@@ -37,6 +37,8 @@ function duck(){
  const h=lift();
  if(S.ford){g.strokeStyle='rgba(235,250,255,.6)';g.lineWidth=2.2;const k=moving?(S.t*1.8)%1:0;g.beginPath();g.ellipse(x,y+8,30+k*16,24+k*12,0,0,7);g.stroke()}
  if(!walk&&!S.fly&&!S.ford)duckWake(S.wake,{x:S.x,y:dy()+4},10,30,3,Awards.on('gold')?'255,190,40':undefined);
+ // тень на воде: сдвинута вбок и вниз, поворачивается вместе с уткой
+ if(!h&&!walk&&!S.ford){g.save();g.translate(x+8,y+11);g.rotate(S.tilt);oval(0,0,20,43,'rgba(4,28,45,.32)');g.restore()}
  if(h){airShadow(x,y,24,46,h);
   g.lineCap='round';g.lineWidth=2;for(let i=0;i<7;i++){const k=(S.t*3+i/7)%1;g.strokeStyle='rgba(255,255,255,'+(.55*(1-k))+')';const sx=x+(i-3)*30,sy=y-40+k*230;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx,sy+26);g.stroke()}}
  g.save();g.translate(x+(S.hp<25?Math.sin(S.t*38)*1.8:0),y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving&&!S.glide?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));

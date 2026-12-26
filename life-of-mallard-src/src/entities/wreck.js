@@ -1,6 +1,14 @@
-// Ржавая машина на дне городского канала: крыша торчит из воды, вокруг неё маслянистое пятно.
+// Ржавая машина на дне городского канала: лежит под водой, а по воде над ней плывёт маслянистое пятно.
 const WRECK={len:232,damage:4}; // длина кузова (лежит поперёк и перекрывает полканала) и урон в секунду от грязной воды вокруг
+/** затопленный кузов: та же картинка, затемнённая под цвет глубины (готовится один раз) */
+let sunkPic=null;
+function sunk(){
+  if(sunkPic)return sunkPic;
+  const c=document.createElement('canvas');c.width=wreckPic.width;c.height=wreckPic.height;const q=c.getContext('2d');
+  q.drawImage(wreckPic,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba(6,32,52,.38)';q.fillRect(0,0,c.width,c.height);
+  return sunkPic=c}
 class Wreck extends Oil {
+  get see(){return.26} // плёнка прозрачная: машину под ней видно
   init(){this.side=Math.random()<.5?0:1;this.x=this.side?W-176:176;this.y=-260;this.r=128;this.ph=rnd(0,9);this.a=1;this.rot=(Math.random()<.5?1:-1)*Math.PI/2+rnd(-.28,.28)}
   place(w){}
   get tag(){return''}
@@ -15,12 +23,12 @@ class Wreck extends Oil {
     if(bad){damage(WRECK.damage*dt,0);hurt(.25);if(!this.touched){say('Dirty water around the old car');this.touched=1}}else this.touched=0}
   hitMate(dt){const p=matePos();if(p&&this.inside(p.x,p.y))mateHurt(WRECK.damage*dt,S.mhurt>0?null:'She is in dirty water!')}
   drawOil(){
-    super.drawOil();if(!wreckPic.width)return;
+    if(!wreckPic.width)return;
     const w=this.cw,h=WRECK.len;
     g.save();g.translate(this.x,this.y);g.rotate(this.rot);
-    g.globalAlpha=.92;g.drawImage(wreckPic,-w/2,-h/2,w,h);g.globalAlpha=1;
-    g.strokeStyle='rgba(190,215,230,.45)';g.lineWidth=2.5;g.beginPath();g.ellipse(0,0,w*.6+Math.sin(S.t*2)*2,h*.53+Math.sin(S.t*2)*2,0,0,Math.PI*2);g.stroke();
+    g.globalAlpha=.9;g.drawImage(sunk(),-w/2,-h/2,w,h);g.globalAlpha=1; // сквозь воду
     g.restore();
+    super.drawOil();
     label('Old car',this.x,this.y+w/2+44)
   }
 }

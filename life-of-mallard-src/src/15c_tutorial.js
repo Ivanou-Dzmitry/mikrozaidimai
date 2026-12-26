@@ -5,9 +5,9 @@ const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','oil','wreck',
 const TUT=[
  {text:()=>['Drag the paw up','to swim forward'],done:t=>S.d-t.d>450},
  {text:()=>['Move the paw left or right','to steer'],done:t=>Math.abs(S.x-t.x)>90},
- {text:()=>['Swim over food','and tap Dive'],need:'food',done:t=>S.food>t.food},
+ {text:()=>['Swim over food','and tap the paw to dive'],need:'food',done:t=>S.food>t.food},
  {text:()=>S.skin?['Find the female','and swim close to her']:['Swim to the duckling','to take it with you'],need:'kid',done:()=>S.kids>0},
- {text:()=>['Double tap the paw to fly.','It costs a lot of energy'],done:t=>S.fly||t.time>9},
+ {text:()=>['Press the Fly button.','It costs a lot of energy'],done:t=>S.fly||t.time>9},
  {text:()=>[S.skin?'Lead her to the nest':'Lead the ducklings to the nest','Rest on land, stay away from danger'],done:t=>t.time>7}];
 const tutOn=()=>S.tut!=null;
 function tutStart(){S.tut=0;S.tutAt=null}
@@ -25,12 +25,14 @@ function tutTick(dt){
 function tutDraw(){
  if(!tutOn()||S.mode!=='play'||S.paused)return;
  const good=S.tutAt?.good>0,[a,b]=TUT[S.tut].text();
+ g.save();g.translate(0,-hudLift());
  card(50,190,W-100,74,28,good?'#d8efe0':UI.cream);
  if(good){ink('Well done!',W/2,235,26,'#2f6f4a',800)}
  else{ink(a,W/2,221,21,UI.ink,800);ink(b,W/2,249,18,'#7d6453',700)}
  button(SKIP,'Skip',UI.track,17);
+ g.restore();
  if(good)return;
  const k=(S.t*.7)%1;
  if(S.tut<2&&main===null){const x=W/2+(S.tut===1?Math.sin(S.t*2.5)*80:0),y=H-90-(S.tut===0?k*90:0);g.globalAlpha=.75*(1-(S.tut?0:k*.7));knob(x,y);g.globalAlpha=1}
- if(S.tut===2){const q=btn();g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(q.x,q.y,48+k*22,0,7);g.stroke()}
- if(S.tut===4){g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(W/2,H-90,60+k*26,0,7);g.stroke()}}
+ if(S.tut===2){const q=pawAt();g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(q.x,q.y,62+k*22,0,7);g.stroke()}
+ if(S.tut===4){const q=btn();g.strokeStyle='rgba(255,196,71,'+(1-k)+')';g.lineWidth=6;g.beginPath();g.arc(q.x,q.y,48+k*22,0,7);g.stroke()}}

@@ -57,7 +57,7 @@ class Fork extends Entity {
       for(const o of s.holes){g.moveTo(o.x+o.rx,y+o.y);g.ellipse(o.x,y+o.y,o.rx,o.ry,0,0,Math.PI*2)}};
     g.save();shape();g.fillStyle='#cfe7f1';g.fill('evenodd');g.clip('evenodd');
     for(let i=0;i<12;i++)oval(from+hash(i*9)*(to-from),y+hash(i*13+2)*h,34,10,'rgba(255,255,255,.55)');g.restore();
-    g.strokeStyle='#f4fbff';g.lineWidth=5;for(const o of s.holes){g.beginPath();g.ellipse(o.x,y+o.y,o.rx,o.ry,0,0,Math.PI*2);g.stroke()}
+    g.save();g.beginPath();g.rect(from,y+40,to-from,h-80);g.clip();for(const o of s.holes)holeRing(o.x,y+o.y,o.rx,o.ry);g.restore();
     // быстрый поток в другом рукаве: частые струи несутся навстречу и огибают остров
     const d=ice?-1:1;g.lineCap='round';
     // рыбки в быстром рукаве: стоят носом против течения, чуть играют и обходят камни

@@ -11,6 +11,8 @@ const lean=p=>p.x<W/2?1:-1;
 const pathX=(p,s)=>p.x+lean(p)*(s-p.len/2)*.17;
 // картинка дорожки: размер на экране и где в ней середина льда
 const SLIDE={w:124,h:349,cx:66,cy:178};
+/** кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой rx × ry */
+function holeRing(x,y,rx,ry){if(!iceHole.width)return;const kx=rx/206,ky=ry/206;g.drawImage(iceHole,x-429*kx,y-425*ky,880*kx,866*ky)}
 class Snowfield extends Entity {
   init(){
     this.h=SNOW.to-SNOW.from;this.x=W/2;this.y=-this.h;
@@ -42,7 +44,7 @@ class Snowfield extends Entity {
     for(const p of SNOWMAP.paths)o.drawPath(p);
     g.restore();
     // кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой
-    if(iceHole.width)for(const q of o.holes){const k=q.rx/206;if(!seen(y0+q.y,q.rx*2.3))continue;g.drawImage(iceHole,q.x-429*k,y0+q.y-425*k,880*k,866*k)}
+    for(const q of o.holes)if(seen(y0+q.y,q.rx*2.3))holeRing(q.x,y0+q.y,q.rx,q.ry);
     g.lineWidth=4;for(const[E,y,d]of[[o.top,y0,-1],[o.bottom,y1,1]]){g.beginPath();for(let i=0;i<=n;i++)g.lineTo(at(i),y+d*E[i]);g.stroke()}
   }
   /** ледяная дорожка: картинка со снежными краями и следами, сверху бегущий блик и искры */
@@ -50,7 +52,10 @@ class Snowfield extends Entity {
     const base=this.y+this.h-p.from,L=p.len,R=SNOWMAP.half,mid=base-L/2;
     if(mid-SLIDE.h/2>H+OY+10||mid+SLIDE.h/2<-OY-10)return;
     if(iceSlide.width){g.save();g.translate(p.x,mid);g.scale(lean(p),1);g.drawImage(iceSlide,-SLIDE.cx,-SLIDE.cy,SLIDE.w,SLIDE.h);g.restore()}
-    const k=(S.t*.45+p.from*.001)%1;g.globalAlpha=Math.sin(k*Math.PI)*.55;oval(pathX(p,k*L),base-k*L,R*.55,10,'#ffffff');g.globalAlpha=1;
+    // блик: мягкая косая полоска без краёв, в наклон штрихов на льду
+    const k=(S.t*.45+p.from*.001)%1;g.save();g.globalAlpha=Math.sin(k*Math.PI);g.translate(pathX(p,k*L),base-k*L);g.rotate(-.42*lean(p));g.scale(1,.3);
+    const q=g.createRadialGradient(0,0,0,0,0,R*.75);q.addColorStop(0,'rgba(255,255,255,.6)');q.addColorStop(.45,'rgba(255,255,255,.25)');q.addColorStop(1,'rgba(255,255,255,0)');
+    oval(0,0,R*.75,R*.75,q);g.restore();
     g.lineCap='round';
     for(let i=0;i<5;i++){const ph=(S.t*.8+hash(i*7+p.from))%1,a=Math.sin(ph*Math.PI);if(a<.4)continue;
       const s=hash(i*13+p.from)*L,x=pathX(p,s)+(hash(i*29)-.5)*R,y=base-s,r=8*a;
