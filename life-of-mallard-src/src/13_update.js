@@ -164,5 +164,5 @@ function leavePrints(y,walk){
  if(!walk)S.last=null;
  else if(!S.last)S.last={x:S.x,y,side:1};
  else{const dx=S.x-S.last.x,my=y-S.last.y,d=Math.hypot(dx,my);
-  if(d>16){const a=Math.atan2(dx,-my),k=-S.last.side;S.prints.push({wet:S.ford,x:S.x+Math.cos(a)*9*k,y:y+28+Math.sin(a)*9*k,a,t:0});S.last={x:S.x,y,side:k}}}
+  if(d>21){const a=Math.atan2(dx,-my),k=-S.last.side;S.prints.push({wet:S.ford,x:S.x+Math.cos(a)*9*k,y:y+28+Math.sin(a)*9*k,a,t:0});S.last={x:S.x,y,side:k}}}
 }

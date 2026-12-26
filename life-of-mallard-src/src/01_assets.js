@@ -26,6 +26,7 @@ const snowPics=[img('{{img:grass_snow}}'),img('{{img:cattail_snow}}')]; // тр�
 const tuftPic=img('{{img:tuft_water}}'); // пучок в воде: здесь ищут корм
 const cattail=img('{{img:cattail}}'); // рогоз
 const pierPic=img('{{img:pier}}'); // деревенские мостки, вид сверху
+const printPic=img('{{img:print}}'); // след утиной лапки
 const housePic=img('{{img:house}}'); // деревенский дом, вид сверху
 /** куст сухой травы: (x,y) — низ середины, w — ширина */
 function grassAt(p,x,y,w){if(p.width){const h=w*p.height/p.width;g.drawImage(p,x-w/2,y-h*.82,w,h)}}
