@@ -544,7 +544,9 @@ function startLoop(n,b){const s=ac.createBufferSource(),k=ac.createGain();s.buff
 function loopTo(n,v){const L=loops[n];v=Math.round(v*50)/50;if(L&&L.t!==v){L.t=v;ramp(L.k.gain,v*LOOP_VOL[n],ZONE_LOOPS.includes(n)?FADE.zone:n==='slide'?FADE.slide:FADE.near)}}
 /** 0..1: насколько близко к утке ближайший объект этих типов */
 function near(...kinds){let v=0;for(const q of S.list||[])if(kinds.includes(q.k))v=Math.max(v,Math.min(1,1-(Math.abs(q.y-dy())-150)/400));return v}
-function loopTick(on){loopTo('boat',on?near('boat'):0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
+/** мотор: катер рядом или машина, едущая по мосту */
+function motor(){let v=near('boat');for(const q of S.list||[])if(q.k==='bridge')v=Math.max(v,q.carSeen*Math.max(0,Math.min(1,1-(Math.abs(q.y-dy())-150)/400)));return v}
+function loopTick(on){loopTo('boat',on?motor():0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
  // шаги по льду и снегу: только пока утка идёт
  loopTo('ice',on&&S.walk&&!S.glide&&!(S.fly>0)&&(S.moving||Math.abs(S.walkV||0)>8)?1:0);
  // скольжение по ледяной дорожке: чем быстрее, тем громче
@@ -1699,6 +1701,11 @@ class Bridge extends Entity {
   init(){this.y=-260}
   get wide(){return townAt(S.d-this.y)>.5}
   get dropBelow(){return OY+180}
+  // ширина машины и её место на мосту: одно и то же для рисунка и звука
+  get carW(){return 270}
+  get carX(){return -OX-this.carW/2+(S.t*90)%(W+2*OX+this.carW+420)}
+  // 0..1: насколько машина видна на экране, для громкости мотора
+  get carSeen(){return this.wide?Math.max(0,Math.min(1,1-(Math.abs(this.carX-W/2)-W/2-OX)/(this.carW/2))):0}
   drawBridge(){
     const o=this,x0=-OX-2,w=W+2*OX+4,half=o.wide?108:27; // городской мост вчетверо шире
     g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,o.y+half,w,o.wide?16:8);
@@ -1709,8 +1716,8 @@ class Bridge extends Entity {
       for(let x=x0+10;x<W+OX;x+=46)oval(x,o.y+s*(half-5),5,5,'#3f4449')}
     if(!carPic.width)return;
     // одна полоса: крупная машина изредка и не спеша
-    const cw=270,ch=cw*carPic.height/carPic.width,span=W+2*OX+cw+420;
-    {const x=-OX-cw/2+(S.t*90)%span;
+    const cw=o.carW,ch=cw*carPic.height/carPic.width;
+    {const x=o.carX;
       g.save();g.translate(x,o.y);oval(6,12,cw*.48,ch*.42,'rgba(20,25,30,.3)');g.drawImage(carPic,-cw/2,-ch/2,cw,ch);g.restore()}
   }
 }
@@ -3028,7 +3035,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.10';
+const VERSION='v0.40.11';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};

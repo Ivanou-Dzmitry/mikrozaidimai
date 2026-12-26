@@ -60,6 +60,11 @@ class Bridge extends Entity {
   init(){this.y=-260}
   get wide(){return townAt(S.d-this.y)>.5}
   get dropBelow(){return OY+180}
+  // ширина машины и её место на мосту: одно и то же для рисунка и звука
+  get carW(){return 270}
+  get carX(){return -OX-this.carW/2+(S.t*90)%(W+2*OX+this.carW+420)}
+  // 0..1: насколько машина видна на экране, для громкости мотора
+  get carSeen(){return this.wide?Math.max(0,Math.min(1,1-(Math.abs(this.carX-W/2)-W/2-OX)/(this.carW/2))):0}
   drawBridge(){
     const o=this,x0=-OX-2,w=W+2*OX+4,half=o.wide?108:27; // городской мост вчетверо шире
     g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,o.y+half,w,o.wide?16:8);
@@ -70,8 +75,8 @@ class Bridge extends Entity {
       for(let x=x0+10;x<W+OX;x+=46)oval(x,o.y+s*(half-5),5,5,'#3f4449')}
     if(!carPic.width)return;
     // одна полоса: крупная машина изредка и не спеша
-    const cw=270,ch=cw*carPic.height/carPic.width,span=W+2*OX+cw+420;
-    {const x=-OX-cw/2+(S.t*90)%span;
+    const cw=o.carW,ch=cw*carPic.height/carPic.width;
+    {const x=o.carX;
       g.save();g.translate(x,o.y);oval(6,12,cw*.48,ch*.42,'rgba(20,25,30,.3)');g.drawImage(carPic,-cw/2,-ch/2,cw,ch);g.restore()}
   }
 }
