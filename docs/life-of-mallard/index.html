@@ -201,14 +201,17 @@ const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)
 // Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
 const PLAN=[
- {from:9400, to:16000,start:500,step:950,list:['house','pier','nest','house','rod|cat|gull','pike','bridge']},
- {from:16000,to:22600,start:500,step:750,list:['bridge','boat','cat','rod','wreck','gull','oil','toxic']},
+ {from:9400, to:16000,start:500,step:820,list:['house','pier','nest','house','rod|cat|gull','isle','pike','bridge']},
+ {from:16000,to:22600,start:300,step:720,list:['bridge','boat','cat','isle','rod','wreck','gull','oil','toxic']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
+/** гарантированный отдых там, где сценария нет: неподвижный ледяной островок посреди ледохода */
+const REST=[2900];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
   const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const p of REST){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind:'isle',lap,i:0})}
  return out}
 // деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
 // если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
@@ -1309,7 +1312,7 @@ this.move(dt);o.mcd=Math.max(0,(o.mcd||0)-dt);const p=matePos();if(p&&!o.mcd&&bo
 const o=this;
 o.y+=75*dt;o.cd=Math.max(0,o.cd-dt);const dir=o.side?-1:1;
  for(const q of S.list)if((q.k==='floe'||q.k==='log'||(q.k==='kid'&&!q.ashore))&&boatHit(o,q.x,q.y,q.r||22))q.x+=dir*220*dt;
- if(S.dive<=0&&!S.fly&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;if(!S.relax){damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}}S.x+=dir*260*dt;S.tx=S.x}
+ if(S.dive<=0&&!S.fly&&!S.isle&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;if(!S.relax){damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}}S.x+=dir*260*dt;S.tx=S.x}
   }
   drawWake(){
 const o=this;
@@ -1701,10 +1704,18 @@ if(inIsle(o,S.x,y))S.isle=1;
   }
   drawIsland(){
 const o=this,{x,y,r}=o,n=o.p.length;
+// городской: бетонная тумба с ровными гранями и болтами
+if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;g.lineTo(x+Math.cos(a)*r*k*1.06,y+Math.sin(a)*r*k*.8+dy0)}g.closePath();g.fill()};
+ oct(1.05,13,'rgba(4,28,45,.3)');oct(1,8,'#5d636a');oct(1,0,'#b9bcc0');oct(.8,-1,'#a4a7ab');
+ for(const s of[-1,1])for(const t of[-1,1])oval(x+s*r*.66,y+t*r*.46,4,3.4,'#5d636a');
+ if(S.snow>.02){g.globalAlpha=S.snow*.8;oct(.6,-2,'#f7fbfd');g.globalAlpha=1}return}
 // тот же неровный контур, что у льдины, только земля и трава
 const shape=(k,dy0,col)=>{const P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[x+Math.cos(a)*r*q*k,y+Math.sin(a)*r*q*k*.78+dy0]}),
  m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
  g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()};
+// на ледоходе: толстая вмёрзшая льдина с сугробом, стоит на месте
+if(o.look==='ice'){shape(1.06,13,'rgba(4,28,45,.3)');shape(1,9,'#4f93ad');shape(1,0,'#bfe0ee');shape(.82,-2,'#dcf0f8');shape(.45,-6,'#f7fbfd');
+ g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
 shape(1.04,11,'rgba(4,28,45,.28)');shape(1,6,'#5c4a2e');shape(1,0,'#8a9a52');shape(.82,-2,'#6f9450');shape(.5,-3,'#7ea65a');
 // один-два пучка по краям, середина свободна для утки
 for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
@@ -2174,7 +2185,7 @@ class Oil extends Entity {
     if(this.y<dy())this.x+=Math.max(-14,Math.min(14,S.x-this.x))*dt;
     this.x=water_(this.x,this.y,this.r*.6)}
   hitDuck(dt,y){
-    const bad=this.a>.5&&!S.fly&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
+    const bad=this.a>.5&&!S.fly&&!S.isle&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
     if(bad){damage(OIL.damage*dt,0);hurt(.25);if(!this.touched){say('Oil! Swim away');this.touched=1}}else this.touched=0}
   hitMate(dt){const p=matePos();if(p&&this.a>.5&&this.inside(p.x,p.y))mateHurt(OIL.damage*dt,S.mhurt>0?null:'She is in the oil!')}
   drawOil(){
@@ -2396,7 +2407,8 @@ function spawnPlan(step){
  for(const s of planSlots(S.d+420-step,S.d+420)){
   if(s.kind==='house')continue; // дома рисуются вместе с берегом
   if((s.kind==='cat'||s.kind==='gull')&&S.skin)continue; // на селезня не охотятся
-  const o=make(s.kind);o.y=S.d-s.w;if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
+  const o=make(s.kind);o.y=S.d-s.w;if(s.kind==='isle'){o.x=W/2;o.look=townAt(s.w)>.5?'concrete':driftAt(s.w)>.5?'ice':undefined} // островок отдыха посередине: в стороне от берегов и лодки
+  if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
   // вокруг крупного не должно лежать мелочи
   S.list=S.list.filter(q=>!(['food','floe','snack','kid','tuft','rock','stump','hat'].includes(q.k)&&Math.abs(q.y-o.y)<(q.r||30)+(o.ry||o.r||90)));
   S.list.push(o);
@@ -3072,7 +3084,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.15';
+const VERSION='v0.40.16';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};

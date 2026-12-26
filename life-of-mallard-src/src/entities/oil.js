@@ -22,7 +22,7 @@ class Oil extends Entity {
     if(this.y<dy())this.x+=Math.max(-14,Math.min(14,S.x-this.x))*dt;
     this.x=water_(this.x,this.y,this.r*.6)}
   hitDuck(dt,y){
-    const bad=this.a>.5&&!S.fly&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
+    const bad=this.a>.5&&!S.fly&&!S.isle&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
     if(bad){damage(OIL.damage*dt,0);hurt(.25);if(!this.touched){say('Oil! Swim away');this.touched=1}}else this.touched=0}
   hitMate(dt){const p=matePos();if(p&&this.a>.5&&this.inside(p.x,p.y))mateHurt(OIL.damage*dt,S.mhurt>0?null:'She is in the oil!')}
   drawOil(){

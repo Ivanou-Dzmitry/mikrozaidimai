@@ -44,10 +44,18 @@ if(inIsle(o,S.x,y))S.isle=1;
   }
   drawIsland(){
 const o=this,{x,y,r}=o,n=o.p.length;
+// городской: бетонная тумба с ровными гранями и болтами
+if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;g.lineTo(x+Math.cos(a)*r*k*1.06,y+Math.sin(a)*r*k*.8+dy0)}g.closePath();g.fill()};
+ oct(1.05,13,'rgba(4,28,45,.3)');oct(1,8,'#5d636a');oct(1,0,'#b9bcc0');oct(.8,-1,'#a4a7ab');
+ for(const s of[-1,1])for(const t of[-1,1])oval(x+s*r*.66,y+t*r*.46,4,3.4,'#5d636a');
+ if(S.snow>.02){g.globalAlpha=S.snow*.8;oct(.6,-2,'#f7fbfd');g.globalAlpha=1}return}
 // тот же неровный контур, что у льдины, только земля и трава
 const shape=(k,dy0,col)=>{const P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[x+Math.cos(a)*r*q*k,y+Math.sin(a)*r*q*k*.78+dy0]}),
  m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
  g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()};
+// на ледоходе: толстая вмёрзшая льдина с сугробом, стоит на месте
+if(o.look==='ice'){shape(1.06,13,'rgba(4,28,45,.3)');shape(1,9,'#4f93ad');shape(1,0,'#bfe0ee');shape(.82,-2,'#dcf0f8');shape(.45,-6,'#f7fbfd');
+ g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
 shape(1.04,11,'rgba(4,28,45,.28)');shape(1,6,'#5c4a2e');shape(1,0,'#8a9a52');shape(.82,-2,'#6f9450');shape(.5,-3,'#7ea65a');
 // один-два пучка по краям, середина свободна для утки
 for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
