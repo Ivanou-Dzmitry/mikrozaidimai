@@ -8,6 +8,7 @@ class Oil extends Entity {
   init(){this.y=-150;this.x=rnd(150,W-150);this.r=rnd(70,100);this.ph=rnd(0,9);this.a=0;this.seen=0}
   get dropBelow(){return 200}
   place(w){this.x=water_(this.x,this.y,this.r*.8)}
+  get tag(){return'Oil'}
   /** радиус по направлению a: несколько медленных волн, как у мыльного пузыря */
   rad(a){const t=S.t+this.ph;return this.r*(1+.17*Math.sin(2*a+t*.7)+.12*Math.sin(3*a-t*.9)+.07*Math.sin(5*a+t*1.3))}
   inside(x,y){const dx=x-this.x,my=(y-this.y)/.8;return Math.hypot(dx,my)<this.rad(Math.atan2(my,dx))*.92}
@@ -35,6 +36,6 @@ class Oil extends Entity {
       c=OIL_FILM[j].map((v,m)=>Math.round(v+(OIL_FILM[j+1][m]-v)*u));
      path(1-q*.94,o.x+Math.sin(S.t*.4+o.ph)*o.r*.14*q,o.y+Math.cos(S.t*.33+o.ph)*o.r*.1*q);g.fillStyle='rgb('+c+')';g.fill()}
     oval(o.x-o.r*.3+Math.sin(S.t*.5)*8,o.y-o.r*.34,o.r*.2,o.r*.07,'rgba(220,228,240,.22)');
-    label('Oil',o.x,o.y+o.r*.8+18);g.globalAlpha=1
+    if(this.tag)label(this.tag,o.x,o.y+o.r*.8+18);g.globalAlpha=1
   }
 }

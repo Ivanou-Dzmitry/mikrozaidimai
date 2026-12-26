@@ -55,10 +55,23 @@ for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2)
 if(S.snow>.02){g.globalAlpha=S.snow*.8;shape(.7,-4,'#f7fbfd');g.globalAlpha=1}
   }
 }
-/** Мостик над рекой. */
+/** Мостик над рекой. В городе это широкий дорожный мост с машинами: под ним плывёшь вслепую. */
 class Bridge extends Entity {
+  init(){this.y=-260}
+  get wide(){return townAt(S.d-this.y)>.5}
+  get dropBelow(){return OY+180}
   drawBridge(){
-const o=this;
-g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,o.y+27,W,8);g.fillStyle='#8c5c34';g.fillRect(0,o.y-27,W,54);g.fillStyle='#6f4524';for(let i=0;i<W;i+=22)g.fillRect(i,o.y-27,3,54);g.fillStyle='#fff';g.fillRect(0,o.y-32,W,8);g.fillRect(0,o.y+22,W,6)
+    const o=this,x0=-OX-2,w=W+2*OX+4,half=o.wide?108:27; // городской мост вчетверо шире
+    g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,o.y+half,w,o.wide?16:8);
+    if(!o.wide){g.fillStyle='#8c5c34';g.fillRect(x0,o.y-27,w,54);g.fillStyle='#6f4524';for(let i=0;i<w;i+=22)g.fillRect(x0+i,o.y-27,3,54);g.fillStyle='#fff';g.fillRect(x0,o.y-32,w,8);g.fillRect(x0,o.y+22,w,6);return}
+    g.fillStyle='#a4a7ab';g.fillRect(x0,o.y-half,w,half*2);                 // тротуары
+    g.fillStyle='#5d636a';g.fillRect(x0,o.y-half+20,w,half*2-40);           // проезжая часть
+    for(const s of[-1,1]){g.fillStyle='#6d7176';g.fillRect(x0,o.y+s*(half-5)-5,w,10);g.fillStyle='#f4fbff';g.fillRect(x0,o.y+s*(half-5)-5,w,4)
+      for(let x=x0+10;x<W+OX;x+=46)oval(x,o.y+s*(half-5),5,5,'#3f4449')}
+    if(!carPic.width)return;
+    // одна полоса: крупные машины едут друг за другом
+    const cw=270,ch=cw*carPic.height/carPic.width,span=W+2*OX+cw+420;
+    for(const off of[0,.5]){const x=-OX-cw/2+(S.t*170+off*span)%span;
+      g.save();g.translate(x,o.y);oval(6,12,cw*.48,ch*.42,'rgba(20,25,30,.3)');g.drawImage(carPic,-cw/2,-ch/2,cw,ch);g.restore()}
   }
 }

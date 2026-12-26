@@ -122,6 +122,9 @@ function add_(o){
    else if(BANKY.includes(o.k)&&S.list.some(q=>q.k==='pike'&&by(q,o)))return}
   if(o.k==='inflow'){if(S.list.some(q=>!LOOSE.includes(q.k)&&(q.k==='whirl'||hits(o,q))))return;S.list=S.list.filter(q=>!(['rock','snack','tuft'].includes(q.k)&&Math.abs(q.y-o.y)<150))}
   else if(S.list.some(f=>f.k==='inflow'&&(o.k==='whirl'?f.y<H:(!LOOSE.includes(o.k)||['rock','snack','tuft'].includes(o.k))&&hits(f,o))))return}
+ // вокруг ржавой машины свободно, и сама она не ложится поверх крупного
+ if(o.k==='wreck'&&(townAt(S.d-o.y)<.95||S.list.some(q=>q.k==='boat'||(q.k==='sheet'&&q.y<o.y+200&&q.y+q.h>o.y-200)||(['wreck','oil','toxic','bridge','rod','isle','nest','log'].includes(q.k)&&Math.abs(q.y-o.y)<320))))return;
+ if(['sheet','toxic','bridge','rod','isle','nest','boat','oil','log'].includes(o.k)&&S.list.some(q=>q.k==='wreck'&&(o.k==='boat'?q.y<H:o.k==='sheet'?q.y>o.y-200&&q.y<o.y+o.h+200:Math.abs(q.y-o.y)<300)))return;
  const SOLID=['sheet','isle','nest','shallow','log','catfish','rod','toxic','bridge','whirl'];
  if(o.k==='whirl'&&S.list.some(q=>SOLID.includes(q.k)&&q.y>o.y-250&&q.y<o.y+(['sheet','nest','toxic','bridge','rod'].includes(q.k)?450:260)))return;
  if(o.k!=='whirl'&&SOLID.includes(o.k)&&S.list.some(q=>q.k==='whirl'&&q.y<260))return;

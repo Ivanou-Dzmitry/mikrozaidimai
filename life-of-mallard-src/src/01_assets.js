@@ -14,6 +14,7 @@ const nest=img('{{img:nest}}'); // утка на гнезде
 const bread=img('{{img:bread}}');
 const bio=img('{{img:biohazard}}'); // знак опасности
 const boatPic=img('{{img:boat}}');
+const carPic=img('{{img:car}}'),wreckPic=img('{{img:wreck}}'); // машина на мосту и ржавая машина в канале
 const logoPic=img('{{img:logo}}');
 const algaePic=img('{{img:algae}}');
 const snailPic=img('{{img:snail}}');

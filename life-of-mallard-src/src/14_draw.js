@@ -109,9 +109,9 @@ function draw(){
  // когда утка нырнула под бревно, бревно поверх
  if(S.dive>0&&S.under)for(const o of S.list)if(o.beam)o.drawFloating();
  layer('drawSteam');    // пар над стоками
- layer('drawBridge');
  sideLand();              // поля широкого экрана
  for(const p of EDGE)p();  // кусты на стыке с полями не обрезаны
+ layer('drawBridge');     // мост выше всего: под ним не видно
  mist();                  // туман: под ветвями, сова не просвечивает
  boughs(false);           // голые ветви над болотом
  weatherFx();

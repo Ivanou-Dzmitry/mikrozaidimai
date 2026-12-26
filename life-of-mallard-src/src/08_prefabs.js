@@ -34,6 +34,7 @@ const PREFABS={
   pike:   {type:Pike, zones:['wild','swamp'],first:2000,gap:[2400,3600], retry:true},
   gull:   {type:Gull,   first:1000,gap:[1700,2700], swamp:.6, retry:true},
   fox:    {type:Fox, zones:['wild'],    first:1700,gap:[2200,3400], retry:true},
+  wreck:  {type:Wreck, zones:['city'],  first:1900, gap:[2600,3600],  retry:true},
   oil:    {type:Oil,   zones:['city'],  first:2300,gap:[1100,1700],  retry:true},
   toxic:  {type:Toxic, zones:['city'],  first:1500,gap:[2600,3800],  retry:true},
   nest:   {type:Nest, zones:['wild','village'],   first:1100,gap:[2200,3200], retry:true},
