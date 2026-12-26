@@ -76,7 +76,9 @@ function sideLand(){
    if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
  }
 }
+const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
+ EDGE.length=0;
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
  for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
@@ -102,14 +104,14 @@ function banks(){
     g.strokeStyle='#2f3a44';g.lineWidth=3;g.beginPath();g.moveTo(X(e-10),y);g.lineTo(X(e-10),y+46);g.stroke();oval(X(e-10),y,4,4,'#2f3a44');
     if(n%5===0){const lx=X(e-24);oval(lx,y,19,19,'rgba(255,214,110,.3)');oval(lx,y,8,8,'#2f3a44');oval(lx,y,5,5,'#ffe08a')}
     else if(n%5===2){const bx=side?W-20:6;g.fillStyle='#7a4a2a';g.fillRect(bx,y,14,34);g.fillStyle='#5d3820';g.fillRect(bx+(side?10:0),y,4,34)}}
-   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;grass.push([y+18,()=>grassAt(snowPics[k],X(Math.min(hash(n*11+side)*(e-26),e-sw*.4)),y+18,sw)])}}
+   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
    else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke();oval(X(e*q2),y+20,14,5,'rgba(255,255,255,.7)')}
    else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
    else if(!(zoneAt(w)==='village'&&n%6>1&&n%6<5)){ // редко: берег не должен быть сплошной травой; крыши не закрываем
-    if(q2<.4)grass.push([y,()=>tuft(X(Math.min(q*(e-14),e-36)),y,12,GRASS)]);
-    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n)])}
+    if(q2<.4){const tx=X(Math.min(q*(e-14),e-36));grass.push([y,()=>tuft(tx,y,12,GRASS),tx])}
+    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
   }
-  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0]))p[1]();
+  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
 }
 function drift(x,y,s,n){const path=d=>{g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,q=.7+hash(n*17+k)*.5;g.lineTo(x+Math.cos(a)*s*q,y+d+Math.sin(a)*s*q*.6)}g.closePath()};g.fillStyle='#cddbe4';path(7);g.fill();g.fillStyle='#fbfdfe';path(0);g.fill()}

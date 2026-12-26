@@ -211,7 +211,9 @@ function sideLand(){
    if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
  }
 }
+const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
+ EDGE.length=0;
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
  for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
@@ -237,14 +239,14 @@ function banks(){
     g.strokeStyle='#2f3a44';g.lineWidth=3;g.beginPath();g.moveTo(X(e-10),y);g.lineTo(X(e-10),y+46);g.stroke();oval(X(e-10),y,4,4,'#2f3a44');
     if(n%5===0){const lx=X(e-24);oval(lx,y,19,19,'rgba(255,214,110,.3)');oval(lx,y,8,8,'#2f3a44');oval(lx,y,5,5,'#ffe08a')}
     else if(n%5===2){const bx=side?W-20:6;g.fillStyle='#7a4a2a';g.fillRect(bx,y,14,34);g.fillStyle='#5d3820';g.fillRect(bx+(side?10:0),y,4,34)}}
-   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;grass.push([y+18,()=>grassAt(snowPics[k],X(Math.min(hash(n*11+side)*(e-26),e-sw*.4)),y+18,sw)])}}
+   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
    else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke();oval(X(e*q2),y+20,14,5,'rgba(255,255,255,.7)')}
    else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
    else if(!(zoneAt(w)==='village'&&n%6>1&&n%6<5)){ // редко: берег не должен быть сплошной травой; крыши не закрываем
-    if(q2<.4)grass.push([y,()=>tuft(X(Math.min(q*(e-14),e-36)),y,12,GRASS)]);
-    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n)])}
+    if(q2<.4){const tx=X(Math.min(q*(e-14),e-36));grass.push([y,()=>tuft(tx,y,12,GRASS),tx])}
+    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
   }
-  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0]))p[1]();
+  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
 }
 function drift(x,y,s,n){const path=d=>{g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,q=.7+hash(n*17+k)*.5;g.lineTo(x+Math.cos(a)*s*q,y+d+Math.sin(a)*s*q*.6)}g.closePath()};g.fillStyle='#cddbe4';path(7);g.fill();g.fillStyle='#fbfdfe';path(0);g.fill()}
@@ -2063,7 +2065,8 @@ const BADGES=[
  {id:'p3',key:'dist',need:5000,name:'Great journey',what:'Swim 5 km in total',fact:['Duck feet lose little heat,','so icy water is fine.']},
  {id:'nb',key:'nobread',need:1,name:'No bread, thanks',what:'Swim 300 m without bread',fact:['Too much bread is bad','for growing duck wings.']},
  {id:'sw',key:'swamp',need:1,name:'Swamp master',what:'Cross the swamp unhurt',fact:['A duck can sleep','with one eye open.']}];
-/** украшения открываются значками */
+/** украшения открываются значками. Пока убраны из игры: DECOR_SHOW=1 вернёт их */
+const DECOR_SHOW=0;
 const DECOR=[{id:'wreath',name:'Flower wreath',by:['k10','m5']},{id:'gold',name:'Golden wake',by:['p2']}];
 const AWARDS_KEY='mallard.awards';
 const Awards={
@@ -2072,14 +2075,14 @@ const Awards={
  save(){try{localStorage.setItem(AWARDS_KEY,JSON.stringify(this.data))}catch(e){}},
  has(id){return!!this.data.got[id]},
  unlocked(d){return d.by.some(id=>this.has(id))},
- on(id){return this.unlocked(DECOR.find(d=>d.id===id))&&!this.data.off[id]},
+ on(id){return!!DECOR_SHOW&&this.unlocked(DECOR.find(d=>d.id===id))&&!this.data.off[id]},
  toggle(id){this.data.off[id]=!this.data.off[id];this.save()},
  /** прибавить к счётчику и выдать то, что заслужено */
  add(key,n=1){this.data[key]+=n;
   for(const b of BADGES)if(b.key===key&&!this.has(b.id)&&this.data[key]>=b.need){
    const before=DECOR.filter(d=>this.unlocked(d));this.data.got[b.id]=1;
    this.queue.push({title:'New badge: '+b.name,sub:b.what,t:3.5});
-   for(const d of DECOR)if(!before.includes(d)&&this.unlocked(d))this.queue.push({title:d.name+' unlocked!',sub:'See My badges',t:3.5});
+   for(const d of DECOR)if(DECOR_SHOW)if(!before.includes(d)&&this.unlocked(d))this.queue.push({title:d.name+' unlocked!',sub:'See My badges',t:3.5});
    sfx('level');this.save()}},
  /** каждый кадр игры: метры, «без хлеба», болото, плашка */
  tick(dt){
@@ -2665,21 +2668,36 @@ const layer=name=>{for(const o of S.list)o[name]?.()};
 /** старые голые ветви над болотом и дикой рекой: тёмные, с крючковатыми сучьями, как лапы.
     Комель всегда за краем экрана; near - во сколько раз ветви «ближе к глазам», чем вода (параллакс) */
 const BOUGH={gap:430,w:400,h:340,near:1.3,cache:[],perch:[]};
+/* форма по эскизу игрока: изогнутый ствол с длинным голым комлем и несколько редких веток вразбежку.
+   Каждая ветка: ширина у основания и точки [x,y] от комля (0,0) */
+const LIMBS=[
+ [34,[0,0],[60,-16],[112,-52],[170,-58],[226,-78],[282,-98],[332,-106],[386,-128]], // ствол
+ [11,[112,-52],[122,-92],[108,-120],[120,-146]],   [5,[122,-92],[148,-108]],
+ [9,[74,-24],[108,2],[142,4],[170,20]],            [4,[142,4],[160,-8]],
+ [12,[170,-58],[222,-40],[264,-46],[306,-24],[344,-26],[374,-8]],
+ [6,[264,-46],[292,-64],[322,-64]],                [4.5,[306,-24],[318,-2],[338,8]],
+ [8,[226,-78],[244,-110],[278,-128],[292,-156]],   [4,[278,-128],[312,-134]],
+ [4.5,[332,-106],[354,-92],[382,-92]],             [5,[282,-98],[300,-124],[328,-136]]];
+/** рисует набор отрезков ветки: тёмная сторона, кора и приглушённая светлая жила */
+function boughStrokes(k,segs,shadow){
+ const line=(color,dw,dy,min=0)=>{k.strokeStyle=color;for(const[x1,y1,x2,y2,w]of segs){if(w<min)continue;k.lineWidth=Math.max(1.3,w*dw);k.beginPath();k.moveTo(x1,y1+dy*w);k.lineTo(x2,y2+dy*w);k.stroke()}};
+ if(shadow)line('#030b12',1.1,0);
+ else{line('#241a17',1,0);line('#47362d',.6,-.12);line('rgba(150,116,86,.8)',.2,-.24,5)}
+}
 function boughImage(n,shadow){
  const key=n+(shadow?'s':'');if(BOUGH.cache[key])return BOUGH.cache[key];
  const c=document.createElement('canvas');c.width=BOUGH.w*2;c.height=BOUGH.h*2;const k=c.getContext('2d');k.scale(2,2);k.lineCap='round';k.lineJoin='round';
- let seed=n*97+13;const R=(a,b)=>a+(b-a)*((seed=(seed*16807)%2147483647)/2147483647),segs=[];
- const limb=(x,y,a,len,w,deep,curl)=>{const steps=deep?4:7;for(let i=0;i<steps;i++){
-   a+=curl+R(-.2,.2);const nx=x+Math.cos(a)*len/steps,ny=y+Math.sin(a)*len/steps,nw=w*(deep?.72:.85);
-   segs.push([x,y,nx,ny,w]);x=nx;y=ny;w=nw;
-   const side=(i+deep)%2?1:-1;
-   if(deep<2&&i>0&&w>1.5)limb(x,y,a+side*R(.6,1.1),len*R(.34,.55),w*.7,deep+1,-side*R(.12,.3))}};
- limb(0,200,-.2,370,34,0,-.015);
- // где сидеть сове: сверху на толстой части главного сука
- const main=segs.slice(0,60).filter(q=>q[4]>10),spot=main[Math.min(main.length-1,8)];BOUGH.perch[n]=[spot[0],spot[1]-spot[4]*.4];
- const line=(color,dw,dy,min=0)=>{k.strokeStyle=color;for(const[x1,y1,x2,y2,w]of segs){if(w<min)continue;k.lineWidth=Math.max(1.3,w*dw);k.beginPath();k.moveTo(x1,y1+dy*w);k.lineTo(x2,y2+dy*w);k.stroke()}};
- if(shadow)line('#030b12',1.1,0);
- else{line('#1d181a',1,0);line('#332a2b',.55,-.14);line('rgba(196,212,224,.55)',.18,-.45,7)}
+ let seed=n*97+13;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,segs=[],drop=[[1,2],[3,4],[8,9],[6],[]][n];
+ const moved={}; // точка крепления сдвигается вместе с родительской веткой
+ LIMBS.forEach(([w0,...p],li)=>{
+  if(drop.includes(li))return; // веточки уходят вместе со своим суком // у разных деревьев не хватает разных веток
+  const q=p.map(([x,y],i)=>{const id=x+','+y;return moved[id]||(moved[id]=i&&x?[x+(R()-.5)*9,y+200+(R()-.5)*9]:[x,y+200])});
+  const N=q.length-1,at=t=>{const i=Math.min(N-1,Math.floor(t)),u=t-i,a=q[Math.max(0,i-1)],b=q[i],d=q[i+1],e=q[Math.min(N,i+2)];
+   return[0,1].map(j=>.5*(2*b[j]+(d[j]-a[j])*u+(2*a[j]-5*b[j]+4*d[j]-e[j])*u*u+(3*b[j]-a[j]-3*d[j]+e[j])*u*u*u))}; // плавный изгиб
+  for(let i=0;i<N*5;i++){const[x1,y1]=at(i/5),[x2,y2]=at((i+1)/5);segs.push([x1,y1,x2,y2,w0+(1.2-w0)*Math.pow(i/(N*5),.9)])}
+ });
+ BOUGH.perch[n]=[138,200-56-10]; // где сидеть сове: сверху на толстой части ствола
+ boughStrokes(k,segs,shadow);
  return BOUGH.cache[key]=c;
 }
 /** сова на суку (префаб owl): сидит тихо, иногда моргает и провожает утку взглядом; (x, y) - лапы */
@@ -2707,7 +2725,10 @@ function boughs(shadow){
   const par=shadow?1:BOUGH.near,y=H/2+(S.d-w-H/2)*par,right=i%2!==0,s=1.15+h*.45,bx=right?W+70+Math.min(OX,130):-70-Math.min(OX,130);
   if(y<-450||y>H+450)continue;
   g.save();g.translate(bx+(shadow?(right?-20:20):0),y+(shadow?34:0));g.scale(right?-s:s,s);g.rotate(Math.sin(S.t*.7+i)*.016);
-  g.globalAlpha=shadow?.24:1;g.drawImage(boughImage(Math.abs(i)%5,shadow),0,-200,BOUGH.w,BOUGH.h);
+  g.globalAlpha=shadow?.24:1;
+  // комель тянется за край экрана, как бы широк он ни был (iPad, компьютер)
+  const L=(OX+120)/s;g.lineCap='butt';boughStrokes(g,[[-L,L*.22,1,0,35]],shadow);g.lineCap='round';
+  g.drawImage(boughImage(Math.abs(i)%5,shadow),0,-200,BOUGH.w,BOUGH.h);
   // сова сидит не на каждой ветке; зеркалить её не нужно, поэтому взгляд переворачивается вместе с веткой
   if(!shadow&&owlBough(i)){const[px,py]=BOUGH.perch[Math.abs(i)%5],sx=bx+(right?-px:px)*s;
    drawOwl(px,py-200,S.t+h*9,Math.max(-1,Math.min(1,(S.x-sx)/150))*(right?-1:1))}
@@ -2754,8 +2775,9 @@ function draw(){
  layer('drawSteam');    // пар над стоками
  layer('drawBridge');
  sideLand();              // поля широкого экрана
+ for(const p of EDGE)p();  // кусты на стыке с полями не обрезаны
+ mist();                  // туман: под ветвями, сова не просвечивает
  boughs(false);           // голые ветви над болотом
- mist();                  // туман
  weatherFx();
  drawOverlays();
 }
@@ -2806,10 +2828,10 @@ function swampMist(){
   for(const side of[0,1])for(let n=from;n<=to;n++){const w=n*step,k=swampAt(w);if(k<=0)continue;
    const h=hash(n*7+side*13),t=S.t*(.22+h*.16)+h*9+shift,e=(side?edgeR:edgeL)(w),
     r=(34+h*30+18*Math.sin(t))*k+grow*k,in_=e+4+hash(n*11+side)*34+Math.sin(t*.6)*9,
-    x=side?W-in_:in_,y=S.d-w+Math.cos(t*.45)*12;
+    x=(side?W-in_:in_)+Math.cos(t*.7)*16,y=S.d-w+Math.sin(t*.7)*20; // клуб медленно ходит по кругу
    if(r<4)continue;any=true;g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);
-   // за кругом до самого края всё в тумане
-   const x0=side?x:-OX-4,x1=side?W+OX+4:x;g.moveTo(x0,y-r*.7);g.lineTo(x1,y-r*.7);g.lineTo(x1,y+r*.7);g.lineTo(x0,y+r*.7);g.closePath()}
+   // второй клуб дальше от воды: облако уходит на берег и там кончается такими же круглыми краями
+   const r2=r*(.8+.2*Math.sin(t*.7+2)),x2=x+(side?44:-44),y2=y+26;g.moveTo(x2+r2,y2);g.arc(x2,y2,r2,0,Math.PI*2)}
   if(any){g.fillStyle='rgba(226,234,236,'+alpha+')';g.fill()}}
 }
 /** клочья тумана над рекой: каждый сам густеет почти до непрозрачного и тает */
@@ -2829,7 +2851,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.38.1';
+const VERSION='v0.38.4';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -3104,30 +3126,31 @@ function ui(){
 /** какой значок выбран на странице (его факт показан внизу) */
 let picked=0;
 const badgeCell=i=>({x:36+(i%3)*158,y:96+(i/3|0)*132,w:152,h:124});
-const DECO_BTN=[{x:40,y:772,w:222,h:56},{x:278,y:772,w:222,h:56}],SHUTB={x:165,y:850,w:210,h:64};
+const DECO_BTN=[{x:40,y:772,w:222,h:56},{x:278,y:772,w:222,h:56}],SHUTB={x:165,y:DECOR_SHOW?850:790,w:210,h:64};
 function medal(x,y,b,got){oval(x,y+3,27,27,'rgba(20,50,70,.18)');oval(x,y,27,27,got?UI.sun:'#d8cdbf');oval(x,y,20,20,got?UI.cream:'#eee5d8');
  g.globalAlpha=got?1:.35;
  if(b.key==='kids')picture(kp,x,y,28);else if(b.key==='mates')heartIcon(x,y,UI.pink);else if(b.key==='dist')featherIcon(x,y);
  else if(b.key==='nobread'){picture(bread,x,y,28);g.strokeStyle=UI.coral;g.lineWidth=4;g.beginPath();g.moveTo(x-13,y+13);g.lineTo(x+13,y-13);g.stroke()}
  else boltIcon(x,y,'#3f8f62');
  g.globalAlpha=1}
-function badgesScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
+function badgesScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,DECOR_SHOW?H-46:852,34);
  ink('My badges',W/2,76,34,UI.ink,800);
  BADGES.forEach((b,i)=>{const r=badgeCell(i),got=Awards.has(b.id);
   rr(r.x,r.y,r.w,r.h,22,i===picked?'#ffe9b8':'#f4e8d8');medal(r.x+r.w/2,r.y+40,b,got);
+  if(i===picked)outline(r.x+1,r.y+1,r.w-2,r.h-2,22,UI.mint,4); // выбранный значок и его рассказ - в одной обводке
   ink(b.name,r.x+r.w/2,r.y+90,15,got?UI.ink:UI.soft,800);
   const have=Math.min(b.need,Math.floor(Awards.data[b.key]));
   ink(got?'Done':have+' / '+b.need+(b.key==='dist'?' m':''),r.x+r.w/2,r.y+112,14,got?'#3f8f62':UI.soft,700)});
- const b=BADGES[picked];rr(36,630,468,128,24,'#d8efe0');ink(b.what,W/2,658,17,'#2f6f4a',800);
+ const b=BADGES[picked];rr(36,630,468,128,24,'#d8efe0');outline(36,630,468,128,24,UI.mint,4);ink(b.what,W/2,658,17,'#2f6f4a',800);
  (Awards.has(b.id)?b.fact:['Earn this badge','to learn a duck fact.']).forEach((t,k)=>ink(t,W/2,696+k*28,19,UI.ink,600));
- DECOR.forEach((d,i)=>{const r=DECO_BTN[i],open=Awards.unlocked(d),on=Awards.on(d.id);
+ if(DECOR_SHOW)DECOR.forEach((d,i)=>{const r=DECO_BTN[i],open=Awards.unlocked(d),on=Awards.on(d.id);
   button(r,open?d.name+(on?': On':': Off'):d.name+': locked',open&&on?UI.mint:UI.track,17,open?UI.ink:UI.soft)});
  button(SHUTB,'Got it',UI.sun,24)}
 /** касание на странице значков */
 function badgesTap(hit){
  if(hit(SHUTB)){S.badges=0;return}
  const i=BADGES.findIndex((b,n)=>hit(badgeCell(n)));if(i>=0){picked=i;return}
- DECO_BTN.forEach((r,n)=>{if(hit(r)&&Awards.unlocked(DECOR[n]))Awards.toggle(DECOR[n].id)})}
+ DECO_BTN.forEach((r,n)=>{if(DECOR_SHOW&&hit(r)&&Awards.unlocked(DECOR[n]))Awards.toggle(DECOR[n].id)})}
 function badgeToast(){const t=Awards.queue[0];if(!t||S.paused||S.mode!=='play')return;
  g.globalAlpha=Math.min(1,t.t*2,(3.5-t.t)*4+.05);card(60,300,W-120,76,30,'#ffe9b8');ink(t.title,W/2,332,21,UI.ink,800);ink(t.sub,W/2,360,16,'#7d6453',600);g.globalAlpha=1}
 /** венок на голове (координаты спрайта утки, голова сверху) */
@@ -3228,11 +3251,16 @@ let last=0;
 let fps=0,fpsN=0,fpsFrom=0;
 function fpsMeter(t){fpsN++;if(t-fpsFrom>=500){fps=Math.round(fpsN*1000/(t-fpsFrom));fpsN=0;fpsFrom=t}
 }
+/** виньетка на всех экранах: тень от краёв, как размытая обводка; в углах полосы складываются и чуть темнее */
+function vignette(){const x=-OX-1,y=-OY-1,w=W+2*OX+2,h=H+2*OY+2,B=Math.min(w,h)*.17;
+ for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[x,0,x+B,0,x,y,B,h],[x+w,0,x+w-B,0,x+w-B,y,B,h],[0,y,0,y+B,x,y,w,B],[0,y+h,0,y+h-B,x,y+h-B,w,B]]){
+  const v=g.createLinearGradient(x0,y0,x1,y1);v.addColorStop(0,'rgba(8,18,32,.42)');v.addColorStop(.4,'rgba(8,18,32,.17)');v.addColorStop(1,'rgba(8,18,32,0)');
+  g.fillStyle=v;g.fillRect(rx,ry,rw,rh)}}
 // restored: партия восстановлена после обновления страницы; если она ломает кадр, начинаем заново
 let restored=false;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04)||0;last=t;
  if(c.width<2&&innerWidth>0)size(); // страницу открыли в скрытой панели нулевого размера
- try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();ui();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed()}}
+ try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed()}}
 function start(d){if(d&&d.S&&d.S.v33){S=d.S;restored=true;for(const o of S.list)Object.setPrototypeOf(o,PREFABS[o.k].type.prototype)}else{S=fresh();seed()}requestAnimationFrame(loop)}
 // запуск ровно один раз: старую партию берём, только если она поднимается без ошибок
 let booted=false;

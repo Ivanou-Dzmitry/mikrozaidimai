@@ -13,7 +13,8 @@ const BADGES=[
  {id:'p3',key:'dist',need:5000,name:'Great journey',what:'Swim 5 km in total',fact:['Duck feet lose little heat,','so icy water is fine.']},
  {id:'nb',key:'nobread',need:1,name:'No bread, thanks',what:'Swim 300 m without bread',fact:['Too much bread is bad','for growing duck wings.']},
  {id:'sw',key:'swamp',need:1,name:'Swamp master',what:'Cross the swamp unhurt',fact:['A duck can sleep','with one eye open.']}];
-/** украшения открываются значками */
+/** украшения открываются значками. Пока убраны из игры: DECOR_SHOW=1 вернёт их */
+const DECOR_SHOW=0;
 const DECOR=[{id:'wreath',name:'Flower wreath',by:['k10','m5']},{id:'gold',name:'Golden wake',by:['p2']}];
 const AWARDS_KEY='mallard.awards';
 const Awards={
@@ -22,14 +23,14 @@ const Awards={
  save(){try{localStorage.setItem(AWARDS_KEY,JSON.stringify(this.data))}catch(e){}},
  has(id){return!!this.data.got[id]},
  unlocked(d){return d.by.some(id=>this.has(id))},
- on(id){return this.unlocked(DECOR.find(d=>d.id===id))&&!this.data.off[id]},
+ on(id){return!!DECOR_SHOW&&this.unlocked(DECOR.find(d=>d.id===id))&&!this.data.off[id]},
  toggle(id){this.data.off[id]=!this.data.off[id];this.save()},
  /** прибавить к счётчику и выдать то, что заслужено */
  add(key,n=1){this.data[key]+=n;
   for(const b of BADGES)if(b.key===key&&!this.has(b.id)&&this.data[key]>=b.need){
    const before=DECOR.filter(d=>this.unlocked(d));this.data.got[b.id]=1;
    this.queue.push({title:'New badge: '+b.name,sub:b.what,t:3.5});
-   for(const d of DECOR)if(!before.includes(d)&&this.unlocked(d))this.queue.push({title:d.name+' unlocked!',sub:'See My badges',t:3.5});
+   for(const d of DECOR)if(DECOR_SHOW)if(!before.includes(d)&&this.unlocked(d))this.queue.push({title:d.name+' unlocked!',sub:'See My badges',t:3.5});
    sfx('level');this.save()}},
  /** каждый кадр игры: метры, «без хлеба», болото, плашка */
  tick(dt){

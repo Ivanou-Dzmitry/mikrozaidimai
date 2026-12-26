@@ -11,10 +11,10 @@ function swampMist(){
   for(const side of[0,1])for(let n=from;n<=to;n++){const w=n*step,k=swampAt(w);if(k<=0)continue;
    const h=hash(n*7+side*13),t=S.t*(.22+h*.16)+h*9+shift,e=(side?edgeR:edgeL)(w),
     r=(34+h*30+18*Math.sin(t))*k+grow*k,in_=e+4+hash(n*11+side)*34+Math.sin(t*.6)*9,
-    x=side?W-in_:in_,y=S.d-w+Math.cos(t*.45)*12;
+    x=(side?W-in_:in_)+Math.cos(t*.7)*16,y=S.d-w+Math.sin(t*.7)*20; // клуб медленно ходит по кругу
    if(r<4)continue;any=true;g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);
-   // за кругом до самого края всё в тумане
-   const x0=side?x:-OX-4,x1=side?W+OX+4:x;g.moveTo(x0,y-r*.7);g.lineTo(x1,y-r*.7);g.lineTo(x1,y+r*.7);g.lineTo(x0,y+r*.7);g.closePath()}
+   // второй клуб дальше от воды: облако уходит на берег и там кончается такими же круглыми краями
+   const r2=r*(.8+.2*Math.sin(t*.7+2)),x2=x+(side?44:-44),y2=y+26;g.moveTo(x2+r2,y2);g.arc(x2,y2,r2,0,Math.PI*2)}
   if(any){g.fillStyle='rgba(226,234,236,'+alpha+')';g.fill()}}
 }
 /** клочья тумана над рекой: каждый сам густеет почти до непрозрачного и тает */
