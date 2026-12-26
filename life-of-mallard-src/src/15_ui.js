@@ -1,7 +1,7 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.30';
+const VERSION='v0.34';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:120,y:688,w:300,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:568,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -36,7 +36,7 @@ function duckCard(c,i,now){const on=S.skin===i,im=i?drake:pic,x=c.x,y=c.y-(on?4:
   const q=g.createLinearGradient(sx-45,y,sx+45,y+36);q.addColorStop(0,'rgba(255,214,110,0)');q.addColorStop(.5,'rgba(255,214,110,.5)');q.addColorStop(1,'rgba(255,214,110,0)');g.fillStyle=q;g.fillRect(x,y,CW,CH);g.restore()}
  outline(x,y,CW,CH,30,UI.mint,7);
  const bx=x+CW-18,by=y+18;oval(bx,by,17,17,UI.mint);g.strokeStyle=UI.ink;g.lineWidth=4;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(bx-7,by);g.lineTo(bx-2,by+6);g.lineTo(bx+8,by-6);g.stroke();g.lineCap='butt';g.lineJoin='miter'}
-function menu(){g.fillStyle='rgba(30,70,100,.66)';g.fillRect(0,0,W,H);
+function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  if(logoPic.width){oval(W/2,114,76,76,UI.cream);g.drawImage(logoPic,W/2-68,46,136,136)}
  ink('Mallard Story',W/2,238,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,274,20,UI.cream,600);
  ink('Choose your duck',W/2,311,23,'#ffe08a',800);
@@ -59,7 +59,7 @@ const RULES=[
  ['Stay safe','Fox, gull, cat, catfish, whirlpools, lines, boats.'],
  ['Family','Lead ducklings, or your female, to the nest.'],
  ['Pause','Sound and restart live in the pause menu.']];
-function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(20,30,W-40,H-60,34);
+function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,30,W-40,H-60,34);
  ink('How to play',W/2,86,34,UI.ink,800);
  RULES.forEach(([t,d],i)=>{const y=118+i*81;oval(62,y+26,19,19,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,19,UI.ink,800);
   ink(t,96,y+21,21,UI.ink,800,'left');ink(d,96,y+47,17,'#7d6453',600,'left')});
@@ -97,7 +97,7 @@ function menuPage(){
  picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
  ['Fills the belly,','but has little goodness.','It pollutes the water too.'].forEach((t,k)=>ink(t,150,692+k*24,17,UI.ink,600,'left'));
  ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
-function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(20,24,W-40,H-46,34);
+function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
  const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
  ink(menu?'Duck menu':'Enemies',W/2,78,34,UI.ink,800);
  const first=(S.book-1)*4;
@@ -184,23 +184,23 @@ function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
  card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
  rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
 /** настройки до начала игры: звук и подписи */
-function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(50,276,W-100,384,34);
+function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(50,276,W-100,384,34);
  ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
  button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);button(SETOK,'Done',UI.sun,24)}
 /** отладка: кнопки прыжка по локациям в паузе. Перед релизом поставить DEBUG=0 */
 const DEBUG=1;
-const WARPS=[['River',600],['Ice drift',2050],['Ice holes',700],['Swamp',3700],['Village',6600],['City',9900]]
+const WARPS=[['River',600],['Ice drift',2050],['Ice holes',150],['Swamp',5600],['Village',8500],['City',11800]]
  .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:138+(i>2?58:0),w:132,h:50}));
 function warp(q){
  const w0=Math.max(0,S.d-dy());S.d=w0-phase(w0)+q.p+dy();
  S.list=[];S.walk=0;S.dive=0;S.fly=0;
- if(q.name==='Ice drift')for(let y=H-330;y>-200;y-=ICEDRIFT.row)iceRow(y);
+ if(q.name==='Ice drift')for(let y=H+40;y>-200;y-=ICEDRIFT.row)iceRow(y);
  if(q.name==='Ice holes'){let o;for(let t=0;t<60;t++){o=make('sheet');if(o.ch)break}o.y=-60;o.place(S.d-o.y);S.list.push(o)}
 }
 function debugPanel(){card(50,112,W-100,142,24);ink('DEBUG: jump to',W/2,126,11,UI.soft,700);
  for(const q of WARPS)button(q,q.name,UI.track,17)}
 /** меню паузы: громкость, звук, продолжить, заново, правила */
-function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';g.fillRect(0,0,W,H);card(50,276,W-100,528,34);
+function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';fillAll();card(50,276,W-100,528,34);
  ink('Paused',W/2,340,34,UI.ink,800);
  volumeRow();
  iconButton(RESUME,'play','Resume',UI.mint,26);

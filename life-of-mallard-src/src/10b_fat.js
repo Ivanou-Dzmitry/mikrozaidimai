@@ -16,7 +16,7 @@ function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink(S.fat||0,x+58,y
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
  button(r,n?'+ Health · '+n+' fat':'No fat yet',n?UI.mint:UI.track,19,n?UI.ink:UI.soft)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
- g.fillStyle='rgba(190,225,245,.55)';g.fillRect(0,0,W,H);card(50,288,W-100,348,34);
+ g.fillStyle='rgba(190,225,245,.55)';fillAll();card(50,288,W-100,348,34);
  ink('The duck froze',W/2,352,34,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,394,21);ink('Stored fat: '+(S.fat||0),W/2,428,19,UI.soft,700);
  button(REVIVE,ok?'Feed her · '+n+' fat':'No fat to feed her',ok?UI.mint:UI.track,ok?26:20,ok?UI.ink:UI.soft);
  button(AGAINB,'Start again',UI.sun,21)}

@@ -53,11 +53,15 @@ const nearToxic=(sh,z)=>z.y+z.ry+TOXIC_GAP>sh.y&&z.y-z.ry-TOXIC_GAP<sh.y+sh.h;
  * Добавляет объект в мир, если место подходит. Здесь все правила соседства:
  * что с чем не должно пересекаться. Если нельзя — объект просто не добавляется.
  */
+const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest','snack'];
 function add_(o){
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
+ // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
+ if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
  // в ледоходе и рядом с ним только корм и утята: ни полей, ни островов, ни водоворотов (льдины идут рядами)
- {const w=S.d-o.y;if(!['food','kid'].includes(o.k)&&[-350,0,350].some(k=>zoneAt(w+k)==='drift'))return}
+ // где плывут льдины, нет ничего, кроме корма и утят: ни развилок, ни ледяных полей, даже краем
+ if(!['food','kid'].includes(o.k)&&iceTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
  if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);if(S.list.some(q=>nearLog(o,q)))return}
  else if(S.list.some(q=>q.beam&&nearLog(q,(place(o),o))))return;
@@ -128,7 +132,7 @@ function add_(o){
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
- {const p=phase(S.d+S.next.nest+130);if(p>2850&&p<5500)S.next.nest+=5500-p;else if(p>8150&&p<11850)S.next.nest+=11900-p}
+ {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<7400)S.next.nest+=7400-p;else if(p>10050&&p<13750)S.next.nest+=13800-p}
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова

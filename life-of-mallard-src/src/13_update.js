@@ -88,6 +88,7 @@ function advance(dt,slow){
  // зона течения: плыть тяжелее — медленнее и дороже
  if(S.ford)v*=SHALLOW_SPEED;
  if(S.whirl)v=0;
+ const icy=!S.fly&&driftAt(S.d-dy())>.5;if(icy)v*=ICEWAY.speed;
  const fall=!S.fly&&rapidsAt();if(fall)v*=RAPIDS.speed;
  const split=!S.fly&&forkAt(dy());if(split&&!S.walk)v*=FORK.speed;
  const flood=!S.fly&&!S.walk&&!S.isle&&inflowAt(dy());
@@ -98,7 +99,7 @@ function advance(dt,slow){
  // на островке утка отдыхает: энергия понемногу растёт; в остальное время тратится
  // в полёте энергия уже оплачена
  if(S.fly)v=FLY.speed;
- if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*dt);
+ if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*(icy?ICEWAY.effort:1)*dt);
  S.flow+=(v+(shallowAt(S.x,dy())?6:murkyAt(S.d-dy())?16:55))*dt; // в мутной воде течение вялое
  // идём вперёд: камера плавно догоняет утку, без рывка назад
  let follow=0;if(v>0&&S.hold){const k=Math.min(Math.abs(S.hold),70*dt);if(S.hold<0){follow=fall?k*RAPIDS.speed:k;S.hold+=follow;S.oy+=follow}else{follow=0;S.hold-=fall?k*RAPIDS.speed:k}}

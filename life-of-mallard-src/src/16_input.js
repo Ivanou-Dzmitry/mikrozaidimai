@@ -2,8 +2,8 @@
 let downAt=0,moved=0,lastTap=-1e9,tapX=0,tapY=0;
 // где сейчас палец (в координатах поля): там и рисуется джойстик
 let fx=W/2,fy=H-90;
-const finger=e=>{const q=c.getBoundingClientRect();fx=(e.clientX-q.left)/K;fy=(e.clientY-q.top)/K};
-c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,b=btn();
+const finger=e=>{const q=c.getBoundingClientRect();fx=((e.clientX-q.left)/K-OX);fy=((e.clientY-q.top)/K-OY)};
+c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),b=btn();
  unlockSound();
  // любое попадание по кнопке щёлкает
  const hit=r=>{const h=x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;if(h)sfx('click');return h};
@@ -26,7 +26,7 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=(e.clie
  // двойное касание в зоне джойстика (два коротких тычка подряд рядом) — взлёт
  if(y>H-210){if(e.timeStamp-lastTap<380&&Math.hypot(x-tapX,y-tapY)<80){lastTap=-1e9;fly()}downAt=e.timeStamp;moved=0;tapX=x;tapY=y}
  if(main===null&&y>H-210){main=e.pointerId;fx=x;fy=y;S.ty=0;sx=e.clientX;sy=e.clientY}});
-addEventListener('pointermove',e=>{if(e.pointerId===volDrag){const q=c.getBoundingClientRect();setVolume(((e.clientX-q.left)/K-VOL.x0)/(VOL.x1-VOL.x0));return}
+addEventListener('pointermove',e=>{if(e.pointerId===volDrag){const q=c.getBoundingClientRect();setVolume((((e.clientX-q.left)/K-OX)-VOL.x0)/(VOL.x1-VOL.x0));return}
  if(e.pointerId!==main||S.paused)return;finger(e);const dx=(e.clientX-sx)/K,my=(e.clientY-sy)/K;sx=e.clientX;sy=e.clientY;moved+=Math.abs(dx)+Math.abs(my);
  if(Math.abs(dx)>4)S.manual=.6; // игрок сам рулит вбок
  const k=S.walk||S.isle?.9:1.8;S.tx+=dx*k;S.ty=Math.max(-110,Math.min(60,S.ty+my*(S.walk||S.isle?.8:1.6)));
@@ -36,7 +36,7 @@ function drop(e){if(e&&e.pointerId===volDrag){volDrag=null;sfx('quack');return} 
  if(!e||e.pointerId===main){main=null;jx=jy=0}}
 addEventListener('pointerup',drop);
 // полный экран браузер разрешает только на отпускании пальца
-c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/K,y=(e.clientY-q.top)/K,r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
+c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);
 addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});

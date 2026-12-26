@@ -22,7 +22,7 @@ function iceRow(y){
 function iceStep(dt){
  const all=S.list.filter(o=>o.k==='floe'&&o.drift),big=all.filter(o=>o.solid);
  const top=big.reduce((m,o)=>Math.min(m,o.y),1e9);
- if(!tutOn()&&top>-40&&zoneAt(S.d+100)==='drift')iceRow(Math.min(top-ICEDRIFT.row,-110));
+ if(!tutOn()&&top>-40&&floesAt(S.d+130))iceRow(Math.min(top-ICEDRIFT.row,-110));
  for(let i=0;i<big.length;i++)for(let j=i+1;j<big.length;j++){
   const a=big[i],b=big[j],dx=b.x-a.x,dy=(b.y-a.y)/.78,d=Math.hypot(dx,dy)||1,over=(a.r+b.r)*.97-d;if(over<=0)continue;
   const ux=dx/d,uy=dy/d,ma=a.r*a.r,mb=b.r*b.r,sa=mb/(ma+mb),sb=1-sa,push=Math.min(over,80*dt),hit=(a.vx-b.vx)*ux+(a.vy-b.vy)*uy;
@@ -30,6 +30,8 @@ function iceStep(dt){
   if(hit>0){a.vx-=ux*hit*sa*1.3;a.vy-=uy*hit*sa*1.3;b.vx+=ux*hit*sb*1.3;b.vy+=uy*hit*sb*1.3;
    a.spin=Math.max(-.09,Math.min(.09,a.spin+rnd(-.02,.02)));b.spin=Math.max(-.09,Math.min(.09,b.spin+rnd(-.02,.02)))}
  }
+ for(const k of S.list)if(k.k==='kid')for(const a of big){
+  const dx=a.x-k.x,dy=(a.y-k.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+18-d;if(over>0){const p=Math.min(over,70*dt);a.x+=dx/d*p;a.y+=dy/d*p*.78}}
  for(const s of all)if(!s.solid)for(const a of big){
   const dx=s.x-a.x,dy=(s.y-a.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+s.r-d;if(over>0){s.x+=dx/d*over;s.y+=dy/d*over*.78}}
 }

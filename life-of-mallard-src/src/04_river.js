@@ -2,15 +2,20 @@
 // w: координата вдоль реки = пройденный путь минус экранный y.
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
-// по пути по кругу: дикая природа 0–3000, болото 3000–5500, деревня 5500–8450, город 8450–11550, снова природа
-const CYCLE=12000,phase=w=>w<0?0:w%CYCLE;
-const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-8300)/300,(11700-p)/300))};
+// по пути по кругу: дикая природа 0–4400 (ледоход 1500–4300, льдины появляются до 4700), болото 4900–7400, деревня 7400–10350, город 10350–13450, снова природа
+const CYCLE=13900,phase=w=>w<0?0:w%CYCLE;
+const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-10200)/300,(13600-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
-const DRIFT={from:1500,to:2900};
+/** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
+    Дальше to+400 их нет: до болота остаётся чистая дикая река */
+const DRIFT={from:1500,to:4300,floes:4700};
+const floesAt=w=>{const p=phase(w);return p>=DRIFT.from&&p<DRIFT.floes};
+/** задевает ли отрезок реки lo..hi (с запасом) участок, где бывают льдины ледохода */
+const iceTouch=(lo,hi,pad=250)=>{for(let w=lo-pad;;w+=100){const p=phase(Math.min(w,hi+pad));if(p>=DRIFT.from-150&&p<DRIFT.floes+150)return true;if(w>=hi+pad)return false}};
 /** 'wild' | 'drift' | 'swamp' | 'village' | 'city' */
-const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=5500&&p<8450?'village':p>=3000&&p<5500?'swamp':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
+const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=7400&&p<10350?'village':p>=4900&&p<7400?'swamp':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
 /** 1 в болоте, с мягким переходом по краям */
-const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-3000)/200,(5500-p)/200))};
+const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-4900)/200,(7400-p)/200))};
 const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
 const wildR=w=>Math.max(16,Math.min(155,74+40*Math.sin(w/215+3.4)+25*Math.sin(w/83+.7)+10*Math.sin(w/37+1)));
 /** 0..1: насколько берега раздвинуты развилкой в точке реки w */
@@ -19,22 +24,49 @@ const bankL=w=>{const c=townAt(w);return wildL(w)*(1-c)+68*c},bankR=w=>{const c=
 /** 0..1: старица щуки, старое глубокое русло: берега расступаются до краёв экрана */
 function bayAt(w){let k=0;for(const f of S?.list||[])if(f.k==='pike'){const k_=(OXBOW.half-Math.abs(S.d-w-f.y))/OXBOW.soft;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
 /** 0..1: ледоход, река разливается почти во всю ширину */
-const driftAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-DRIFT.from+150)/200,(DRIFT.to+150-p)/200))};
+const driftAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-DRIFT.from+150)/200,(DRIFT.to+200-p)/200))};
 /** 0..1: сплошное ледяное поле с проходом занимает всю ширину, берегов рядом нет */
 function fieldAt(w){let k=0;for(const f of S?.list||[])if(f.k==='sheet'&&f.ch){const y=S.d-w,k_=Math.min(y-f.y+170,f.y+f.h+170-y)/150;if(k_>k)k=Math.min(1,k_)}return k*k*(3-2*k)}
-const bank=(e,w)=>{const k=Math.max(widen(w),driftAt(w)),a=e+(16-e)*k,b=Math.max(bayAt(w),fieldAt(w),driftAt(w));return a+(-14-a)*b};
-const edgeL=w=>bank(bankL(w),w),edgeR=w=>bank(bankR(w),w);
+/** разнообразие берегов: участки с двумя берегами, только с правым, только с левым и совсем без берегов */
+const VARIETY={len:1300,soft:240};
+/** какие стороны открыты на участке n: бит 1 слева, бит 2 справа */
+const openMask=n=>{if(n<1)return 0;const r=Math.abs(Math.sin(n*91.73+3.1)*43758.5453)%1;return r<.4?0:r<.6?1:r<.8?2:3};
+/** 0..1: насколько берег стороны side раздвинут до края в точке реки w */
+function openAt(side,w){const t=w/VARIETY.len,n=Math.floor(t),bit=side+1,v=m=>openMask(m)&bit?1:0,
+ k=Math.max(0,Math.min(1,(t-n)*VARIETY.len/VARIETY.soft)),s=k*k*(3-2*k);return v(n-1)+(v(n)-v(n-1))*s}
+const openNear=(side,w)=>[-220,0,220].some(k=>openAt(side,w+k)>.02);
+const bank=(e,w,side)=>{const k=Math.max(widen(w),driftAt(w)),a=e+(16-e)*k,b=Math.max(bayAt(w),fieldAt(w),driftAt(w),openAt(side,w));return a+(-14-a)*b};
+const edgeL=w=>bank(bankL(w),w,0),edgeR=w=>bank(bankR(w),w,1);
 const water_=(x,y,m)=>Math.max(edgeL(S.d-y)+m,Math.min(W-edgeR(S.d-y)-m,x));
 const onBank=(x,y)=>x<edgeL(S.d-y)-8||x>W-edgeR(S.d-y)+8;
 // 0 снег, 1 лёд, 2 пляжик, 3 сухая трава, 4 городская набережная
 const wildKind=(w,side)=>hash(Math.floor((w+side*237)/380)*3+side*17)*4|0;
 const kindAt=(w,side)=>townAt(w)>.5?4:swampAt(w)>.5?3:wildKind(w,side); // в болоте берега всегда в сухой траве и камыше
+/** поля по бокам широкого экрана (планшет, компьютер): земля продолжает берег до края.
+    Рисуется поверх мира и прикрывает всё, что вылезло за игровое поле */
+function sideLand(){
+ if(OX<1)return;
+ const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],off=S.d%16,snow=Math.min(1,S.snow||0)*.92,
+  top=off-32-Math.ceil(OY/16)*16;
+ for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,x0=side?W-1:-OX-1;
+  for(let y=top;y<H+16+OY;y+=16){const k=kindAt(S.d-y,side);g.fillStyle=col[k];g.fillRect(x0,y,OX+2,17);
+   if(snow>.02&&k!==4){g.globalAlpha=snow;g.fillStyle='#f7fbfd';g.fillRect(x0,y,OX+2,17);g.globalAlpha=1}
+    // смена грунта: край неровный, а не прямой полосой
+   if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snow>.5&&k!==4?'#f1f6f9':col[k]);
+  // берега в поле нет: кромка проходит по краю поля
+   if(E(S.d-y)<4){g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(hash(Math.round((S.d-y)/16)+side)*7),y+17);g.stroke()}}
+  for(let n=Math.floor((S.d-H-60-OY)/58);n<=(S.d+60+OY)/58;n++){const w=n*58,y=S.d-w,k=kindAt(w,side),x=X(-14-hash(n*7+side*11)*Math.max(0,OX-24));
+   if(k===4)continue;
+   oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,snow>.3||k<2?'#dcebf3':'#a88f55');
+   if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
+ }
+}
 function banks(){
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
  for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?hash(Math.round(w/16)+side*91)*11-4:0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
   const warm=S.list.find(q=>q.k==='toxic'&&q.side===side),kind=y=>{const k=kindAt(S.d-y,side);return k<2&&warm&&Math.abs(y-warm.y)<warm.ry+30?2:k};
-  for(let y=off-32;y<H+16;y+=16){const k=kind(y),a=k===4?E0(S.d-y):E(S.d-y),b=k===4?E0(S.d-y-16):E(S.d-y-16);
+  for(let y=off-32-Math.ceil(OY/16)*16;y<H+16+OY;y+=16){const k=kind(y),a=k===4?E0(S.d-y):E(S.d-y),b=k===4?E0(S.d-y-16):E(S.d-y-16);
    g.fillStyle='rgba(2,40,70,.28)';g.beginPath();g.moveTo(X(a),y);g.lineTo(X(a+16),y+5);g.lineTo(X(b+16),y+22);g.lineTo(X(b),y+17);g.fill();
    if(k<2){g.fillStyle=k?'#86b8cf':'#c3d3dc';g.beginPath();g.moveTo(X(a-2),y);g.lineTo(X(a+9),y+3);g.lineTo(X(b+9),y+20);g.lineTo(X(b-2),y+17);g.fill()}
    g.fillStyle=col[k];g.beginPath();g.moveTo(X(0),y);g.lineTo(X(a),y);g.lineTo(X(b),y+17);g.lineTo(X(0),y+17);g.fill();
@@ -44,7 +76,7 @@ function banks(){
    if(k===4){g.strokeStyle='#6d7173';g.lineWidth=11;g.beginPath();g.moveTo(X(a+10),y);g.lineTo(X(b+10),y+17);g.stroke()}}
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
-  for(let n=Math.floor((S.d-H-80)/46);n<=(S.d+80)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
+  for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
    if(e<24)continue; // в устье старицы берега нет
    if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: крыши домов
     if(n%6===3&&e>66){const hx=X(Math.max(24,(e-30)*.5));g.fillStyle='rgba(20,40,55,.25)';g.fillRect(hx-20,y-18,46,52);g.fillStyle=n%12===3?'#c8553d':'#4f7a8a';g.fillRect(hx-23,y-26,46,52);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(hx-23,y-26,23,52);g.fillStyle='#5d3820';g.fillRect(hx+8,y-20,8,8)}}

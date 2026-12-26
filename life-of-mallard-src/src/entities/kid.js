@@ -3,6 +3,7 @@
 class Kid extends Entity {
   get floats(){return !this.ashore}
   behave(dt){
+    if(this.ashore&&(driftAt(S.d-this.y)>.2||openAt(this.x>W/2?1:0,S.d-this.y)>.2))this.ashore=false; // нет берега - ждёт на воде
     if(this.ashore)return;
     const to=cleanX(this.x,this.y);this.x+=Math.sign(to-this.x)*Math.min(Math.abs(to-this.x),160*dt); // из яда уплывает сам
     this.wake??=new Wake(!S.skin);this.wake.update(dt,this.x,this.y+(S.skin?4:0),true)
@@ -14,7 +15,8 @@ const o=this;
 if(S.skin){o.y=Math.min(o.y,BY+100);o.late=o.y>=BY+100?(o.late||0)+dt:0;if(o.late>6){o.gone=1;return}}
 if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
   }
-  drawFloating(){
+  /** свой слой над льдинами, чтобы их не прятало */
+  drawKid(){
 const o=this;
 const {x,y}=o;
 g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));follower(0,0,false,x,!o.ashore&&!onLand(x,y));g.restore();if(S.skin)label('She is waiting',x,y+56)

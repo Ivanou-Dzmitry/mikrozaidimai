@@ -26,6 +26,8 @@ const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на б�
 /** польза берегового корма: [здоровье, энергия] */
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
 /** зоны реки: тепло, снег, что объявить и кого позвать пораньше */
+/** ледоход: speed доля скорости утки, effort во сколько раз больше тратится энергии */
+const ICEWAY={speed:.6,effort:1.4};
 const ZONES={
  drift:  {warm:-3,snow:.8,msg:['Ice fields','Big floes ahead. Weave between them'],soon:[]},
  wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},

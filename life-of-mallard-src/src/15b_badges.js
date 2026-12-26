@@ -9,7 +9,7 @@ function medal(x,y,b,got){oval(x,y+3,27,27,'rgba(20,50,70,.18)');oval(x,y,27,27,
  else if(b.key==='nobread'){picture(bread,x,y,28);g.strokeStyle=UI.coral;g.lineWidth=4;g.beginPath();g.moveTo(x-13,y+13);g.lineTo(x+13,y-13);g.stroke()}
  else boltIcon(x,y,'#3f8f62');
  g.globalAlpha=1}
-function badgesScreen(){g.fillStyle='rgba(30,70,100,.8)';g.fillRect(0,0,W,H);card(20,24,W-40,H-46,34);
+function badgesScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
  ink('My badges',W/2,76,34,UI.ink,800);
  BADGES.forEach((b,i)=>{const r=badgeCell(i),got=Awards.has(b.id);
   rr(r.x,r.y,r.w,r.h,22,i===picked?'#ffe9b8':'#f4e8d8');medal(r.x+r.w/2,r.y+40,b,got);

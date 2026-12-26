@@ -39,15 +39,14 @@ function owlBough(i){
  const list=[];for(let j=first;same(j)&&list.length<2;j++)if(boughAt(j).on)list.push(j);
  return i===list[list.length-1]
 }
-/** ветви висят над водой выше всего; тень лежит на воде. Над уткой ветка просвечивает */
+/** ветви висят над водой выше всего; тень лежит на воде */
 function boughs(shadow){
  for(let i=Math.floor((S.d-H-500)/BOUGH.gap);i<=Math.floor((S.d+500)/BOUGH.gap);i++){
   const{h,w,on}=boughAt(i);if(!on)continue;
-  const par=shadow?1:BOUGH.near,y=H/2+(S.d-w-H/2)*par,right=i%2!==0,s=1.15+h*.45,bx=right?W+70:-70,
-   along=(S.x-bx)*(right?-1:1),over=!shadow&&along<BOUGH.w*s&&Math.abs(dy()-y+40*s)<150*s;
+  const par=shadow?1:BOUGH.near,y=H/2+(S.d-w-H/2)*par,right=i%2!==0,s=1.15+h*.45,bx=right?W+70+Math.min(OX,130):-70-Math.min(OX,130);
   if(y<-450||y>H+450)continue;
   g.save();g.translate(bx+(shadow?(right?-20:20):0),y+(shadow?34:0));g.scale(right?-s:s,s);g.rotate(Math.sin(S.t*.7+i)*.016);
-  g.globalAlpha=shadow?.24:over?.55:.97;g.drawImage(boughImage(Math.abs(i)%5,shadow),0,-200,BOUGH.w,BOUGH.h);
+  g.globalAlpha=shadow?.24:1;g.drawImage(boughImage(Math.abs(i)%5,shadow),0,-200,BOUGH.w,BOUGH.h);
   // сова сидит не на каждой ветке; зеркалить её не нужно, поэтому взгляд переворачивается вместе с веткой
   if(!shadow&&owlBough(i)){const[px,py]=BOUGH.perch[Math.abs(i)%5],sx=bx+(right?-px:px)*s;
    drawOwl(px,py-200,S.t+h*9,Math.max(-1,Math.min(1,(S.x-sx)/150))*(right?-1:1))}
@@ -56,7 +55,7 @@ function boughs(shadow){
 }
 function draw(){
  water();
- {const k=driftAt(S.d-H/2);if(k>0){g.fillStyle=`rgba(62,78,96,${.45*k})`;g.fillRect(0,0,W,H)}} // ледоход: вода серо-синяя
+ {const k=driftAt(S.d-H/2);if(k>0){g.fillStyle=`rgba(62,78,96,${.45*k})`;fillAll()}} // ледоход: вода серо-синяя
  drawMurk();              // мутные участки: дна не видно
  layer('drawRiverbed');   // корм на дне
  layer('drawShoal');      // тени рыбок у удочек
@@ -75,6 +74,7 @@ function draw(){
  layer('drawIsland');
  boughs(true);            // тени ветвей на воде
  layer('drawFloating');   // льдины, брёвна, ждущие
+ layer('drawKid');        // ждущие утята - выше льдин
  layer('drawNest');
  layer('drawSnack');
  layer('drawLabels');
@@ -91,6 +91,7 @@ function draw(){
  if(S.dive>0&&S.under)for(const o of S.list)if(o.beam)o.drawFloating();
  layer('drawSteam');    // пар над стоками
  layer('drawBridge');
+ sideLand();              // поля широкого экрана
  boughs(false);           // голые ветви над болотом
  weatherFx();
  drawOverlays();
@@ -123,7 +124,7 @@ function drawOverlays(){
  drawSplashes();
   drawEnergyBoost();
  drawLosses();
- if(S.bad&&S.mode==='play'){g.fillStyle='rgba(120,150,20,'+(.18+.08*Math.sin(S.t*6))+')';g.fillRect(0,0,W,H)}
- if(S.hurt>0&&S.mode==='play'){const a=Math.min(1,S.hurt*2)*(.55+.2*Math.sin(S.t*16)),v=g.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.62);v.addColorStop(0,'rgba(220,20,10,0)');v.addColorStop(1,'rgba(220,20,10,'+a+')');g.fillStyle=v;g.fillRect(0,0,W,H)}
+ if(S.bad&&S.mode==='play'){g.fillStyle='rgba(120,150,20,'+(.18+.08*Math.sin(S.t*6))+')';fillAll()}
+ if(S.hurt>0&&S.mode==='play'){const a=Math.min(1,S.hurt*2)*(.55+.2*Math.sin(S.t*16)),v=g.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.62);v.addColorStop(0,'rgba(220,20,10,0)');v.addColorStop(1,'rgba(220,20,10,'+a+')');g.fillStyle=v;fillAll()}
  for(const p of S.pop){g.globalAlpha=Math.min(1,p.a);g.fillStyle='#fff3b0';g.font='600 20px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign='center';g.fillText(p.t,Math.max(150,Math.min(W-150,p.x)),p.y);g.globalAlpha=1}
 }

@@ -3,7 +3,7 @@
 const WATER=[[0,54,164,206],[.45,21,112,162],[1,8,62,104]];
 function waterTone(y){const q=Math.max(0,Math.min(1,y/H)),i=q<WATER[1][0]?0:1,a=WATER[i],b=WATER[i+1],k=(q-a[0])/(b[0]-a[0]);return[1,2,3].map(n=>Math.round(a[n]+(b[n]-a[n])*k)).join(',')}
 function water(){
- const wg=g.createLinearGradient(0,0,0,H);for(const[s,...c]of WATER)wg.addColorStop(s,'rgb('+c+')');g.fillStyle=wg;g.fillRect(0,0,W,H);
+ const wg=g.createLinearGradient(0,0,0,H);for(const[s,...c]of WATER)wg.addColorStop(s,'rgb('+c+')');g.fillStyle=wg;fillAll();
  deeps();weeds();waves();reflections();ripples();raindrops();
 }
 /** размытое вытянутое пятно: мягкая волна или блик без резких краёв */
@@ -103,20 +103,20 @@ function weatherFx(){
  const a=S.snow,f=S.frost,dt=Math.max(0,Math.min(.05,S.t-flakeT));flakeT=S.t;
  flakeWind+=Math.max(-60*dt,Math.min(60*dt,(f>.5&&a>.5?110:18)-flakeWind)); // метель набирает и теряет силу плавно
  flakeFall+=dt*(1+2.2*a);flakeDrift+=dt*flakeWind*a;
- if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';g.fillRect(0,0,W,H);
-  const v=g.createRadialGradient(W/2,H/2,W*.45,W/2,H/2,H*.6);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;g.fillRect(0,0,W,H);
+ if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';fillAll();
+  const v=g.createRadialGradient(W/2,H/2,W*.45,W/2,H/2,H*.6);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;fillAll();
   g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
   for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
    for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
  rainfall();
- for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const y=(i*67+flakeFall*(22+i%5*6))%H,x=(((i*113+Math.sin(S.t*.7+i)*18+flakeDrift)%W)+W)%W,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
+ for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const sw=W+2*OX,y=(i*67+flakeFall*(22+i%5*6))%(H+2*OY)-OY,x=(((i*113+Math.sin(S.t*.7+i)*18+flakeDrift)%sw)+sw)%sw-OX,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
 }
 /** круги от капель на воде */
 function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
  for(let i=0,n=Math.round(34*r);i<n;i++){const t=S.t*1.3+hash(i*13),k=t%1,seed=i*31+Math.floor(t)*7,x=hash(seed)*W,y=hash(seed+1)*H;
   g.strokeStyle='rgba(215,244,255,'+(.5*(1-k)*r)+')';g.beginPath();g.ellipse(x,y,2+k*11,1.4+k*7,0,0,7);g.stroke()}}
 /** струи дождя: тонкие, чуть наискосок */
-function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';g.fillRect(0,0,W,H);
+function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';fillAll();
  g.lineCap='round';g.lineWidth=1.3;g.strokeStyle='rgba(215,238,255,'+(.45*r)+')';g.beginPath();
  for(let i=0,n=Math.round(150*r);i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+60)+S.t*v)%(H+60)-30,x=((hash(i*3)*(W+120)+S.t*v*.16)%(W+120))-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
  g.stroke();g.lineCap='butt'}
