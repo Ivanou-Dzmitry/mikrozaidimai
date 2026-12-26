@@ -43,7 +43,7 @@ else if(o.swim>0){o.swim-=dt;
 else if((o.rest-=dt)<=0){
  if(S.list.some(q=>q.k==='sheet'&&o.y>q.y-60&&o.y<q.y+q.h+60))o.rest=5; // на льду не плавают
  else o.swim=rnd(4,8)}
-if(o.st==='sit'){if(near_&&!o.cd){o.st='warn';o.tm=0}}
+if(o.st==='sit'){if(near_&&!o.cd&&!S.relax){o.st='warn';o.tm=0}}
  else if(o.st==='warn'){if(!near_){o.st='sit'}else if(o.tm>.8||d<70){o.st='charge';o.tm=0}}
  else if(o.st==='charge'){const ex=x-o.dx,ey=y-o.dy,e=Math.hypot(ex,ey)||1,k=Math.min(e,320*dt,75-Math.hypot(o.dx,o.dy));o.dx+=ex/e*k;o.dy+=ey/e*k;
   if((mate||S.dive<=0&&!S.fly)&&e<30){o.st='back';o.cd=4;if(mate)mateHurt(DAMAGE.peck,'He pecked her!');else{damage(DAMAGE.peck);hurt(1.4);say('He is protecting his mate!')}}else if(o.tm>.3){o.st='back';o.cd=2}}

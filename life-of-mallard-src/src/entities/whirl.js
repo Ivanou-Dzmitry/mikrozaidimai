@@ -37,7 +37,7 @@ class Whirl extends Entity {
   hitDuck(dt,y){
     if(S.fly){this.free();return}
     if(this.held)return this.turn(dt);
-    if(this.size<.5||this.cd||S.walk||!this.caught(S.x,y))return;
+    if(S.relax||this.size<.5||this.cd||S.walk||!this.caught(S.x,y))return;
     if(S.kids)return this.scatter(y);
     if(S.dive>0)return; // одна под водой проскакивает только пока ныряет
     this.held=true;this.fought=this.time=0;this.a=Math.atan2(y-this.y,S.x-this.x);this.r=Math.hypot(S.x-this.x,y-this.y);

@@ -20,7 +20,7 @@ this.move(dt);o.mcd=Math.max(0,(o.mcd||0)-dt);const p=matePos();if(p&&!o.mcd&&bo
 const o=this;
 o.y+=75*dt;o.cd=Math.max(0,o.cd-dt);const dir=o.side?-1:1;
  for(const q of S.list)if((q.k==='floe'||q.k==='log'||(q.k==='kid'&&!q.ashore))&&boatHit(o,q.x,q.y,q.r||22))q.x+=dir*220*dt;
- if(S.dive<=0&&!S.fly&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}S.x+=dir*260*dt;S.tx=S.x}
+ if(S.dive<=0&&!S.fly&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;if(!S.relax){damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}}S.x+=dir*260*dt;S.tx=S.x}
   }
   drawWake(){
 const o=this;

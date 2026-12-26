@@ -27,9 +27,15 @@ const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на б�
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
 /** зоны реки: тепло, снег, что объявить и кого позвать пораньше */
 /** ледоход: speed доля скорости утки, effort во сколько раз больше тратится энергии */
+/** режим Relax Explore: враги не трогают; во сколько раз медленнее тратятся энергия, здоровье и сытость утят */
+const RELAX={energy:.1,body:.25};
+const spendE=()=>S.relax?RELAX.energy:1,spendB=()=>S.relax?RELAX.body:1;
+/** зеркальная дорожка: с какой скорости начинается разгон, ускорение, предел и как быстро гаснет скольжение после неё */
+const GLIDE={start:120,push:260,max:300,stop:2.6};
 const ICEWAY={speed:.6,effort:1.4};
 const ZONES={
  drift:  {warm:-3,snow:.8,msg:['Ice fields','Big floes ahead. Weave between them'],soon:[]},
+ snow:   {warm:-4,snow:1, msg:['Snowfield','Food in ice holes. Slide on clear ice'],soon:[]},
  wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
  village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},

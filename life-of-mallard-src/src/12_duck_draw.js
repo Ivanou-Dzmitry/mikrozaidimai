@@ -39,11 +39,11 @@ function duck(){
  if(!walk&&!S.fly&&!S.ford)duckWake(S.wake,{x:S.x,y:dy()+4},10,30,3,Awards.on('gold')?'255,190,40':undefined);
  if(h){airShadow(x,y,24,46,h);
   g.lineCap='round';g.lineWidth=2;for(let i=0;i<7;i++){const k=(S.t*3+i/7)%1;g.strokeStyle='rgba(255,255,255,'+(.55*(1-k))+')';const sx=x+(i-3)*30,sy=y-40+k*230;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx,sy+26);g.stroke()}}
- g.save();g.translate(x+(S.hp<25?Math.sin(S.t*38)*1.8:0),y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));
+ g.save();g.translate(x+(S.hp<25?Math.sin(S.t*38)*1.8:0),y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving&&!S.glide?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));
  if(walk&&!h)oval(6,8,24,48,'rgba(40,90,115,.25)');
  // настоящие лапы: перепонка выглядывает из-под хвоста
  if(footw.width&&S.ford){g.globalAlpha=.8;for(const k of[-1,1]){const f=moving?Math.sin(S.t*7+(k>0?Math.PI:0)):0;g.drawImage(footw,k*13-9,20+f*11,18,24)}g.globalAlpha=1}
- creatureArt(S.skin?'drake':'duck',{action:!!h,walk:walk&&moving,land:walk||S.fly||S.ford});
+ creatureArt(S.skin?'drake':'duck',{action:!!h,walk:walk&&moving&&!S.glide,land:walk||S.fly||S.ford});
  if(Awards.on('wreath'))wreath(-40);
  // мокрые перья: с утки капает
  if(soaked())for(let i=0;i<6;i++){const k=(S.t*1.4+i/6)%1;oval((i%2?1:-1)*(14+i%3*5)*(1+k*.5),-22+i*11+k*14,2.6,4,'rgba(120,200,255,'+(1-k)+')')}

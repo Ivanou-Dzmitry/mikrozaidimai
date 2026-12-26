@@ -16,7 +16,7 @@ const channelAt=(x,y)=>S.list.find(s=>s.k==='sheet'&&s.ch&&y>s.y&&y<s.y+s.h&&inC
 function channelAim(){const y=dy();for(const s of S.list)if(s.k==='sheet'&&s.ch&&y>s.y&&y<s.y+s.h+90){
  const ly=Math.min(y-22,s.y+s.h),x=chanX(s,ly);if(Math.abs(S.x-chanX(s,Math.min(y,s.y+s.h)))<chanW(s,Math.min(y,s.y+s.h))/2+(y>s.y+s.h?40:6))return x}return null}
 /** стоит ли точка на льду (не в полынье и не в проходе) */
-function onIce(x,y){if(S.list.some(s=>s.k==='fork'&&s.icy(x,y)))return true;for(const s of S.list)if(s.k==='sheet'&&y>s.y&&y<s.y+s.h&&!inChannel(s,x,y)&&!s.holes.some(h=>inHole(s,h,x,y)))return true;return false}
+function onIce(x,y){if(S.list.some(s=>s.k==='snowfield'&&s.covers(x,y)))return true;if(S.list.some(s=>s.k==='fork'&&s.icy(x,y)))return true;for(const s of S.list)if(s.k==='sheet'&&y>s.y&&y<s.y+s.h&&!inChannel(s,x,y)&&!s.holes.some(h=>inHole(s,h,x,y)))return true;return false}
 /** середина прохода сверху вниз, точками: из них рисуются плавные кромки */
 function chanLine(s){const P=[],end=s.h+22;for(let ly=0;ly<end;ly+=8)P.push([chanX(s,s.y+ly),s.y+ly]);P.push([chanX(s,s.y+end),s.y+end]);return P}
 /** Поле льда. solid: сплошное, без воды. */

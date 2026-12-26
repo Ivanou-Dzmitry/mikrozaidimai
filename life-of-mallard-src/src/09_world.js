@@ -60,6 +60,8 @@ function add_(o){
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
  // в ледоходе и рядом с ним только корм и утята: ни полей, ни островов, ни водоворотов (льдины идут рядами)
+ // на снежном поле только то, что оно принесло с собой
+ if(snowTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
  // где плывут льдины, нет ничего, кроме корма и утят: ни развилок, ни ледяных полей, даже краем
  if(!['food','kid'].includes(o.k)&&iceTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
@@ -132,12 +134,13 @@ function add_(o){
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
- {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<7400)S.next.nest+=7400-p;else if(p>10050&&p<13750)S.next.nest+=13800-p}
+ {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<9400)S.next.nest+=9400-p;else if(p>12050&&p<15750)S.next.nest+=15800-p}
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
- if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
+ if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
+ ensureSnow();
  for(const k in PREFABS)if((S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
   if(P.retry&&!S.list.includes(o)){S.next[k]=350;continue}

@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 src = root / 'src'
 # порядок подключения: сначала основа, потом объекты, потом то, что ими пользуется
 order = sorted(src.glob('0[0-6]_*.js')) \
-      + [src / 'entities' / f'{n}.js' for n in ('00_entity', 'floe', 'log', 'sheet', 'food', 'nest', 'toxic', 'rod', 'catfish', 'boat', 'pair', 'hunters', 'village', 'stump', 'shallow', 'kid', 'whirl', 'rapids', 'fork')] \
+      + [src / 'entities' / f'{n}.js' for n in ('00_entity', 'floe', 'log', 'sheet', 'food', 'nest', 'toxic', 'rod', 'catfish', 'boat', 'pair', 'hunters', 'village', 'stump', 'shallow', 'kid', 'whirl', 'rapids', 'fork', 'snowfield')] \
       + sorted(p for p in src.glob('*.js') if p.name >= '07')
 code = '\n'.join(f'// ===== {p.relative_to(src)} =====\n{p.read_text(encoding="utf-8")}' for p in order)
 code = re.sub(r'\{\{img:(\w+)\}\}', lambda m: base64.b64encode((root / 'assets' / f'{m[1]}.webp').read_bytes()).decode(), code)

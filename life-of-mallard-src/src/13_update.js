@@ -26,7 +26,7 @@ function update(dt){
  S.walk=walk;S.isle=0;
  S.ford=!walk&&!S.fly&&shallowAt(S.x,y)?1:0; // идём по дну
  S.chan=!walk&&!!channelAt(S.x,y);
- leavePrints(y,walk||S.ford);
+ leavePrints(y,(walk&&!S.glide)||S.ford);
  if(!S.fly)for(const o of S.list)o.interact?.(dt,y);
  // чистка перьев: стоим на суше (берег, лёд, островок) и никуда не плывём
  S.preen=!!((S.walk||S.isle)&&!S.moving&&Math.abs(S.x-px)<.5&&S.wet>0);
@@ -36,9 +36,9 @@ function update(dt){
 function updateVitals(dt){
  if(S.mode==='play'){weather(dt);
   S.hurt=Math.max(0,S.hurt-dt);S.fed=Math.max(0,S.fed-dt);
-  S.hp-=(.3-S.temp*.05)*(1+.08*S.kids)*(soaked()?WET.cold:1)*dt;
+  S.hp-=(.3-S.temp*.05)*(1+.08*S.kids)*(soaked()?WET.cold:1)*spendB()*dt;
   // утята тоже голодают; голодный отстаёт по одному
-  if(S.kids){S.kfed=Math.max(0,S.kfed-(.7+.2*S.kids)*(1+.6*cold())*dt);
+  if(S.kids){S.kfed=Math.max(0,S.kfed-(.7+.2*S.kids)*(1+.6*cold())*spendB()*dt);
    if(S.kfed>0)S.leave=0;else if((S.leave+=dt)>7){S.leave=0;S.kids--;const o=make('kid');o.x=water_(S.x+(Math.random()<.5?-60:60),dy()+110,22);o.y=dy()+110;o.cd=S.t+6;S.list.push(o);say(S.skin?'She is hungry and fell behind':'A hungry duckling fell behind')}}
   if(S.hp<=0){S.hp=0;S.mode='over';S.overAt=S.t;S.dive=0;main=null;jx=jy=0;return false}}
  return true
@@ -51,6 +51,7 @@ function steer(dt,slow){
   // ty: только команда джойстика; hold: где утка стоит на экране (назад сама не уезжает)
   // в проходе утка сама держится его середины, пока игрок не рулит вбок
   if(keys.ArrowLeft||keys.ArrowRight)S.manual=.6;S.manual=Math.max(0,(S.manual||0)-dt);
+  if(S.glide&&!S.manual){const p=slidePath(S.x,dy());if(p)S.tx+=(p.x-S.tx)*Math.min(1,dt*7)}
   if(S.ty<0&&!S.fly&&!S.walk&&!S.manual&&(main!==null||keys.ArrowUp)){const x=channelAim();if(x!==null)S.tx=x}
   if(keys.ArrowUp)S.ty=-110;else if(keys.ArrowDown)S.ty=60;else if(main===null){S.ty=0;const m=S.fly?null:magnet();if(m){S.hold=Math.max(-200,Math.min(90,m.y-BY));S.tx+=(m.x-S.tx)*Math.min(1,dt*3)}}
   if(S.ty>0&&S.dive<=0)S.hold=Math.max(S.hold,Math.min(90,S.hold+S.ty*1.6*dt));
@@ -96,10 +97,16 @@ function advance(dt,slow){
  const cur=split?!S.walk:flood?true:S.mode==='play'&&!S.fly&&!S.walk&&!S.ford&&!S.isle&&S.dive<=0&&currentAt(S.x,dy());S.cur=cur;if(flood)v*=INFLOW.weak+(1-INFLOW.weak)*Math.min(1,S.energy/INFLOW.strong);else if(cur&&!split)v*=CURRENT.speed;
  // извилистый проход: скорость вдоль пути обычная, а вверх по реке выходит медленнее
  const way=S.chan&&channelAt(S.x,dy()),stretch=way?chanStretch(way,dy()):1;v/=stretch;
+ // зеркальная дорожка: ступил на ходу и покатился сам; сойдя с неё, ещё немного катишься
+ const slide=S.walk&&!S.fly&&slidePath(S.x,dy());
+ if(S.fly||!S.walk||S.ty>0)S.glide=0;
+ else if(slide&&(v>0||S.glide>0)){if(!S.glide){sfx('cast');say('Wheee!')}S.glide=Math.min(GLIDE.max,Math.max(S.glide||0,GLIDE.start)+GLIDE.push*dt)}
+ else if(S.glide>0){S.glide*=Math.exp(-GLIDE.stop*dt);if(S.glide<25)S.glide=0}
+ if(S.glide)v=Math.max(v,S.glide);
  // на островке утка отдыхает: энергия понемногу растёт; в остальное время тратится
  // в полёте энергия уже оплачена
  if(S.fly)v=FLY.speed;
- if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*(icy?ICEWAY.effort:1)*dt);
+ if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*(icy?ICEWAY.effort:1)*spendE()*dt);
  S.flow+=(v+(shallowAt(S.x,dy())?6:murkyAt(S.d-dy())?16:55))*dt; // в мутной воде течение вялое
  // идём вперёд: камера плавно догоняет утку, без рывка назад
  let follow=0;if(v>0&&S.hold){const k=Math.min(Math.abs(S.hold),70*dt);if(S.hold<0){follow=fall?k*RAPIDS.speed:k;S.hold+=follow;S.oy+=follow}else{follow=0;S.hold-=fall?k*RAPIDS.speed:k}}
@@ -110,8 +117,8 @@ function advance(dt,slow){
  else if(!S.fly)for(const o of S.list)if(o.beam&&logCovers(o,S.x)){const gap=logGap(o);if(gap>-12&&step>gap){step=Math.max(0,gap);v=0}}
  S.d+=step;
  const toll=fall?RAPIDS.h:0;
- if(flood)S.energy=Math.max(0,S.energy-INFLOW.cost*step/(2*INFLOW.half)); // здоровье поток не отнимает
- if(toll){const cost=Math.min(S.energy,FLY.cost*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
+ if(flood)S.energy=Math.max(0,S.energy-INFLOW.cost*spendE()*step/(2*INFLOW.half)); // здоровье поток не отнимает
+ if(toll){const cost=Math.min(S.energy,FLY.cost*spendE()*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
  return{v,step}
 }
 /** сдвиг всех объектов вместе с миром и удаление ушедших */
@@ -136,7 +143,7 @@ function updatePose(dt,step,v,px){
 }
 /** всё, что может навредить утке и тем, кто с ней */
 function hazards(dt,y){
- const bad=!S.fly&&poisoned(S.x,y)?1:0;
+ const bad=!S.fly&&!S.relax&&poisoned(S.x,y)?1:0;
  if(bad){damage(DAMAGE.toxic*dt,0);if(!S.bad)say('Toxic water! Swim away')}
  S.bad=bad;if(bad)hurt(.25);
  S.mhurt=Math.max(0,S.mhurt-dt);

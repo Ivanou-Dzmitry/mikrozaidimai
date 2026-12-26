@@ -10,7 +10,7 @@ const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,
 function prints(){for(const p of S.prints||[]){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);g.fillStyle=p.wet?'rgba(122,88,32,'+(.55*Math.min(1,(3-p.t)/1.5))+')':'rgba(34,70,95,'+(.6*Math.min(1,(9-p.t)/4))+')';g.beginPath();g.moveTo(0,8);g.lineTo(-6,-6);g.quadraticCurveTo(0,-2,6,-6);g.fill();g.restore()}}
 // здоровье утки, которая плывёт за селезнем
 const matePos=()=>S.skin&&S.kids&&!S.fly?kidPos(0,S.x,dy()):null;
-function mateHurt(n,msg){sfxOnce('alarm',1.5);lose('mate',Math.min(n,S.mhp));if(n>=2){const p=matePos();if(p)feathers(p.x,p.y)}S.mhp=Math.max(0,S.mhp-n);S.mhurt=Math.max(S.mhurt,n<1?.3:1.4);if(msg)say(msg);
+function mateHurt(n,msg){if(S.relax)return;sfxOnce('alarm',1.5);lose('mate',Math.min(n,S.mhp));if(n>=2){const p=matePos();if(p)feathers(p.x,p.y)}S.mhp=Math.max(0,S.mhp-n);S.mhurt=Math.max(S.mhurt,n<1?.3:1.4);if(msg)say(msg);
  // погибла: не довели живой; следующая ждёт выше по течению
  if(S.mhp<=0){S.kids=0;S.mateIn=800;say('She did not make it. Another one waits upstream')}}
 function wakeUpdate(dt,step,v){const A=S.wake||(S.wake=[]),B=S.wake2||(S.wake2=[]);

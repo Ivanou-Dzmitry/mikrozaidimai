@@ -28,7 +28,7 @@ o.mcd=Math.max(0,(o.mcd||0)-dt);const p=matePos();if(p&&!o.mcd&&!onBank(p.x,p.y)
   /** задевает утку игрока; под водой можно проскочить */
   hitDuck(dt,y){
 const o=this;
-o.cd=Math.max(0,o.cd-dt);if(!o.cd&&S.dive<=0&&!S.fly&&!onBank(S.x,y)&&nearLine(o,S.x,y)){o.cd=3;damage(DAMAGE.line);S.sick=2.5;hurt(1.4);say('Tangled in a fishing line!')}
+o.cd=Math.max(0,o.cd-dt);if(!S.relax&&!o.cd&&S.dive<=0&&!S.fly&&!onBank(S.x,y)&&nearLine(o,S.x,y)){o.cd=3;damage(DAMAGE.line);S.sick=2.5;hurt(1.4);say('Tangled in a fishing line!')}
   }
   /** тени рыбок там, куда забрасывают: сразу видно, зачем тут удочка */
   drawShoal(){

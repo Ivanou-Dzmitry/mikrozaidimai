@@ -1,7 +1,7 @@
 // Сом: лежит под берегом и может схватить утёнка. Только за городом.
 const fishHead=o=>o.edge+(o.side?-1:1)*o.span*o.p;
 function inReach(o,x,y){const d=(x-o.edge)*(o.side?-1:1);return d>-10&&d<o.span*.5+18&&Math.abs(y-o.y)<42}
-function preyOf(o){if(S.fly)return null;const y=dy();for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(inReach(o,p.x,p.y))return p}return null}
+function preyOf(o){if(S.fly||S.relax)return null;const y=dy();for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(inReach(o,p.x,p.y))return p}return null}
 /** Состояния st: lurk, warn, strike, back. */
 class Catfish extends Entity {
   init(){

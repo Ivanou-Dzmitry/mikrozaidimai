@@ -5,10 +5,11 @@
  */
 function lose(kind,n){const L=S.loss||(S.loss={}),b=L[kind];if(b&&b.t>0){b.n+=n;b.t=1.2}else L[kind]={n,t:1.2}}
 /** отнять здоровье; вода убивает до нуля, удары оставляют минимум min */
-function damage(n,min=1,hit=true){S.swampOk=false;const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);
+function damage(n,min=1,hit=true){if(S.relax&&hit)return; // в relax больно только от хлеба
+ S.swampOk=false;const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);
  if(hit&&n>=2)feathers(S.x,dy()); // удар, а не яд по капле и не хлеб
  if(sfxOnce('hurt',.9))globalThis.navigator?.vibrate?.(60)}
-function eat(c,rich){sfx('eat');learnFood(SNACK[c]);S.hold=S.oy;S.energy=Math.max(0,S.energy-2);if(c===3){S.breadAt=S.d;S.food=Math.max(0,S.food-1);damage(DAMAGE.bread,1,false);boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
+function eat(c,rich){sfx('eat');learnFood(SNACK[c]);S.hold=S.oy;S.energy=Math.max(0,S.energy-2*spendE());if(c===3){S.breadAt=S.d;S.food=Math.max(0,S.food-1);damage(DAMAGE.bread,1,false);boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
 const hurt=t=>{S.hurt=Math.max(S.hurt,t)}; // красная вспышка
 // еда делится: утке большая часть, остальное утятам
 /** сколько энергии достаётся самой утке: с утятами часть уходит им */
@@ -22,7 +23,7 @@ const dy=()=>BY+S.oy;
 /** взлёт: пока S.fly>0, ничто внизу не задевает */
 function fly(){if(S.mode!=='play'||S.paused||S.dive>0||S.fly>0)return;
  // перелететь бревно стоит столько же, сколько обплыть или поднырнуть
- const log=S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)>-12&&logGap(o)<160),cost=log?FLY.overLog:FLY.cost;
+ const log=S.list.some(o=>o.beam&&logCovers(o,S.x)&&logGap(o)>-12&&logGap(o)<160),cost=(log?FLY.overLog:FLY.cost)*spendE();
  if(S.energy<cost){say('Too tired to fly');return}
  splash(S.x,dy(),1);sfx('fly');S.energy-=cost;lose('energy',cost);S.fly=FLY.time;for(const o of S.list)o.free?.();S.walk=0;S.isle=0;S.chan=false}
 /** высота полёта 0..1: плавный взлёт и посадка */
@@ -34,7 +35,7 @@ function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
   const light=S.list.some(o=>o.light?.some(q=>!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55));
   S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?12:22)):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
-  S.cost=Math.min(5,S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
+  S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
 /** что лежит на дне под уткой: 0 ничего, иначе вид корма + 1 */
 function foodHere(){const y=dy();for(const o of S.list){const f=o.foodBelow?.(y);if(f)return f}return 0}
 /** ближайший полезный корм притягивает утку, когда палец отпущен */

@@ -2,8 +2,8 @@
 /** 0 горох, 1 кукуруза, 2 овёс — полезно; 3 хлеб (в городе чаще) */
 /** что лежит на берегу в точке реки w: в природе только опавшие семена, в деревне огород, в городе кухня */
 const pick=a=>a[rnd(0,a.length)|0];
-const snackType=w=>{const z=zoneAt(w);if(z==='wild'||z==='drift')return 6;if(z==='village')return pick([0,1,4,5]);const r=Math.random();return r<.5?3:r<.75?4:2};
-const goodSnack=w=>{const z=zoneAt(w);return z==='wild'||z==='drift'?6:z==='village'?pick([0,1,4,5]):pick([4,2])};
+const snackType=w=>{const z=zoneAt(w);if(z==='wild'||z==='drift'||z==='snow')return 6;if(z==='village')return pick([0,1,4,5]);const r=Math.random();return r<.5?3:r<.75?4:2};
+const goodSnack=w=>{const z=zoneAt(w);return z==='wild'||z==='drift'||z==='snow'?6:z==='village'?pick([0,1,4,5]):pick([4,2])};
 /** корм на дне: виден сквозь воду, поверх бежит рябь */
 function foodAt(x,y,f,al=1){
 g.globalAlpha=al*.92;

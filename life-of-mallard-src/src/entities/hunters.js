@@ -16,7 +16,7 @@ class Hunter extends Entity {
   init(){this.side=Math.random()<.5?0:1;this.st='sit';this.tm=0;this.cd=0;this.dx=0;this.dy=0;this.got=0;this.a=0}
   place(w){this.x=this.side?W-Math.max(30,edgeR(w)-18):Math.max(30,edgeL(w)-18)}
   /** ближайшая добыча в пределах r от места, где сидит */
-  prey(r){if(S.fly)return null;let best=null,bd=r;const see=(x,y,kind)=>{const d=Math.hypot(x-this.x,y-this.y);if(d<bd){bd=d;best={x,y,kind}}};
+  prey(r){if(S.fly||S.relax)return null;let best=null,bd=r;const see=(x,y,kind)=>{const d=Math.hypot(x-this.x,y-this.y);if(d<bd){bd=d;best={x,y,kind}}};
     if(!S.skin)for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,dy());see(p.x,p.y,'kid')}
     if(this.duckToo){if(S.dive<=0)see(S.x,dy(),'duck');const m=matePos();if(m)see(m.x,m.y,'mate')}
     if(!best&&this.scare)best={...this.scare,kind:'air'}; // пара взлетела из-под носа
@@ -83,7 +83,7 @@ class Fox extends Hunter {
   wade(dt){
     const sh=S.list.find(q=>q.k==='shallow'&&q.side===this.side&&Math.abs(q.y-this.y)<q.ry+90);
     let to=null;
-    if(sh&&!S.fly){const P=[[S.x,dy()]];if(!S.skin)for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,dy());P.push([p.x,p.y])}
+    if(sh&&!S.fly&&!S.relax){const P=[[S.x,dy()]];if(!S.skin)for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,dy());P.push([p.x,p.y])}
       to=P.find(([x,y])=>inShallow(sh,x,y)&&Math.hypot(x-this.x,y-this.y)<260)}
     if(to){const dx=to[0]-this.x,my=to[1]-this.y,d=Math.hypot(dx,my)||1;
       this.walk=d>this.see*.8;if(this.walk){const nx=this.x+dx/d*62*dt,ny=this.y+my/d*62*dt;if(inShallow(sh,nx,ny)){this.x=nx;this.y=ny;this.a=Math.atan2(dx,-my);this.wading=true}else this.walk=false}
@@ -128,6 +128,7 @@ class Pike extends Hunter {
   place(w){this.x=water_(this.x,this.y,50)}
   get dropBelow(){return OXBOW.half+60}
   prey(r){
+    if(S.relax)return null;
     let p=super.prey(r);if(p&&onLand(p.x,p.y))p=null; // на берег и лёд ей не достать
     if(!S.fly&&S.dive>0){const d=Math.hypot(S.x-this.x,dy()-this.y);if(d<r&&(!p||d<Math.hypot(p.x-this.x,p.y-this.y)))p={x:S.x,y:dy(),kind:'duck'}}
     return p}
