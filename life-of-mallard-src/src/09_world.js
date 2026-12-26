@@ -53,12 +53,28 @@ const nearToxic=(sh,z)=>z.y+z.ry+TOXIC_GAP>sh.y&&z.y-z.ry-TOXIC_GAP<sh.y+sh.h;
  * Добавляет объект в мир, если место подходит. Здесь все правила соседства:
  * что с чем не должно пересекаться. Если нельзя — объект просто не добавляется.
  */
+// крупное: в местах со сценарием появляется только по нему, в остальных не чаще одного на экран
+const BIG=['sheet','isle','nest','rod','cat','fox','gull','bridge','pier','log','toxic','boat','wreck','oil','whirl','fork','rapids','shallow','catfish','pike','inflow'];
+/** ставим пункты сценария, до которых доплыли: появляются выше экрана */
+function spawnPlan(step){
+ for(const s of planSlots(S.d+420-step,S.d+420)){
+  if(s.kind==='house')continue; // дома рисуются вместе с берегом
+  if((s.kind==='cat'||s.kind==='gull')&&S.skin)continue; // на селезня не охотятся
+  const o=make(s.kind);o.y=S.d-s.w;if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
+  // вокруг крупного не должно лежать мелочи
+  S.list=S.list.filter(q=>!(['food','floe','snack','kid','tuft','rock','stump','hat'].includes(q.k)&&Math.abs(q.y-o.y)<(q.r||30)+(o.ry||o.r||90)));
+  S.list.push(o);
+  // у рыбака всегда есть чем угостить
+  if(s.kind==='rod'){const t=make('snack');t.side=o.side;t.y=o.y+55;t.c=Math.random()<.5?1:3;place(t);S.list.push(t)}
+ }
+}
 const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest','snack'];
 function add_(o){
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
  // поле не заезжает в город ни одним краем
  if(o.k==='sheet'&&(townAt(S.d-o.y)>0||townAt(S.d-o.y-o.h)>0))return;
+ if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>BIG.includes(q.k)&&o.y>q.y-750&&o.y<q.y+(q.k==='sheet'?q.h:0)+750)))return;
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
  // у дома не ставим удочку, кота, гнездо, лису и мостки: переносим на другой берег
@@ -70,7 +86,10 @@ function add_(o){
  // где плывут льдины, нет ничего, кроме корма и утят: ни развилок, ни ледяных полей, даже краем
  if(!['food','kid'].includes(o.k)&&iceTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
- if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);if(S.list.some(q=>nearLog(o,q)))return}
+ if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);
+  // мосткам мелочь не помеха (убираем её), иначе они почти не появляются
+  const small=o.k==='pier'?['food','floe','snack','kid','tuft','rock','stump','hat']:[];
+  if(S.list.some(q=>!small.includes(q.k)&&nearLog(o,q)))return;S.list=S.list.filter(q=>!(small.includes(q.k)&&nearLog(o,q)))}
  else if(S.list.some(q=>q.beam&&nearLog(q,(place(o),o))))return;
  // островок ни с чем не пересекается, и на него ничего не появляется
  if(o.k==='isle'){o.place(S.d-o.y);if(S.list.some(q=>nearIsle(o,q)))return}
@@ -142,16 +161,16 @@ function add_(o){
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
- {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<9400)S.next.nest+=9400-p;else if(p>12050&&p<15750)S.next.nest+=15800-p}
+ {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<22600)S.next.nest+=22600-p}
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
- ensureSnow();
+ ensureSnow();spawnPlan(step);
  for(const k in PREFABS)if((S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
-  if(P.retry&&!S.list.includes(o)){S.next[k]=350;continue}
+  if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
   const z=zoneAt(S.d+300);
   S.next[k]=rnd(...P.gap)*(P.coldShrinks?1-.7*cold():1)*((z==='city'?P.city:z==='village'?P.village??P.country:z==='swamp'?P.swamp??P.country:P.country)||1)
   // у рыбака всегда есть чем угостить: хлеб или кукуруза на берегу рядом с удочкой

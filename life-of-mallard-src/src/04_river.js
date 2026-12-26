@@ -3,8 +3,8 @@
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
 // по пути по кругу: дикая природа 0–4400 (ледоход 1500–4300, льдины появляются до 4700), снежное поле 4900–6700, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
-const CYCLE=15900,phase=w=>w<0?0:w%CYCLE;
-const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-12200)/300,(15600-p)/300))};
+const CYCLE=25600,phase=w=>w<0?0:w%CYCLE;
+const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-15850)/300,(22750-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
 /** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
     Дальше to+400 их нет: до болота остаётся чистая дикая река */
@@ -20,7 +20,7 @@ const snowAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-SNOW.from+200)
 /** задевает ли отрезок реки lo..hi снежное поле (с запасом) */
 const snowTouch=(lo,hi,pad=150)=>{for(let w=lo-pad;;w+=100){const q=Math.min(w,hi+pad),p=phase(q);if(p>=SNOW.from-50&&p<SNOW.to+50)return true;if(w>=hi+pad)return false}};
 /** 'wild' | 'drift' | 'snow' | 'swamp' | 'village' | 'city' */
-const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=9400&&p<12350?'village':p>=6900&&p<9400?'swamp':p>=SNOW.from&&p<SNOW.to?'snow':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
+const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=9400&&p<16000?'village':p>=6900&&p<9400?'swamp':p>=SNOW.from&&p<SNOW.to?'snow':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
 /** 1 в болоте, с мягким переходом по краям */
 const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-6900)/200,(9400-p)/200))};
 const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
@@ -47,13 +47,28 @@ const openNear=(side,w)=>[-220,0,220].some(k=>openAt(side,w+k)>.02);
 const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.min(1,(t-n)*6);return v(n-1)+(v(n)-v(n-1))*k};
 const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
-// деревенские дома: крупные и редкие, по очереди на левом и правом берегу; под домом берег расширяется во двор
-const HOUSE={w:160,gap:680,yard:128,chim:[.24,.03]};
-const houseW=n=>n*HOUSE.gap+HOUSE.gap/2,
- houseOk=n=>{const w=houseW(n),side=n&1;return[-240,0,240].every(k=>zoneAt(w+k)==='village')&&!openNear(side,w)&&!widen(w)};
+// Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
+// чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
+const PLAN=[
+ {from:9400, to:16000,start:500,step:1100,list:['house','pier','bridge','house','rod|cat|gull|nest','pier']},
+ {from:16000,to:22600,start:500,step:1100,list:['bridge','boat','rod','wreck','oil','toxic']},
+ {from:22600,to:25600,start:600,step:1100,list:['whirl','isle|rapids|catfish','fox|gull|nest']}];
+const planned=w=>phase(w)>=PLAN[0].from;
+/** пункты сценария в полосе реки (lo, hi] */
+function planSlots(lo,hi){const out=[];
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
+  const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
+ return out}
+// деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
+// если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
+const houseShift=(w,side)=>[0,-100,100,-200,200].map(d=>w+d).find(q=>houseOk({w:q,side}))??w;
+const houseList=(lo,hi)=>planSlots(lo-200,hi+200).filter(s=>s.kind==='house').map(s=>{const side=(s.lap+(s.i>0)+(s.i>3))&1;return{w:houseShift(s.w,side),side,n:s.i}}).filter(h=>h.w>lo&&h.w<=hi);
+const HOUSE={w:160,yard:128,chim:[.24,.03]};
+const houseOk=h=>!openNear(h.side,h.w)&&!widen(h.w);
 /** ширина двора у дома в точке w (0 вдали от домов) */
-function yard(w,side){const n=Math.floor(w/HOUSE.gap),d=Math.abs(w-houseW(n));
- if((n&1)!==side||d>290||!houseOk(n))return 0;const k=Math.min(1,(290-d)/90);return HOUSE.yard*k*k*(3-2*k)}
+function yard(w,side){for(const h of houseList(w-291,w+290)){const d=Math.abs(w-h.w);
+  if(h.side===side&&d<=290&&houseOk(h)){const k=Math.min(1,(290-d)/90);return HOUSE.yard*k*k*(3-2*k)}}
+ return 0}
 const bank=(e,w,side)=>{const c=townAt(w),r=ripple(w,side),k=widen(w),kd=Math.max(k,driftAt(w)),a=e+(16-e)*kd+r,
  soft=Math.max(driftAt(w),openAt(side,w),snowAt(w)),open=(21+11*Math.sin(w/85+side*2.6)+r)*(1-c)-14*c,v=a+(open-a)*soft,
  ice=20+9*Math.sin(w/70+side*2)+r; // у ледяного поля берег тоже извилистый
@@ -62,8 +77,8 @@ const bank=(e,w,side)=>{const c=townAt(w),r=ripple(w,side),k=widen(w),kd=Math.ma
 function houses(){
  if(!housePic.width)return;
  const w=HOUSE.w,h=w*housePic.height/housePic.width;
- for(let n=Math.floor((S.d-H-h-OY)/HOUSE.gap);n<=(S.d+h+OY)/HOUSE.gap;n++){
-  const y=S.d-houseW(n),side=n&1;if(y<-h-OY||y>H+h+OY||!houseOk(n))continue;
+ for(const q of houseList(S.d-H-h-OY,S.d+h+OY)){
+  const y=S.d-q.w,side=q.side,n=q.n;if(!houseOk(q))continue;
   const cx=HOUSE.yard-w/2-8,x=side?W-cx:cx;
   g.save();g.translate(x,y);if(!side)g.scale(-1,1); // труба всегда со стороны реки: дымок виден
   g.fillStyle='rgba(30,55,80,.2)';g.beginPath();g.roundRect(-w/2+12,-h/2+h*.16,w,h*.74,26);g.fill();

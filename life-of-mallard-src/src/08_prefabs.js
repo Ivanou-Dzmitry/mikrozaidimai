@@ -23,7 +23,7 @@ const PREFABS={
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
   sheet:  {type:Sheet, zones:['wild','village'],  first:900, gap:[1100,1600], country:.85, retry:true},
   isle:   {type:Isle,   first:1600,gap:[1300,1900], retry:true},
-  bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[2100,3000]},
+  bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[1300,1800], city:1.8, retry:true},
   kid:    {type:Kid,    first:350, gap:[700,1100]},
   pier:   {type:Pier, zones:['village'],   first:500, gap:[900,1500],  retry:true},
   cat:    {type:Cat, zones:['village'],    first:700, gap:[1300,2100], retry:true},
