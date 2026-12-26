@@ -154,8 +154,8 @@ function text(s,y,px,col='#fff'){g.fillStyle=col;g.font='600 '+px+'px ui-rounded
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
 // по пути по кругу: дикая природа 0–4400 (ледоход 1500–4300, льдины появляются до 4700), снежное поле 4900–6700, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
-const CYCLE=15900,phase=w=>w<0?0:w%CYCLE;
-const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-12200)/300,(15600-p)/300))};
+const CYCLE=25600,phase=w=>w<0?0:w%CYCLE;
+const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-15850)/300,(22750-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
 /** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
     Дальше to+400 их нет: до болота остаётся чистая дикая река */
@@ -171,7 +171,7 @@ const snowAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-SNOW.from+200)
 /** задевает ли отрезок реки lo..hi снежное поле (с запасом) */
 const snowTouch=(lo,hi,pad=150)=>{for(let w=lo-pad;;w+=100){const q=Math.min(w,hi+pad),p=phase(q);if(p>=SNOW.from-50&&p<SNOW.to+50)return true;if(w>=hi+pad)return false}};
 /** 'wild' | 'drift' | 'snow' | 'swamp' | 'village' | 'city' */
-const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=9400&&p<12350?'village':p>=6900&&p<9400?'swamp':p>=SNOW.from&&p<SNOW.to?'snow':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
+const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=9400&&p<16000?'village':p>=6900&&p<9400?'swamp':p>=SNOW.from&&p<SNOW.to?'snow':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
 /** 1 в болоте, с мягким переходом по краям */
 const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-6900)/200,(9400-p)/200))};
 const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
@@ -198,26 +198,42 @@ const openNear=(side,w)=>[-220,0,220].some(k=>openAt(side,w+k)>.02);
 const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.min(1,(t-n)*6);return v(n-1)+(v(n)-v(n-1))*k};
 const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
-// деревенские дома: крупные и редкие, по очереди на левом и правом берегу; под домом берег расширяется во двор
-const HOUSE={w:160,gap:680,yard:128,chim:[.24,.03]};
-const houseW=n=>n*HOUSE.gap+HOUSE.gap/2,
- houseOk=n=>{const w=houseW(n),side=n&1;return[-240,0,240].every(k=>zoneAt(w+k)==='village')&&!openNear(side,w)&&!widen(w)};
+// Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
+// чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
+const PLAN=[
+ {from:9400, to:16000,start:500,step:1100,list:['house','pier','bridge','house','rod|cat|gull|nest','pier']},
+ {from:16000,to:22600,start:500,step:1100,list:['bridge','boat','rod','wreck','oil','toxic']},
+ {from:22600,to:25600,start:600,step:1100,list:['whirl','isle|rapids|catfish','fox|gull|nest']}];
+const planned=w=>phase(w)>=PLAN[0].from;
+/** пункты сценария в полосе реки (lo, hi] */
+function planSlots(lo,hi){const out=[];
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
+  const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
+ return out}
+// деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
+// если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
+const houseShift=(w,side)=>[0,-100,100,-200,200].map(d=>w+d).find(q=>houseOk({w:q,side}))??w;
+const houseList=(lo,hi)=>planSlots(lo-200,hi+200).filter(s=>s.kind==='house').map(s=>{const side=(s.lap+(s.i>0)+(s.i>3))&1;return{w:houseShift(s.w,side),side,n:s.i}}).filter(h=>h.w>lo&&h.w<=hi);
+const HOUSE={w:160,yard:128,chim:[.24,.03]};
+const houseOk=h=>!openNear(h.side,h.w)&&!widen(h.w);
 /** ширина двора у дома в точке w (0 вдали от домов) */
-function yard(w,side){const n=Math.floor(w/HOUSE.gap),d=Math.abs(w-houseW(n));
- if((n&1)!==side||d>290||!houseOk(n))return 0;const k=Math.min(1,(290-d)/90);return HOUSE.yard*k*k*(3-2*k)}
+function yard(w,side){for(const h of houseList(w-291,w+290)){const d=Math.abs(w-h.w);
+  if(h.side===side&&d<=290&&houseOk(h)){const k=Math.min(1,(290-d)/90);return HOUSE.yard*k*k*(3-2*k)}}
+ return 0}
 const bank=(e,w,side)=>{const c=townAt(w),r=ripple(w,side),k=widen(w),kd=Math.max(k,driftAt(w)),a=e+(16-e)*kd+r,
  soft=Math.max(driftAt(w),openAt(side,w),snowAt(w)),open=(21+11*Math.sin(w/85+side*2.6)+r)*(1-c)-14*c,v=a+(open-a)*soft,
  ice=20+9*Math.sin(w/70+side*2)+r; // у ледяного поля берег тоже извилистый
  const u=v+(ice-v)*fieldAt(w);return Math.max(u+(-14-u)*bayAt(w),yard(w,side))};
 /** если точка w берега side занята домом, вернёт свободную точку сразу за ним (выше по экрану), иначе 0 */
-function pastHouse(w,side){const n=Math.floor(w/HOUSE.gap),half=(housePic.width?HOUSE.w*housePic.height/housePic.width:240)/2;
- return(n&1)===side&&houseOk(n)&&Math.abs(w-houseW(n))<half+45?houseW(n)+half+50:0}
+function pastHouse(w,side){const half=(housePic.width?HOUSE.w*housePic.height/housePic.width:240)/2;
+ for(const h of houseList(w-half-45,w+half+45))if(h.side===side&&houseOk(h)&&Math.abs(w-h.w)<half+45)return h.w+half+50;
+ return 0}
 /** дома с дымком из трубы; часть дома может уходить за экран */
 function houses(){
  if(!housePic.width)return;
  const w=HOUSE.w,h=w*housePic.height/housePic.width;
- for(let n=Math.floor((S.d-H-h-OY)/HOUSE.gap);n<=(S.d+h+OY)/HOUSE.gap;n++){
-  const y=S.d-houseW(n),side=n&1;if(y<-h-OY||y>H+h+OY||!houseOk(n))continue;
+ for(const q of houseList(S.d-H-h-OY,S.d+h+OY)){
+  const y=S.d-q.w,side=q.side,n=q.n;if(!houseOk(q))continue;
   const cx=HOUSE.yard-w/2-8,x=side?W-cx:cx;
   g.save();g.translate(x,y);if(!side)g.scale(-1,1); // труба всегда со стороны реки: дымок виден
   g.fillStyle='rgba(30,55,80,.2)';g.beginPath();g.roundRect(-w/2+12,-h/2+h*.16,w,h*.74,26);g.fill();
@@ -544,7 +560,9 @@ function startLoop(n,b){const s=ac.createBufferSource(),k=ac.createGain();s.buff
 function loopTo(n,v){const L=loops[n];v=Math.round(v*50)/50;if(L&&L.t!==v){L.t=v;ramp(L.k.gain,v*LOOP_VOL[n],ZONE_LOOPS.includes(n)?FADE.zone:n==='slide'?FADE.slide:FADE.near)}}
 /** 0..1: насколько близко к утке ближайший объект этих типов */
 function near(...kinds){let v=0;for(const q of S.list||[])if(kinds.includes(q.k))v=Math.max(v,Math.min(1,1-(Math.abs(q.y-dy())-150)/400));return v}
-function loopTick(on){loopTo('boat',on?near('boat'):0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
+/** мотор: катер рядом или машина, едущая по мосту */
+function motor(){let v=near('boat');for(const q of S.list||[])if(q.k==='bridge')v=Math.max(v,q.carSeen*Math.max(0,Math.min(1,1-(Math.abs(q.y-dy())-150)/400)));return v}
+function loopTick(on){loopTo('boat',on?motor():0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
  // шаги по льду и снегу: только пока утка идёт
  loopTo('ice',on&&S.walk&&!S.glide&&!(S.fly>0)&&(S.moving||Math.abs(S.walkV||0)>8)?1:0);
  // скольжение по ледяной дорожке: чем быстрее, тем громче
@@ -1699,6 +1717,11 @@ class Bridge extends Entity {
   init(){this.y=-260}
   get wide(){return townAt(S.d-this.y)>.5}
   get dropBelow(){return OY+180}
+  // ширина машины и её место на мосту: одно и то же для рисунка и звука
+  get carW(){return 270}
+  get carX(){return -OX-this.carW/2+(S.t*90)%(W+2*OX+this.carW+420)}
+  // 0..1: насколько машина видна на экране, для громкости мотора
+  get carSeen(){return this.wide?Math.max(0,Math.min(1,1-(Math.abs(this.carX-W/2)-W/2-OX)/(this.carW/2))):0}
   drawBridge(){
     const o=this,x0=-OX-2,w=W+2*OX+4,half=o.wide?108:27; // городской мост вчетверо шире
     g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,o.y+half,w,o.wide?16:8);
@@ -1709,8 +1732,8 @@ class Bridge extends Entity {
       for(let x=x0+10;x<W+OX;x+=46)oval(x,o.y+s*(half-5),5,5,'#3f4449')}
     if(!carPic.width)return;
     // одна полоса: крупная машина изредка и не спеша
-    const cw=270,ch=cw*carPic.height/carPic.width,span=W+2*OX+cw+420;
-    {const x=-OX-cw/2+(S.t*90)%span;
+    const cw=o.carW,ch=cw*carPic.height/carPic.width;
+    {const x=o.carX;
       g.save();g.translate(x,o.y);oval(6,12,cw*.48,ch*.42,'rgba(20,25,30,.3)');g.drawImage(carPic,-cw/2,-ch/2,cw,ch);g.restore()}
   }
 }
@@ -2292,7 +2315,7 @@ const PREFABS={
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
   sheet:  {type:Sheet, zones:['wild','village'],  first:900, gap:[1100,1600], country:.85, retry:true},
   isle:   {type:Isle,   first:1600,gap:[1300,1900], retry:true},
-  bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[2100,3000]},
+  bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[1300,1800], city:1.8, retry:true},
   kid:    {type:Kid,    first:350, gap:[700,1100]},
   pier:   {type:Pier, zones:['village'],   first:500, gap:[900,1500],  retry:true},
   cat:    {type:Cat, zones:['village'],    first:700, gap:[1300,2100], retry:true},
@@ -2366,12 +2389,28 @@ const nearToxic=(sh,z)=>z.y+z.ry+TOXIC_GAP>sh.y&&z.y-z.ry-TOXIC_GAP<sh.y+sh.h;
  * Добавляет объект в мир, если место подходит. Здесь все правила соседства:
  * что с чем не должно пересекаться. Если нельзя — объект просто не добавляется.
  */
+// крупное: в местах со сценарием появляется только по нему, в остальных не чаще одного на экран
+const BIG=['sheet','isle','nest','rod','cat','fox','gull','bridge','pier','log','toxic','boat','wreck','oil','whirl','fork','rapids','shallow','catfish','pike','inflow'];
+/** ставим пункты сценария, до которых доплыли: появляются выше экрана */
+function spawnPlan(step){
+ for(const s of planSlots(S.d+420-step,S.d+420)){
+  if(s.kind==='house')continue; // дома рисуются вместе с берегом
+  if((s.kind==='cat'||s.kind==='gull')&&S.skin)continue; // на селезня не охотятся
+  const o=make(s.kind);o.y=S.d-s.w;if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
+  // вокруг крупного не должно лежать мелочи
+  S.list=S.list.filter(q=>!(['food','floe','snack','kid','tuft','rock','stump','hat'].includes(q.k)&&Math.abs(q.y-o.y)<(q.r||30)+(o.ry||o.r||90)));
+  S.list.push(o);
+  // у рыбака всегда есть чем угостить
+  if(s.kind==='rod'){const t=make('snack');t.side=o.side;t.y=o.y+55;t.c=Math.random()<.5?1:3;place(t);S.list.push(t)}
+ }
+}
 const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest','snack'];
 function add_(o){
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
  // поле не заезжает в город ни одним краем
  if(o.k==='sheet'&&(townAt(S.d-o.y)>0||townAt(S.d-o.y-o.h)>0))return;
+ if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>BIG.includes(q.k)&&o.y>q.y-750&&o.y<q.y+(q.k==='sheet'?q.h:0)+750)))return;
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
  // еда не лежит на крыше: сдвигаем за дом
@@ -2385,7 +2424,10 @@ function add_(o){
  // где плывут льдины, нет ничего, кроме корма и утят: ни развилок, ни ледяных полей, даже краем
  if(!['food','kid'].includes(o.k)&&iceTouch(S.d-o.y-(o.h||o.ry||0),S.d-o.y+(o.ry||0)))return;
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
- if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);if(S.list.some(q=>nearLog(o,q)))return}
+ if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);
+  // мосткам мелочь не помеха (убираем её), иначе они почти не появляются
+  const small=o.k==='pier'?['food','floe','snack','kid','tuft','rock','stump','hat']:[];
+  if(S.list.some(q=>!small.includes(q.k)&&nearLog(o,q)))return;S.list=S.list.filter(q=>!(small.includes(q.k)&&nearLog(o,q)))}
  else if(S.list.some(q=>q.beam&&nearLog(q,(place(o),o))))return;
  // островок ни с чем не пересекается, и на него ничего не появляется
  if(o.k==='isle'){o.place(S.d-o.y);if(S.list.some(q=>nearIsle(o,q)))return}
@@ -2457,16 +2499,16 @@ function add_(o){
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
  // гнездо не появляется в болоте и в городе: переносим дальше
- {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<9400)S.next.nest+=9400-p;else if(p>12050&&p<15750)S.next.nest+=15800-p}
+ {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<22600)S.next.nest+=22600-p}
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
- ensureSnow();
+ ensureSnow();spawnPlan(step);
  for(const k in PREFABS)if((S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
-  if(P.retry&&!S.list.includes(o)){S.next[k]=350;continue}
+  if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
   const z=zoneAt(S.d+300);
   S.next[k]=rnd(...P.gap)*(P.coldShrinks?1-.7*cold():1)*((z==='city'?P.city:z==='village'?P.village??P.country:z==='swamp'?P.swamp??P.country:P.country)||1)
   // у рыбака всегда есть чем угостить: хлеб или кукуруза на берегу рядом с удочкой
@@ -3028,7 +3070,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.10';
+const VERSION='v0.40.12';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -3263,7 +3305,7 @@ function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();
  if(performance.now()-fbSoon<2500)pill('Feedback form is coming soon',W/2,704,UI.mint,15)}
 /** отладка: кнопки прыжка по локациям в паузе. Спрятаны (DEBUG=0); чтобы вернуть, поставить DEBUG=1 */
 const DEBUG=0;
-const WARPS=[['River',600],['Ice drift',2050],['Ice holes',150],['Snowfield',5150],['Swamp',7600],['Village',10500],['City',13800]]
+const WARPS=[['River',600],['Ice drift',2050],['Ice holes',150],['Snowfield',5150],['Swamp',7600],['Village',10500],['City',17500]]
  .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:136+Math.floor(i/3)*48,w:132,h:42}));
 function warp(q){
  const w0=Math.max(0,S.d-dy());S.d=w0-phase(w0)+q.p+dy();

@@ -30,7 +30,9 @@ function startLoop(n,b){const s=ac.createBufferSource(),k=ac.createGain();s.buff
 function loopTo(n,v){const L=loops[n];v=Math.round(v*50)/50;if(L&&L.t!==v){L.t=v;ramp(L.k.gain,v*LOOP_VOL[n],ZONE_LOOPS.includes(n)?FADE.zone:n==='slide'?FADE.slide:FADE.near)}}
 /** 0..1: насколько близко к утке ближайший объект этих типов */
 function near(...kinds){let v=0;for(const q of S.list||[])if(kinds.includes(q.k))v=Math.max(v,Math.min(1,1-(Math.abs(q.y-dy())-150)/400));return v}
-function loopTick(on){loopTo('boat',on?near('boat'):0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
+/** мотор: катер рядом или машина, едущая по мосту */
+function motor(){let v=near('boat');for(const q of S.list||[])if(q.k==='bridge')v=Math.max(v,q.carSeen*Math.max(0,Math.min(1,1-(Math.abs(q.y-dy())-150)/400)));return v}
+function loopTick(on){loopTo('boat',on?motor():0);loopTo('toxic',on?near('toxic'):0);loopTo('rapids',on?near('rapids','whirl'):0);
  // шаги по льду и снегу: только пока утка идёт
  loopTo('ice',on&&S.walk&&!S.glide&&!(S.fly>0)&&(S.moving||Math.abs(S.walkV||0)>8)?1:0);
  // скольжение по ледяной дорожке: чем быстрее, тем громче
