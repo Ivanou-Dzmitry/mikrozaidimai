@@ -1,0 +1,50 @@
+// Duck book: враги и меню утки.
+/** энциклопедия врагов: как спастись и интересный факт (по четыре на страницу) */
+const creature=(type,x,y,s)=>{g.save();g.translate(x,y);g.scale(s,s);type.prototype.body.call({st:'sit',walk:false,side:0,a:0},0,0,false);g.restore()};
+const ENEMIES=[
+ ['Fox','Bites the duck and grabs ducklings.','Stay away from the bank.',['It can hear a mouse moving','under deep snow.'],(x,y)=>creature(Fox,x,y+4,.85)],
+ ['Gull','Snatches ducklings.','Keep ducklings off its bank.',['Gulls can drink sea water:','glands remove the salt.'],(x,y)=>creature(Gull,x,y,.95)],
+ ['Catfish','Pulls ducklings under water.','Swim away when it shows up.',['It can taste with the skin','all over its body.'],(x,y)=>{g.save();g.translate(x,y);g.rotate(.5);picture(som,0,0,34);g.restore()}],
+ ['Pike','Bites and grabs, even under water.','Fly over or keep far away.',['A pike can swallow prey','half as long as itself.'],(x,y)=>{g.save();g.translate(x,y);g.scale(.4,.4);g.translate(-106,0);Pike.prototype.body.call({a:-Math.PI/2},0,0,true);g.restore()}],
+ ['Cat','Snatches ducklings from the bank.','Keep ducklings off its bank.',['Its whiskers help it feel','the way in the dark.'],(x,y)=>creature(Cat,x,y+4,.95)],
+ ['Rival drake','Pecks anyone who gets close.','Do not swim near a pair.',['In summer drakes turn brown','and look like females.'],(x,y)=>picture(drake,x,y,84)],
+ ['Fishing line','Tangles and hurts the duck.','Wait, go around or dive under.',['Lost line can stay in water','for hundreds of years.'],(x,y)=>{g.lineCap='round';g.strokeStyle=UI.ink;g.lineWidth=3;g.beginPath();g.moveTo(x-22,y-36);g.quadraticCurveTo(x+6,y-20,x+8,y+2);g.arc(x-4,y+12,15,-.6,Math.PI+.3);g.stroke();g.lineCap='butt';oval(x+6,y-6,8,11,UI.coral)}],
+ ['Boat','Crashes into the duck.','Move aside or dive under it.',['Boat waves can flood nests','built close to the water.'],(x,y)=>picture(boatPic,x,y,86)],
+ ['Whirlpool','Spins a lone duck, splits a family.','Fly away or swim around it.',['Some ducks spin in circles','to stir up food.'],(x,y)=>{g.save();g.translate(x,y);g.scale(.42,.42);Whirl.prototype.drawWhirl.call({x:0,y:0,held:true});g.restore()}],
+ ['Rapids','Four times slower and very tiring.','Fly over: same energy, much faster.',['Torrent ducks live among','waterfalls in the Andes.'],(x,y)=>{for(let i=0;i<14;i++)oval(x-30+hash(i*3)*60,y-18+hash(i*7)*36,4+hash(i)*7,3+hash(i)*5,i%2?'#ffffff':'#8fd0e8')}],
+ ['Rocks','Block the way near the bank.','Swim around, dive or fly over.',['Ducks swallow small stones','to help grind their food.'],(x,y)=>{for(const[dx,dy_,r]of[[0,0,22],[20,12,13],[-18,14,10]]){oval(x+dx,y+dy_,r,r*.76,'#56707f');oval(x+dx-r*.2,y+dy_-r*.2,r*.6,r*.4,'#7590a0')}}],
+ ['Side stream','Pushes the duck to the other bank.','Fly over, or paddle and tire.',['Ducks angle their bodies','to cross a fast current.'],(x,y)=>{g.lineCap='round';g.strokeStyle='#2f8fc4';g.lineWidth=5;for(const k of[-14,0,14]){g.beginPath();g.moveTo(x-28,y+k);g.quadraticCurveTo(x-4,y+k-8,x+26,y+k*1.3);g.stroke()}g.lineCap='butt'}],
+  ['Oil slick','Drifts at you and hurts.','Swim aside early or dive.',['Oil sticks to feathers','and lets cold water in.'],(x,y)=>{oval(x,y,32,25,'#1c181e');g.lineWidth=4;g.strokeStyle='#96809f';g.beginPath();g.ellipse(x,y,22,16,.3,0,7);g.stroke();g.strokeStyle='#5a9696';g.beginPath();g.ellipse(x+2,y,11,8,-.3,0,7);g.stroke()}],
+ ['Old car','Rusty wreck in dirty water.','Swim around it or dive under.',['Oil from one old car','can spoil lots of water.'],(x,y)=>picture(wreckPic,x,y,84)],
+ ['Sewage','Poisons the duck fast.','Never swim in the brown water.',['Dirt spoils waterproof feathers,','and the duck gets cold.'],(x,y)=>picture(bio,x,y,58)]];
+/** страница «меню утки»: что можно и что нельзя */
+const lettuce=(x,y)=>{oval(x,y,19,17,'#7fbf5a');oval(x-5,y-3,11,10,'#9ed474');g.strokeStyle='#e3f3cf';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y+14);g.lineTo(x-4,y-8);g.moveTo(x+1,y+4);g.lineTo(x+11,y-4);g.stroke()};
+const seeds=(x,y)=>{for(let i=0;i<8;i++){const a=x+Math.cos(i*2.4)*(3+i*1.8),b=y+Math.sin(i*2.4)*(3+i*1.6);oval(a,b,4,6,'#8a6a2c');oval(a,b-1,2.6,4,'#f2d27a')}};
+const MENU=[
+ ['Peas','village',(x,y)=>picture(peasPic,x,y,40)],['Corn','village, anglers',(x,y)=>picture(cornPic,x,y,42)],
+ ['Oats','city, a little',(x,y)=>picture(oatsPic,x,y,44)],['Carrot','village, city',(x,y)=>{g.save();g.translate(x,y);g.scale(1.3,1.3);carrotArt(0,0);g.restore()}],
+ ['Algae','river, swamp',(x,y)=>picture(algaePic,x,y,44)],['Snails','river, swamp',(x,y)=>picture(snailPic,x,y,22)],
+ ['Seeds','wild river',seeds],['Salad','village',lettuce]];
+/** сколько энергии даёт еда из меню (порядок как в MENU): береговая из VALUE, донная - за нырок */
+const MENU_EN=[VALUE[0][1],VALUE[1][1],VALUE[2][1],VALUE[4][1],...BOTTOM_EN,VALUE[5][1]];
+function menuPage(){
+ ink('Good for ducks',W/2,118,23,'#3f8f62',800);
+ MENU.forEach(([n,where,icon],i)=>{const x=36+(i%2)*238,y=132+(i>>1)*98;rr(x,y,230,90,22,'#f4e8d8');oval(x+46,y+45,34,34,'#d8efe0');icon(x+46,y+45);
+  ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left');
+  boltIcon(x+182,y+38,'#f0ac1c');ink('+'+MENU_EN[i],x+222,y+44,17,'#b9780a',800,'right')});
+ ink('Also: insects, worms, duckweed, small fish',W/2,546,17,UI.ink,700);
+ rr(36,568,468,276,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
+ picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
+ boltIcon(330,657,'#f0ac1c');ink('+16',346,664,19,'#b9780a',800,'left');heartIcon(418,657,'#e5483f');ink('−'+DAMAGE.bread,434,664,19,'#c22f27',800,'left');
+ ['Fills the belly,','but has little goodness.','It pollutes the water too.','And it does not count as food.'].forEach((t,k)=>ink(t,150,690+k*23,17,UI.ink,600,'left'));
+ ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
+function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
+ const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
+ ink(menu?'Duck menu':'Enemies',W/2,78,34,UI.ink,800);
+ const first=(S.book-1)*4;
+ if(menu)menuPage();else
+ ENEMIES.slice(first,first+4).forEach(([name,danger,tip,fact,icon],i)=>{const y=100+i*188;rr(36,y,468,176,24,'#f4e8d8');
+  oval(92,y+88,48,48,['#d8efe0','#ffe9b8','#d3ecfa','#fbdbe7'][i]);icon(92,y+88);
+  ink(name,154,y+31,22,UI.ink,800,'left');ink(danger,154,y+56,16,'#c22f27',800,'left');ink(tip,154,y+80,16,'#3f8f62',800,'left');
+  ink('Did you know?',154,y+112,14,UI.soft,800,'left');fact.forEach((t,k)=>ink(t,154,y+135+k*22,16,UI.ink,600,'left'))});
+ button(PREV,menu?'Enemies':S.book===pages?'Duck menu':'Page '+(S.book+1),UI.track,21);button(SHUT,'Got it',UI.sun,24)}

@@ -157,13 +157,14 @@ function add_(o){
  if(tutOn()&&TUT_CALM.includes(o.k))return; // во время обучения тихо
  // личная зона хищника: то, что ещё за краем экрана, убираем; на виду ничего не пропадает
  if(PREY.includes(o.k)&&S.list.some(h=>LAIR.includes(h.k)&&inLair(h,o.x,o.y)))return;
+ // чужая пара не плавает рядом с гнездом
+ if((o.k==='nest'||o.k==='pair')&&S.list.some(q=>q.k===(o.k==='nest'?'pair':'nest')&&Math.abs(q.y-o.y)<750))return;
+ // у гнезда хищник не селится
  if(LAIR.includes(o.k)){const inside=S.list.filter(q=>PREY.includes(q.k)&&inLair(o,q.x,q.y));
-  if(inside.some(q=>q.y>-30))return;S.list=S.list.filter(q=>!inside.includes(q))}
+  if(inside.some(q=>q.y>-30||q.k==='nest'))return;S.list=S.list.filter(q=>!inside.includes(q))}
  S.list.push(o)}
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
- // гнездо не появляется в болоте и в городе: переносим дальше
- {const p=phase(S.d+S.next.nest+130);if(p>4750&&p<22600)S.next.nest+=22600-p}
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова

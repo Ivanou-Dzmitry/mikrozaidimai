@@ -37,6 +37,6 @@ const PREFABS={
   wreck:  {type:Wreck, zones:['city'],  first:1900, gap:[2600,3600],  retry:true},
   oil:    {type:Oil,   zones:['city'],  first:2300,gap:[1100,1700],  retry:true},
   toxic:  {type:Toxic, zones:['city'],  first:1500,gap:[2600,3800],  retry:true},
-  nest:   {type:Nest, zones:['wild','village'],   first:1100,gap:[2200,3200], retry:true},
+  nest:   {type:Nest, zones:['wild','swamp','village'],   first:1100,gap:[2200,3200], retry:true},
   snack:  {type:Snack, zones:['village','city'],  first:420, gap:[380,650],   city:.7},
 };

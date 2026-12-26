@@ -50,9 +50,9 @@ const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)
 // Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
 const PLAN=[
- {from:9400, to:16000,start:500,step:1100,list:['house','pier','bridge','house','rod|cat|gull|nest','pier']},
+ {from:9400, to:16000,start:500,step:1100,list:['house','pier','nest','house','rod|cat|gull','bridge']},
  {from:16000,to:22600,start:500,step:1100,list:['bridge','boat','rod','wreck','oil','toxic']},
- {from:22600,to:25600,start:600,step:1100,list:['whirl','isle|rapids|catfish','fox|gull|nest']}];
+ {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
