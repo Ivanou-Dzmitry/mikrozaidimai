@@ -1,7 +1,7 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.12';
+const VERSION='v0.40.13';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -63,7 +63,7 @@ function playButton(r,icon,t,sub_,col){card(r.x,r.y,r.w,r.h,34,col);
  else{g.save();g.translate(x+11,y);g.scale(1.25,1.25);featherIcon(0,0);g.restore()}
  ink(t,x+34,r.y+41,30,UI.ink,800,'left');ink(sub_,r.x+r.w/2,r.y+64,15,'#6b4f3d',700)}
 function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
- if(logoPic.width){oval(W/2,114,76,76,UI.cream);g.drawImage(logoPic,W/2-68,46,136,136)}
+ if(flyPic.width){oval(W/2,114,76,76,UI.cream);picture(flyPic,W/2,114,88)} // значок игры: летящая утка
  ink('Mallard Story',W/2,238,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,274,20,UI.cream,600);
  ink('Choose your duck',W/2,311,23,'#ffe08a',800);
  const now=performance.now()/1000;
@@ -278,7 +278,9 @@ function ui(){
  // нырок — тычок по лапке: тонкое кольцо вокруг неё показывает воздух
  {const air=S.dive>0?S.dive/S.dur:S.air;g.lineCap='round';g.lineWidth=5;g.strokeStyle=air>=1&&!dry?UI.mint:UI.blue;g.globalAlpha=dry?.3:.9;
   if(air>0){g.beginPath();g.arc(kx-ox,ky-oy,55,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,air));g.stroke()}g.lineCap='butt';
-  ink('tap · Dive',kx-ox,ky-oy+49,13,UI.cream,800);g.globalAlpha=1}
+  // подпись под кругом кнопки, на тёмной подложке, чтобы читалась и на снегу
+  const ly=Math.min(H+OY-9,ky-oy+79);rr(kx-ox-40,ly-14,80,19,9,'rgba(30,45,60,.45)');
+  ink('tap · Dive',kx-ox,ly,13,UI.cream,800);g.globalAlpha=1}
  flyButton(b);
  const blocked=S.dive<=0&&ready&&!S.paused&&!!logAhead(),fh=S.dive<=0&&ready&&!S.paused&&!blocked?foodHere():0;
  if(blocked)hint(0,pawAt());
