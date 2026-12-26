@@ -1,19 +1,13 @@
 // Деревня: лодочные мостки (вместо брёвен) и кот на берегу.
-/** мостки: преграда, как бревно (поднырнуть или перелететь), только короче и с привязанной лодкой */
+const PIER={h:78,hh:30}; // высота картинки и половина высоты настила (для столкновения)
+/** мостки: преграда, как бревно (поднырнуть или перелететь), только короче и шире */
 class Pier extends Log {
-  init(){super.init();this.part=rnd(.32,.44)}
+  init(){super.init();this.part=rnd(.32,.44);this.hh=PIER.hh}
   drawFloating(){
-    const{y,x0,x1}=this,d=this.side?-1:1,a=Math.min(x0,x1),b=Math.max(x0,x1),bx=x1-d*34;
-    // лодка у мостков
-    oval(bx,y+40,44,17,'rgba(4,28,45,.3)');oval(bx,y+34,42,16,'#8a4f2c');oval(bx,y+32,34,10,'#c98a54');g.fillStyle='#6e3d20';g.fillRect(bx-6,y+23,12,19);
-    g.strokeStyle='#e8d8b0';g.lineWidth=2;g.beginPath();g.moveTo(bx+d*30,y+28);g.lineTo(x1-d*4,y+14);g.stroke();
-    // сваи и настил
-    g.fillStyle='rgba(4,28,45,.3)';g.fillRect(a,y+10,b-a,16);
-    for(let x=x1-d*8;d>0?x>a+10:x<b-10;x-=d*44)for(const k of[-1,1])oval(x,y+k*18,6,6,'#5d3f24');
-    g.fillStyle='#a9774a';g.fillRect(a,y-17,b-a,34);
-    g.strokeStyle='#6e4a2a';g.lineWidth=2;g.beginPath();for(let x=a+12;x<b;x+=14){g.moveTo(x,y-17);g.lineTo(x,y+17)}g.stroke();
-    g.fillStyle='#f4fbff';g.fillRect(a,y-18,b-a,4);
-    label('Pier',Math.max(30,Math.min(W-30,x1-d*24)),y-26)
+    const{y,x0,x1}=this,d=this.side?-1:1,w=Math.max(150,Math.abs(x1-x0)+12),h=PIER.h;
+    g.fillStyle='rgba(4,28,45,.28)';g.fillRect(Math.min(x1,x1-d*w)+6,y-h*.28,w-10,h*.72);
+    if(pierPic.width){g.save();g.translate(x1,y);g.scale(d,1);g.drawImage(pierPic,-w,-h/2,w,h);g.restore()}
+    label('Pier',Math.max(30,Math.min(W-30,x1-d*30)),y-h/2-8)
   }
 }
 /** Деревенский кот: ловит утят с берега. Долго прицеливается. */

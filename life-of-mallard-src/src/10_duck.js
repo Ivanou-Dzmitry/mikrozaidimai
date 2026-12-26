@@ -29,7 +29,7 @@ function fly(){if(S.mode!=='play'||S.paused||S.dive>0||S.fly>0)return;
 /** высота полёта 0..1: плавный взлёт и посадка */
 const lift=()=>S.fly>0?Math.min(1,Math.min(FLY.time-S.fly,S.fly)/.3):0;
 function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford&&!S.whirl&&!rapidsAt()){const log=logAhead(),f=log?0:foodHere();S.eat=f;S.dur=f?DIVE_TIME.food[f-1]:DIVE_TIME.empty;// под бревном: нырок длиннее и проносит утку на ту сторону
-  if(log){S.dur=.9;S.under=(logGap(log)+110)/.9}else S.under=0;
+  if(log){S.dur=.9;S.under=(logGap(log)+110+2*((log.hh||14)-14))/.9}else S.under=0;
   {const before=soaked();S.wet=Math.min(WET.max,(S.wet||0)+1);if(!before&&soaked())say('Feathers are wet! Preen on land')}
   S.dive=S.dur;S.air=0;splash(S.x,dy(),1);sfx('dive');
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
