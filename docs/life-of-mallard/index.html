@@ -20,11 +20,14 @@ canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none
 // Игра рисуется в поле 540x960 и масштабируется под экран.
 const c=document.getElementById('c'),g=c.getContext('2d');
 const W=540,H=960,BY=H-300;
-let K=1,OX=0,OY=0; // OX, OY: поля вокруг игрового поля на широких и высоких экранах
-function size(){const d=devicePixelRatio||1;K=Math.min(innerWidth/W,innerHeight/H);OX=Math.max(0,(innerWidth/K-W)/2);OY=Math.max(0,(innerHeight/K-H)/2);
- c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);g.setTransform(K*d,0,0,K*d,OX*K*d,OY*K*d)}
+let K=1,OX=0,OY=0,RX=0; // OX, OY: поля вокруг игрового поля на широких и высоких экранах; RX: поле до настоящего края экрана
+// frame: сколько реки и берега видно по бокам (как на iPad); дальше на компьютере мир уходит в голубоватый снег за fade пикселей.
+// maxPx: потолок разрешения холста, чтобы большие экраны не тормозили
+const WIDE={frame:100,fade:240,color:'190,216,236',maxPx:2.6e6};
+function size(){const d=Math.min(devicePixelRatio||1,Math.sqrt(WIDE.maxPx/Math.max(1,innerWidth*innerHeight)));K=Math.min(innerWidth/W,innerHeight/H);RX=Math.max(0,(innerWidth/K-W)/2);OX=Math.min(RX,WIDE.frame+WIDE.fade);OY=Math.max(0,(innerHeight/K-H)/2);
+ c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);g.setTransform(K*d,0,0,K*d,RX*K*d,OY*K*d)}
 /** залить весь экран вместе с полями */
-const fillAll=()=>g.fillRect(-OX-1,-OY-1,W+2*OX+2,H+2*OY+2);
+const fillAll=()=>g.fillRect(-RX-1,-OY-1,W+2*RX+2,H+2*OY+2);
 addEventListener('resize',size);size();
 let S,main=null,sx=0,sy=0,jx=0,jy=0;
 const keys={};
@@ -229,21 +232,16 @@ const kindAt=(w,side)=>townAt(w)>.5?4:swampAt(w)>.5?3:wildKind(w,side); // в б
 function sideLand(){
  if(OX<1)return;
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],off=S.d%16,snow=Math.min(1,S.snow||0)*.92,
+  snowed=col.map((h,k)=>k===4?h:'#'+[1,3,5].map((i,c)=>Math.round(parseInt(h.substr(i,2),16)*(1-snow)+[247,251,253][c]*snow).toString(16).padStart(2,'0')).join('')),
   top=off-32-Math.ceil(OY/16)*16;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,x0=side?W-1:-OX-1;
-  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side);g.fillStyle=col[k];g.fillRect(x0,y,OX+2,17);
-   if(snow>.02&&k!==4){g.globalAlpha=snow;g.fillStyle='#f7fbfd';g.fillRect(x0,y,OX+2,17);g.globalAlpha=1}
+  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side);g.fillStyle=snowed[k];g.fillRect(x0,y,OX+2,17);
     // смена грунта: край неровный, а не прямой полосой
-   if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snow>.5&&k!==4?'#f1f6f9':col[k]);
+   if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snowed[k]);
   // берега в поле нет: кромка проходит по краю поля
-   if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,col[k]);}}
-  for(let n=Math.floor((S.d-H-60-OY)/58);n<=(S.d+60+OY)/58;n++){const w=n*58,y=S.d-w,k=kindAt(w,side),x=X(-14-hash(n*7+side*11)*Math.max(0,OX-24));
-   if(k===4||inSnow(w))continue;
-   if(!(snow>.3||k<2))oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,'#a88f55');
-   if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
+   if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,snowed[k]);}}
  }
- // кочки на полях: та же сетка, что и на берегах
- for(const[x0,x1]of[[-OX,0],[W,W+OX]])lumps((x,y,r)=>(x<r||x>W-r)&&onShore(x,y,r)&&(S.snow>.3||kindAt(S.d-y,x<W/2?0:1)<2),x0,x1);
+ // по краям ничего не растёт и не лежит: только ровная земля, чтобы не отвлекать
 }
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
@@ -393,17 +391,18 @@ function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY){
  for(let j=Math.floor((S.d-y1-LUMP.h)/LUMP.h);j<=(S.d-y0+LUMP.h)/LUMP.h;j++)for(let i=Math.floor(x0/LUMP.w)-1;i<=x1/LUMP.w;i++){
   const n=j*37+i*101;if(hash(n+5)>LUMP.chance)continue;
   const r=26+hash(n+1)*16,gx=LUMP.w-r*2.3-4,gy=LUMP.h-r*1.15-4,x=(i+.5)*LUMP.w+(hash(n+2)-.5)*gx,y=S.d-(j+.5)*LUMP.h+(hash(n+3)-.5)*Math.max(0,gy);
+  if(OX>1&&x0===0&&(x<r*1.2||x>W-r*1.2))continue; // кочку не режем краем поля
   if(ok(x,y,r))snowLump(x,y,r,n)}}
 /** кочка помещается на берегу (сторона любая) целиком, вне воды */
 const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<edgeL(w)||x-r*.75>W-edgeR(w))};
 function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
-  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(E(S.d-y)+3),y);g.lineTo(X(0),H+32);g.fill();
+  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
-   if(e>24&&townAt(w)<.5&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;grassAt(snowPics[k],X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),S.d-w,sw)}}
+   if(e>24&&townAt(w)<.5&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
   }
- lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2); // поверх выпавшего снега
+ lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2,0,W); // поверх выпавшего снега
  for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
   !sh.holes.some(h=>((x-h.x)/(h.rx+r+14))**2+((y-sh.y-h.y)/(h.ry+r*.6+8))**2<1)&&x-r>edgeL(S.d-y)&&x+r<W-edgeR(S.d-y),0,W,sh.y,sh.y+sh.h);
  g.globalAlpha=1}
@@ -2042,7 +2041,7 @@ class Snowfield extends Entity {
     // сугробы и мягкие тени снега, лежат на месте реки
     // не на лунках и не на дорожках
     lumps((x,y,r)=>y>y0+10&&y<y1-10&&!o.holes.some(q=>Math.hypot(x-q.x,(y-y0-q.y)*1.2)<q.rx*2.1+r*.6)&&
-      !SNOWMAP.paths.some(p=>{const s=y0+o.h-p.from-y;return s>-70-r&&s<p.len+70+r&&Math.abs(x-pathX(p,Math.max(0,Math.min(p.len,s))))<46+r}),x0,x1,y0,y1);
+      !SNOWMAP.paths.some(p=>{const s=y0+o.h-p.from-y;return s>-70-r&&s<p.len+70+r&&Math.abs(x-pathX(p,Math.max(0,Math.min(p.len,s))))<46+r}),0,W,y0,y1);
     for(const p of SNOWMAP.paths)o.drawPath(p);
     g.restore();
     // кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой
@@ -2953,7 +2952,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.1';
+const VERSION='v0.40.2';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
@@ -3307,8 +3306,8 @@ function tutDraw(){
 let downAt=0,moved=0,lastTap=-1e9,tapX=0,tapY=0;
 // где сейчас палец (в координатах поля): там и рисуется джойстик
 let fx=W/2,fy=H-90;
-const finger=e=>{const q=c.getBoundingClientRect();fx=((e.clientX-q.left)/K-OX);fy=((e.clientY-q.top)/K-OY)};
-c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),b=btn();
+const finger=e=>{const q=c.getBoundingClientRect();fx=((e.clientX-q.left)/K-RX);fy=((e.clientY-q.top)/K-OY)};
+c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),b=btn();
  unlockSound();
  // любое попадание по кнопке щёлкает
  const hit=r=>{const h=x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;if(h)sfx('click');return h};
@@ -3332,7 +3331,7 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.cli
  // двойное касание в зоне джойстика (два коротких тычка подряд рядом) — взлёт
  if(y>H-210){if(e.timeStamp-lastTap<380&&Math.hypot(x-tapX,y-tapY)<80){lastTap=-1e9;fly()}downAt=e.timeStamp;moved=0;tapX=x;tapY=y}
  if(main===null&&y>H-210){main=e.pointerId;fx=x;fy=y;S.ty=0;sx=e.clientX;sy=e.clientY}});
-addEventListener('pointermove',e=>{if(e.pointerId===volDrag){const q=c.getBoundingClientRect();setVolume((((e.clientX-q.left)/K-OX)-VOL.x0)/(VOL.x1-VOL.x0));return}
+addEventListener('pointermove',e=>{if(e.pointerId===volDrag){const q=c.getBoundingClientRect();setVolume((((e.clientX-q.left)/K-RX)-VOL.x0)/(VOL.x1-VOL.x0));return}
  if(e.pointerId!==main||S.paused)return;finger(e);const dx=(e.clientX-sx)/K,my=(e.clientY-sy)/K;sx=e.clientX;sy=e.clientY;moved+=Math.abs(dx)+Math.abs(my);
  if(Math.abs(dx)>4)S.manual=.6; // игрок сам рулит вбок
  const k=S.walk||S.isle?.9:1.8;S.tx+=dx*k;S.ty=Math.max(-110,Math.min(60,S.ty+my*(S.walk||S.isle?.8:1.6)));
@@ -3342,9 +3341,9 @@ function drop(e){if(e&&e.pointerId===volDrag){volDrag=null;sfx('quack');return} 
  if(!e||e.pointerId===main){main=null;jx=jy=0}}
 addEventListener('pointerup',drop);
 // новую вкладку и полный экран браузер разрешает только на отпускании пальца
-c.addEventListener('pointerup',e=>{if(S.set!==1)return;const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),r=SETFB;
+c.addEventListener('pointerup',e=>{if(S.set!==1)return;const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),r=SETFB;
  if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)feedback()});
-c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
+c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);
 addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
@@ -3359,15 +3358,23 @@ let fps=0,fpsN=0,fpsFrom=0;
 function fpsMeter(t){fpsN++;if(t-fpsFrom>=500){fps=Math.round(fpsN*1000/(t-fpsFrom));fpsN=0;fpsFrom=t}
 }
 /** виньетка на всех экранах: тень от краёв, как размытая обводка; в углах полосы складываются и чуть темнее */
-function vignette(){const x=-OX-1,y=-OY-1,w=W+2*OX+2,h=H+2*OY+2,B=Math.min(w,h)*.17;
+function sides(){
+ if(RX<=WIDE.frame)return;
+ const n=Math.min(WIDE.fade,RX-WIDE.frame),rgb=WIDE.color,y=-OY-1,h=H+2*OY+2;
+ for(const d of[-1,1]){const x0=d<0?-WIDE.frame:W+WIDE.frame,x1=x0+d*n,v=g.createLinearGradient(x0,0,x1,0);
+  v.addColorStop(0,`rgba(${rgb},0)`);v.addColorStop(.35,`rgba(${rgb},.3)`);v.addColorStop(.7,`rgba(${rgb},.76)`);v.addColorStop(1,`rgb(${rgb})`);
+  g.fillStyle=v;g.fillRect(Math.min(x0,x1),y,n,h);
+  const rest=RX-WIDE.frame-n;if(rest>0){g.fillStyle=`rgb(${rgb})`;g.fillRect(d<0?-RX-1:x1-1,y,rest+2,h)}}}
+function vignette(){const x=-RX-1,y=-OY-1,w=W+2*RX+2,h=H+2*OY+2,B=Math.min(w,h)*.17,
+  wide=RX>WIDE.frame,rgb=wide?'74,128,170':'8,18,32',k=wide?.55:1; // по бокам голубой снег: тень мягче и синее, не мрачная
  for(const[x0,y0,x1,y1,rx,ry,rw,rh]of[[x,0,x+B,0,x,y,B,h],[x+w,0,x+w-B,0,x+w-B,y,B,h],[0,y,0,y+B,x,y,w,B],[0,y+h,0,y+h-B,x,y+h-B,w,B]]){
-  const v=g.createLinearGradient(x0,y0,x1,y1);v.addColorStop(0,'rgba(8,18,32,.42)');v.addColorStop(.4,'rgba(8,18,32,.17)');v.addColorStop(1,'rgba(8,18,32,0)');
+  const v=g.createLinearGradient(x0,y0,x1,y1);v.addColorStop(0,`rgba(${rgb},${.42*k})`);v.addColorStop(.4,`rgba(${rgb},${.17*k})`);v.addColorStop(1,`rgba(${rgb},0)`);
   g.fillStyle=v;g.fillRect(rx,ry,rw,rh)}}
 // restored: партия восстановлена после обновления страницы; если она ломает кадр, начинаем заново
 let restored=false;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04)||0;last=t;
  if(c.width<2&&innerWidth>0)size(); // страницу открыли в скрытой панели нулевого размера
- try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed()}}
+ try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();sides();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed()}}
 function start(d){if(d&&d.S&&d.S.v33){S=d.S;restored=true;for(const o of S.list)Object.setPrototypeOf(o,PREFABS[o.k].type.prototype)}else{S=fresh();seed()}requestAnimationFrame(loop)}
 // запуск ровно один раз: старую партию берём, только если она поднимается без ошибок
 let booted=false;

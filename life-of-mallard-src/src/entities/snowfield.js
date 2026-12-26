@@ -38,7 +38,7 @@ class Snowfield extends Entity {
     // сугробы и мягкие тени снега, лежат на месте реки
     // не на лунках и не на дорожках
     lumps((x,y,r)=>y>y0+10&&y<y1-10&&!o.holes.some(q=>Math.hypot(x-q.x,(y-y0-q.y)*1.2)<q.rx*2.1+r*.6)&&
-      !SNOWMAP.paths.some(p=>{const s=y0+o.h-p.from-y;return s>-70-r&&s<p.len+70+r&&Math.abs(x-pathX(p,Math.max(0,Math.min(p.len,s))))<46+r}),x0,x1,y0,y1);
+      !SNOWMAP.paths.some(p=>{const s=y0+o.h-p.from-y;return s>-70-r&&s<p.len+70+r&&Math.abs(x-pathX(p,Math.max(0,Math.min(p.len,s))))<46+r}),0,W,y0,y1);
     for(const p of SNOWMAP.paths)o.drawPath(p);
     g.restore();
     // кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой

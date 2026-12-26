@@ -87,21 +87,16 @@ const kindAt=(w,side)=>townAt(w)>.5?4:swampAt(w)>.5?3:wildKind(w,side); // в б
 function sideLand(){
  if(OX<1)return;
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],off=S.d%16,snow=Math.min(1,S.snow||0)*.92,
+  snowed=col.map((h,k)=>k===4?h:'#'+[1,3,5].map((i,c)=>Math.round(parseInt(h.substr(i,2),16)*(1-snow)+[247,251,253][c]*snow).toString(16).padStart(2,'0')).join('')),
   top=off-32-Math.ceil(OY/16)*16;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,x0=side?W-1:-OX-1;
-  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side);g.fillStyle=col[k];g.fillRect(x0,y,OX+2,17);
-   if(snow>.02&&k!==4){g.globalAlpha=snow;g.fillStyle='#f7fbfd';g.fillRect(x0,y,OX+2,17);g.globalAlpha=1}
+  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side);g.fillStyle=snowed[k];g.fillRect(x0,y,OX+2,17);
     // смена грунта: край неровный, а не прямой полосой
-   if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snow>.5&&k!==4?'#f1f6f9':col[k]);
+   if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snowed[k]);
   // берега в поле нет: кромка проходит по краю поля
-   if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,col[k]);}}
-  for(let n=Math.floor((S.d-H-60-OY)/58);n<=(S.d+60+OY)/58;n++){const w=n*58,y=S.d-w,k=kindAt(w,side),x=X(-14-hash(n*7+side*11)*Math.max(0,OX-24));
-   if(k===4||inSnow(w))continue;
-   if(!(snow>.3||k<2))oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,'#a88f55');
-   if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
+   if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,snowed[k]);}}
  }
- // кочки на полях: та же сетка, что и на берегах
- for(const[x0,x1]of[[-OX,0],[W,W+OX]])lumps((x,y,r)=>(x<r||x>W-r)&&onShore(x,y,r)&&(S.snow>.3||kindAt(S.d-y,x<W/2?0:1)<2),x0,x1);
+ // по краям ничего не растёт и не лежит: только ровная земля, чтобы не отвлекать
 }
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
