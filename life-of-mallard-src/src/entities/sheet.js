@@ -25,11 +25,11 @@ class Sheet extends Entity {
 const o=this;
 o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o.h-40;const n=o.solid?0:2+(Math.random()<.5);o.holes=[];for(let i=0;i<n;i++)o.holes.push({x:rnd(90,W-90),y:o.h*(i+.5)/n,rx:rnd(58,80),ry:rnd(44,56),got:0,f:rnd(0,3)|0});
   // корм только в одной-двух полыньях, остальные пустые
-  let fill=1+(Math.random()<.5);o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
+  let fill=Math.random()<.75?1:0;o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
   o.items=o.holes.map(h=>({x:h.x<W/2?rnd(W*.68,W-70):rnd(70,W*.32),y:h.y+rnd(-30,30),c:snackType(S.d+o.h-h.y),got:0}))
   const chunk=(x,dy,rr)=>{const q={k:'floe',x,dy,r:rr,a:rnd(0,6),jag:Math.random()<.5,p:[]};for(let i=0;i<7;i++)q.p.push(rnd(.9,1.08));return q};
   // затор: всего три-четыре льдины, для понимания
-  if(o.solid){const m=3+(Math.random()*2|0);o.items=[];for(let i=0;i<m;i++)o.items.push({x:rnd(90,W-90),y:o.h*(i+rnd(.3,.7))/m,c:snackType(S.d+o.h),got:0})}
+  if(o.solid){const m=1+(Math.random()*2|0);o.items=[];for(let i=0;i<m;i++)o.items.push({x:rnd(90,W-90),y:o.h*(i+rnd(.3,.7))/m,c:snackType(S.d+o.h),got:0})}
   
   o.pile=[];const np=3+(Math.random()<.5);for(let i=0;i<np;i++)o.pile.push(chunk((i+rnd(.25,.75))*W/np,-rnd(14,30),rnd(20,32)));
   o.loose=[];for(let i=0;i<2;i++)o.loose.push(chunk(rnd(90,W-90),i*95+rnd(0,40),rnd(12,24)));

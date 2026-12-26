@@ -79,7 +79,7 @@ const cornPic=img('UklGRuwWAABXRUJQVlA4WAoAAAAQAAAAigAAiwAAQUxQSNcIAAABsMb//yG31
 /** Сколько энергии в секунду возвращает отдых на островке */
 const ISLE_REST=.8;
 /** расход энергии в секунду: стоять, плыть, идти по отмели, идти по суше/снегу/льду, грести против течения. Полёт разовый: FLY.cost */
-const EFFORT={rest:.45,swim:1.4,ford:1.8,walk:2.2,current:2.2};
+const EFFORT={rest:.45,swim:2.2,ford:2.6,walk:3,current:3};
 /** расход сейчас: от «стою» до значения поверхности, смотря как сильно отклонён джойстик */
 const effort=(v,cur)=>{const push=v>0?Math.min(1,-S.ty/110):S.moving?.25:0;return EFFORT.rest+(EFFORT[S.walk?'walk':S.ford?'ford':cur?'current':'swim']-EFFORT.rest)*push};
 /** на отмели утка идёт по дну: медленнее, чем плывёт (1), но быстрее, чем по льду (0.5) */
@@ -90,14 +90,14 @@ const SHALLOW_SPEED=.72;
  */
 const CHANNEL={width:170,vary:38,amp:60,half:320}; // проход в ледяном поле: ширина width±vary, половина изгиба half
 /** Перелёт по кнопке Fly: цена в энергии, время (с), скорость вперёд (px/с) */
-const FLY={cost:25,overLog:6,time:1.2,speed:420};
+const FLY={cost:40,overLog:6,time:1.2,speed:420};
 /** Урон по здоровью. toxic: в секунду. */
 const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
 /** Время нырка за донным кормом по видам (водоросли, улитка, семена) и без корма, с */
 const DIVE_TIME={food:[1,.5,.75,.8],empty:.5};
 /** Шанс найти еду в пучке травы */
-const TUFT_CHANCE=.5;
-const FOOD=['Algae','Snail','Seeds'],BOTTOM_EN=[22,24,23]; // энергия за нырок по видам корма
+const TUFT_CHANCE=.25;
+const FOOD=['Algae','Snail','Seeds'],BOTTOM_EN=[16,17,16],BOTTOM_HP=8; // энергия и здоровье за нырок по видам корма
 const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на берегу и льду; вреден только хлеб (номер 3)
 /** польза берегового корма: [здоровье, энергия] */
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
@@ -201,8 +201,8 @@ const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)
 // Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
 const PLAN=[
- {from:9400, to:16000,start:500,step:1100,list:['house','pier','nest','house','rod|cat|gull','bridge']},
- {from:16000,to:22600,start:500,step:1100,list:['bridge','boat','rod','wreck','oil','toxic']},
+ {from:9400, to:16000,start:500,step:950,list:['house','pier','nest','house','rod|cat|gull','pike','bridge']},
+ {from:16000,to:22600,start:500,step:750,list:['bridge','boat','cat','rod','wreck','gull','oil','toxic']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
 /** пункты сценария в полосе реки (lo, hi] */
@@ -833,11 +833,11 @@ class Sheet extends Entity {
 const o=this;
 o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o.h-40;const n=o.solid?0:2+(Math.random()<.5);o.holes=[];for(let i=0;i<n;i++)o.holes.push({x:rnd(90,W-90),y:o.h*(i+.5)/n,rx:rnd(58,80),ry:rnd(44,56),got:0,f:rnd(0,3)|0});
   // корм только в одной-двух полыньях, остальные пустые
-  let fill=1+(Math.random()<.5);o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
+  let fill=Math.random()<.75?1:0;o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
   o.items=o.holes.map(h=>({x:h.x<W/2?rnd(W*.68,W-70):rnd(70,W*.32),y:h.y+rnd(-30,30),c:snackType(S.d+o.h-h.y),got:0}))
   const chunk=(x,dy,rr)=>{const q={k:'floe',x,dy,r:rr,a:rnd(0,6),jag:Math.random()<.5,p:[]};for(let i=0;i<7;i++)q.p.push(rnd(.9,1.08));return q};
   // затор: всего три-четыре льдины, для понимания
-  if(o.solid){const m=3+(Math.random()*2|0);o.items=[];for(let i=0;i<m;i++)o.items.push({x:rnd(90,W-90),y:o.h*(i+rnd(.3,.7))/m,c:snackType(S.d+o.h),got:0})}
+  if(o.solid){const m=1+(Math.random()*2|0);o.items=[];for(let i=0;i<m;i++)o.items.push({x:rnd(90,W-90),y:o.h*(i+rnd(.3,.7))/m,c:snackType(S.d+o.h),got:0})}
   
   o.pile=[];const np=3+(Math.random()<.5);for(let i=0;i<np;i++)o.pile.push(chunk((i+rnd(.25,.75))*W/np,-rnd(14,30),rnd(20,32)));
   o.loose=[];for(let i=0;i<2;i++)o.loose.push(chunk(rnd(90,W-90),i*95+rnd(0,40),rnd(12,24)));
@@ -1923,7 +1923,7 @@ function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((for
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
   init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
-    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}));this.holes.forEach(shapeHole)}
+    let fill=1;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}));this.holes.forEach(shapeHole)}
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */
   arm(k){const x=(FORK.half+W/2-FORK.bank)/2;return this.mid+(k?x:-x)}
@@ -2087,8 +2087,8 @@ function holeRing(x,y,rx,ry){if(!iceHole.width)return;const kx=rx/206,ky=ry/206;
 class Snowfield extends Entity {
   init(){
     this.h=SNOW.to-SNOW.from;this.x=W/2;this.y=-this.h;
-    // корм только в трёх лунках из четырёх
-    const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
+    // корм только в двух лунках из четырёх
+    const empty=new Set();while(empty.size<2)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
     const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
   }
@@ -2309,7 +2309,7 @@ const PREFABS={
   whirl:  {type:Whirl, zones:['wild'], first:1200, gap:[1600,2600], retry:true},
   boat:   {type:Boat, zones:['city'],   first:600, gap:[900,1600],  retry:true},
   floe:   {type:Floe,   first:500, gap:[600,900],   city:2.4, country:.8, swamp:2, coldShrinks:true},
-  food:   {type:Food,   first:120, gap:[220,340],   village:1.3, city:2.2},
+  food:   {type:Food,   first:120, gap:[440,680],   village:1.3, city:2.2},
   tuft:   {type:Tuft, zones:['wild','swamp','village'],   first:520, gap:[420,720],   city:1.6, swamp:.6},
   stump:  {type:Stump, zones:['swamp'],  first:300, gap:[230,420]},
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
@@ -2318,19 +2318,19 @@ const PREFABS={
   bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[1300,1800], city:1.8, retry:true},
   kid:    {type:Kid,    first:350, gap:[700,1100]},
   pier:   {type:Pier, zones:['village'],   first:500, gap:[900,1500],  retry:true},
-  cat:    {type:Cat, zones:['village'],    first:700, gap:[1300,2100], retry:true},
+  cat:    {type:Cat, zones:['village','city'],    first:700, gap:[1300,2100], retry:true},
   log:    {type:Log, zones:['wild','swamp'],    first:1900,gap:[1500,2300], retry:true},
   rod:    {type:Rod, zones:['village','city'],    first:800, gap:[1500,2500], city:.9, retry:true},
   catfish:{type:Catfish, zones:['wild','swamp'],first:1300,gap:[1800,2800], swamp:.45, retry:true},
   pair:   {type:Pair, zones:['wild'],   first:700, gap:[1300,2200], retry:true},
-  pike:   {type:Pike, zones:['wild','swamp'],first:2000,gap:[2400,3600], retry:true},
+  pike:   {type:Pike, zones:['wild','swamp','village'],first:2000,gap:[2400,3600], retry:true},
   gull:   {type:Gull,   first:1000,gap:[1700,2700], swamp:.6, retry:true},
   fox:    {type:Fox, zones:['wild'],    first:1700,gap:[2200,3400], retry:true},
   wreck:  {type:Wreck, zones:['city'],  first:1900, gap:[2600,3600],  retry:true},
   oil:    {type:Oil,   zones:['city'],  first:2300,gap:[1100,1700],  retry:true},
   toxic:  {type:Toxic, zones:['city'],  first:1500,gap:[2600,3800],  retry:true},
   nest:   {type:Nest, zones:['wild','swamp','village'],   first:1100,gap:[2200,3200], retry:true},
-  snack:  {type:Snack, zones:['village','city'],  first:420, gap:[380,650],   city:.7},
+  snack:  {type:Snack, zones:['village','city'],  first:420, gap:[760,1300],   city:.7},
 };
 
 // ===== 09_world.js =====
@@ -2556,7 +2556,7 @@ function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.
   S.dive=S.dur;S.air=0;splash(S.x,dy(),1);sfx('dive');
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
   const light=S.list.some(o=>o.light?.some(q=>!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55));
-  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?12:BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
+  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?8:BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
   S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
 /** что лежит на дне под уткой: 0 ничего, иначе вид корма + 1 */
 function foodHere(){const y=dy();for(const o of S.list){const f=o.foodBelow?.(y);if(f)return f}return 0}
@@ -2570,8 +2570,8 @@ function surface(){S.hold=S.oy;S.vy=0;
  splash(S.x,dy());if(!found)sfx('surface'); // с добычей звучит только еда, без всплеска поверх
 
  if(found){S.food++;sfx('pop'); // всплыла с добычей: один звук пузыря
-  if(S.lightFood){S.lightFood=0;feed(8,12);say('Snail: a light snack')}
-  else{learnFood(FOOD[found-1]);feed(12,BOTTOM_EN[found-1]);say(FOOD[found-1]+': lots of energy!')}
+  if(S.lightFood){S.lightFood=0;feed(5,8);say('Snail: a light snack')}
+  else{learnFood(FOOD[found-1]);feed(BOTTOM_HP,BOTTOM_EN[found-1]);say(FOOD[found-1]+': lots of energy!')}
   S.boost.n=Math.max(0,Math.round(S.boost.n-S.cost));if(S.loss)delete S.loss.energy}
  else if(S.eat&&S.eat<4)lose('energy',S.cost); // корм ушёл из-под клюва
 }
@@ -2580,9 +2580,10 @@ const left=(here)=>S.dive>0&&S.eat&&here?Math.max(0,S.dive/S.dur):1;
 
 // ===== 10b_fat.js =====
 // Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
-const FAT={food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10};
+const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10};
 const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
-const addFat=n=>{S.fat=(S.fat||0)+Math.round(n)};
+// половинки не теряются, а ждут следующей порции
+const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
 /** лишнее сверх полной шкалы уходит в жир */
 function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;S.fatNote=1}} // скажем после надписи о еде, отдельно
 const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
@@ -3071,7 +3072,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist()
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.14';
+const VERSION='v0.40.15';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};

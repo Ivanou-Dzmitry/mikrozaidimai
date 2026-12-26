@@ -1,7 +1,8 @@
 // Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
-const FAT={food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10};
+const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10};
 const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
-const addFat=n=>{S.fat=(S.fat||0)+Math.round(n)};
+// половинки не теряются, а ждут следующей порции
+const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
 /** лишнее сверх полной шкалы уходит в жир */
 function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;S.fatNote=1}} // скажем после надписи о еде, отдельно
 const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
