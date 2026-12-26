@@ -101,7 +101,6 @@ const s=this;
  g.fillStyle='#6fb4c9';g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y+s.h+E[i]-2);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]+11);g.fill();
  g.save();shape();
  g.fillStyle='#cfe7f1';g.fill('evenodd');g.clip('evenodd');
- for(let i=0;i<14;i++)oval((i*173)%W,s.y+(i*97)%s.h,40,12,'rgba(255,255,255,.55)');
  g.strokeStyle='rgba(90,140,165,.35)';g.lineWidth=2;for(let i=0;i<5;i++){const x=(i*131+40)%W,y=s.y+(i*83+30)%s.h;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y+14);g.lineTo(x+42,y+40);g.stroke()}
  g.restore();
  g.strokeStyle='#f4fbff';g.lineWidth=6;for(const h of s.holes){g.beginPath();g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2);g.stroke()}

@@ -87,15 +87,29 @@ function weather(dt){S.wxt+=dt;if(S.wxt>WX[S.wx].dur){S.wxt=0;S.wx=(S.wx+1)%WX.l
  S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.rain=to(S.rain||0,w.rain||0,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
 // под глубоким снегом корм на берегу и льду не достать
 const buried=()=>S.snow>.5;
-function mound(x,y){oval(x,y+7,24,12,'rgba(90,140,170,.3)');oval(x,y+3,23,13,'#fbfeff')}
+/** снежная кочка шириной около 2*rx с серединой в (x, y); seed - у какой из них торчит колосок (без seed - ни у какой) */
+function snowLump(x,y,rx,seed){const im=seed!==undefined&&hash(seed*31+7)<.16?snowMoundGrass:snowMound;if(!im.width)return;
+  const w=rx*2.3,k=w/im.width*1,h=im.height*k*.48;oval(x+3,y+w*.14,w*.42,w*.11,'rgba(120,165,195,.18)');g.drawImage(im,x-w/2,y+w*.24-h,w,h)} // кочка сплющена в овал
+/** все кочки на снегу стоят в узлах одной сетки, привязанной к реке, поэтому не наезжают друг на друга.
+    ok(x, y, r) говорит, есть ли в этом месте место для кочки с полушириной r; кто бы ни рисовал, кочка в узле одна и та же */
+const LUMP={w:150,h:100,chance:.62}; // кочки крупные и редкие
+function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY){
+ for(let j=Math.floor((S.d-y1-LUMP.h)/LUMP.h);j<=(S.d-y0+LUMP.h)/LUMP.h;j++)for(let i=Math.floor(x0/LUMP.w)-1;i<=x1/LUMP.w;i++){
+  const n=j*37+i*101;if(hash(n+5)>LUMP.chance)continue;
+  const r=26+hash(n+1)*16,gx=LUMP.w-r*2.3-4,gy=LUMP.h-r*1.15-4,x=(i+.5)*LUMP.w+(hash(n+2)-.5)*gx,y=S.d-(j+.5)*LUMP.h+(hash(n+3)-.5)*Math.max(0,gy);
+  if(ok(x,y,r))snowLump(x,y,r,n)}}
+/** кочка помещается на берегу (сторона любая) целиком, вне воды */
+const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<edgeL(w)||x-r*.75>W-edgeR(w))};
+function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
   for(let y=off-32;y<H+32;y+=16)g.lineTo(X(E(S.d-y)+3),y);g.lineTo(X(0),H+32);g.fill();
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
    if(e>24&&townAt(w)<.5&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;grassAt(snowPics[k],X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),S.d-w,sw)}}
-  for(let n=Math.floor((S.d-H-40)/70);n<=(S.d+40)/70;n++){const w=n*70,y=S.d-w,e=E(w);oval(X(e*hash(n*3+side)),y,14+hash(n+side)*18,8+hash(n*5)*6,'#e3eef4');oval(X(e*hash(n*3+side)),y-3,13+hash(n+side)*16,7+hash(n*5)*5,'#ffffff')}}
- for(const sh of S.list)if(sh.k==='sheet')for(let i=0;i<Math.floor(sh.h/38);i++){const x=40+hash(i*7+1)*(W-80),y=sh.y+20+hash(i*13+2)*(sh.h-40);
-  if(!inChannel(sh,x,y)&&!inChannel(sh,x-30,y)&&!inChannel(sh,x+30,y)&&!sh.holes.some(h=>((x-h.x)/(h.rx+36))**2+((y-sh.y-h.y)/(h.ry+22))**2<1)&&x>edgeL(S.d-y)&&x<W-edgeR(S.d-y))oval(x,y,24+hash(i)*22,9+hash(i*3)*7,'#fbfeff')}
+  }
+ lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2); // поверх выпавшего снега
+ for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
+  !sh.holes.some(h=>((x-h.x)/(h.rx+r+14))**2+((y-sh.y-h.y)/(h.ry+r*.6+8))**2<1)&&x-r>edgeL(S.d-y)&&x+r<W-edgeR(S.d-y),0,W,sh.y,sh.y+sh.h);
  g.globalAlpha=1}
 // путь снежинок копится по кадрам: если умножать всё время игры на силу снега, при смене погоды они бешено разгоняются
 let flakeFall=0,flakeDrift=0,flakeWind=18,flakeT=0;

@@ -1,6 +1,9 @@
 // Картинки. Метка img:... при сборке заменяется содержимым файла из assets/ (см. tools/build.py).
 const img=src=>{const i=new Image();i.src='data:image/webp;base64,'+src;return i};
 const som=img('{{img:som}}'); // сом
+const snowMound=img('{{img:mound}}'),snowMoundGrass=img('{{img:mound_grass}}'); // снежные кочки (картинки игрока), вторая - с колоском
+const iceHole=img('{{img:icehole}}'); // круглая лунка в снежном кольце (картинка игрока)
+const iceSlide=img('{{img:iceslide}}'); // ледяная дорожка со снежными краями и следами лапок (картинка игрока)
 const eggs=img('{{img:eggs}}'); // гнездо с яйцами
 const drake=img('{{img:drake}}'); // селезень
 const pic=img('{{img:duck_brown}}'); // бурая утка

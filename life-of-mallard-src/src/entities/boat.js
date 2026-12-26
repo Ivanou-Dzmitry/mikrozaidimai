@@ -1,5 +1,5 @@
 // Городская лодка: идёт навстречу, расталкивает лёд. Под ней можно только пронырнуть.
-const BW=128,BH=253;
+const BW=108,BH=268;
 function boatHit(o,x,y,pad){const rel=(y-o.y)/(BH/2);if(rel<-1.08||rel>1.08)return false;const hw=BW/2*(rel>.3?1-(rel-.3):1);return Math.abs(x-o.x)<hw+pad}
 /** Лодка шириной около трети канала. */
 class Boat extends Entity {

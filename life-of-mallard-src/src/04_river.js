@@ -72,9 +72,11 @@ function sideLand(){
    if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,col[k]);}}
   for(let n=Math.floor((S.d-H-60-OY)/58);n<=(S.d+60+OY)/58;n++){const w=n*58,y=S.d-w,k=kindAt(w,side),x=X(-14-hash(n*7+side*11)*Math.max(0,OX-24));
    if(k===4||inSnow(w))continue;
-   oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,snow>.3||k<2?'#dcebf3':'#a88f55');
+   if(!(snow>.3||k<2))oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,'#a88f55');
    if(hash(n*19+side*3)<.45){if(snow>.02){const p=hash(n*17+side)<.5?0:1;grassAt(snowPics[p],x,y+16,(p?104:82)*GRASS)}else if(k>1)tuft(x,y,12,GRASS)}}
  }
+ // кочки на полях: та же сетка, что и на берегах
+ for(const[x0,x1]of[[-OX,0],[W,W+OX]])lumps((x,y,r)=>(x<r||x>W-r)&&onShore(x,y,r)&&(S.snow>.3||kindAt(S.d-y,x<W/2?0:1)<2),x0,x1);
 }
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
@@ -104,17 +106,17 @@ function banks(){
     g.strokeStyle='#2f3a44';g.lineWidth=3;g.beginPath();g.moveTo(X(e-10),y);g.lineTo(X(e-10),y+46);g.stroke();oval(X(e-10),y,4,4,'#2f3a44');
     if(n%5===0){const lx=X(e-24);oval(lx,y,19,19,'rgba(255,214,110,.3)');oval(lx,y,8,8,'#2f3a44');oval(lx,y,5,5,'#ffe08a')}
     else if(n%5===2){const bx=side?W-20:6;g.fillStyle='#7a4a2a';g.fillRect(bx,y,14,34);g.fillStyle='#5d3820';g.fillRect(bx+(side?10:0),y,4,34)}}
-   else if(k===0){if(n%2===0)drift(x,y,16+q2*22,n);if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
-   else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke();oval(X(e*q2),y+20,14,5,'rgba(255,255,255,.7)')}
+   else if(k===0){if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
+   else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke()}
    else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
    else if(!(zoneAt(w)==='village'&&n%6>1&&n%6<5)){ // редко: берег не должен быть сплошной травой; крыши не закрываем
     if(q2<.4){const tx=X(Math.min(q*(e-14),e-36));grass.push([y,()=>tuft(tx,y,12,GRASS),tx])}
     if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
   }
+  if(side)lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)<2,0,W); // кочки вечного снега
   for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
 }
-function drift(x,y,s,n){const path=d=>{g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2,q=.7+hash(n*17+k)*.5;g.lineTo(x+Math.cos(a)*s*q,y+d+Math.sin(a)*s*q*.6)}g.closePath()};g.fillStyle='#cddbe4';path(7);g.fill();g.fillStyle='#fbfdfe';path(0);g.fill()}
 function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.4:5)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
   g.save();g.translate(x+(hash(k*5+2)-.5)*14,y+4);if(q<.5)g.scale(-1,1);grassAt(grassPics[n],0,0,w);g.restore()}
 const GRASS=1.6; // во сколько раз крупнее кусты на берегах
