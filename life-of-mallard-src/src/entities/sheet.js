@@ -18,7 +18,7 @@ function channelAim(){const y=dy();for(const s of S.list)if(s.k==='sheet'&&s.ch&
 /** стоит ли точка на льду (не в полынье и не в проходе) */
 function onIce(x,y){if(S.list.some(s=>s.k==='snowfield'&&s.covers(x,y)))return true;if(S.list.some(s=>s.k==='fork'&&s.icy(x,y)))return true;for(const s of S.list)if(s.k==='sheet'&&y>s.y&&y<s.y+s.h&&!inChannel(s,x,y)&&!s.holes.some(h=>inHole(s,h,x,y)))return true;return false}
 /** середина прохода сверху вниз, точками: из них рисуются плавные кромки */
-function chanLine(s){const P=[],end=s.h+22;for(let ly=0;ly<end;ly+=8)P.push([chanX(s,s.y+ly),s.y+ly]);P.push([chanX(s,s.y+end),s.y+end]);return P}
+function chanLine(s){const P=[],end=s.h+22;for(let ly=-24;ly<end;ly+=8)P.push([chanX(s,s.y+ly),s.y+ly]);P.push([chanX(s,s.y+end),s.y+end]);return P}
 /** Поле льда. solid: сплошное, без воды. */
 class Sheet extends Entity {
   init(){
@@ -33,7 +33,7 @@ o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o
   
   o.pile=[];const np=3+(Math.random()<.5);for(let i=0;i<np;i++)o.pile.push(chunk((i+rnd(.25,.75))*W/np,-rnd(14,30),rnd(20,32)));
   o.loose=[];for(let i=0;i<2;i++)o.loose.push(chunk(rnd(90,W-90),i*95+rnd(0,40),rnd(12,24)));
-  o.edge=[];for(let i=0;i<=20;i++)o.edge.push(i%2?rnd(-4,8):rnd(8,28))
+  o.top=[];for(let i=0;i<=20;i++)o.top.push(i%2?rnd(-3,6):rnd(7,20));o.edge=[];for(let i=0;i<=20;i++)o.edge.push(i%2?rnd(-4,8):rnd(8,28))
   if(o.solid){
    // с одной стороны — проход по воде (дольше путь, лёгкая еда), с другой — лёд (сытная еда)
    o.ch={side:Math.random()<.5?0:1,x:0,amp:CHANNEL.amp,half:CHANNEL.half,ph:rnd(0,6)};
@@ -50,7 +50,7 @@ if(o.ch){
  const L=0,R=0,max=CHANNEL.width+CHANNEL.vary; // берега у поля расступаются (fieldAt), вся ширина наша
  const d=o.ch.side,free=W-L-R;
  o.ch.amp=Math.max(30,Math.min(CHANNEL.amp,(free-max-90)/2));o.ch.half=CHANNEL.half*o.ch.amp/CHANNEL.amp; // наклон тот же
- const inset=4+max/2+o.ch.amp,outer=inset+o.ch.amp+max/2; // середина прохода и его дальний край от берега
+ const inset=40+max/2+o.ch.amp,outer=inset+o.ch.amp+max/2; // середина прохода и его дальний край от берега
  o.ch.x=d?W-R-inset:L+inset;
  const ice=outer+Math.max(36,(free-outer)/2); // середина ледяной полосы, от берега прохода
  for(const i of o.items)i.x=(d?W-R-ice:L+ice)+i.dx*.5;
@@ -94,7 +94,7 @@ this.drawSheet();if(!buried())for(const i of o.items||[])if(!i.got){if(i.rich){g
   }
   drawSheet(){
 const s=this;
- const E=s.edge,n=E.length-1,shape=()=>{g.beginPath();g.moveTo(0,s.y);g.lineTo(W,s.y);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]);g.closePath();for(const h of s.holes){g.moveTo(h.x+h.rx,s.y+h.y);g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2)}};
+ const E=s.edge,n=E.length-1,shape=()=>{g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y-s.top[i]);for(let i=n;i>=0;i--)g.lineTo(i*W/n,s.y+s.h+E[i]);g.closePath();for(const h of s.holes){g.moveTo(h.x+h.rx,s.y+h.y);g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2)}};
  const cut=s.ch?chanLine(s):null;g.save();
  if(cut){g.beginPath();g.rect(-20,s.y-20,W+40,s.h+80);for(const [x,y] of cut)g.lineTo(x-CHANNEL.width/2,y);for(let i=cut.length-1;i>=0;i--)g.lineTo(cut[i][0]+CHANNEL.width/2,cut[i][1]);g.closePath();g.clip('evenodd')}
  // толщина льда вдоль рваного края
@@ -105,7 +105,7 @@ const s=this;
  g.strokeStyle='rgba(90,140,165,.35)';g.lineWidth=2;for(let i=0;i<5;i++){const x=(i*131+40)%W,y=s.y+(i*83+30)%s.h;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y+14);g.lineTo(x+42,y+40);g.stroke()}
  g.restore();
  g.strokeStyle='#f4fbff';g.lineWidth=6;for(const h of s.holes){g.beginPath();g.ellipse(h.x,s.y+h.y,h.rx,h.ry,0,0,Math.PI*2);g.stroke()}
- g.fillStyle='#f4fbff';g.fillRect(0,s.y-3,W,6);g.strokeStyle='#f4fbff';g.lineWidth=4;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y+s.h+E[i]);g.stroke();
+ g.strokeStyle='#f4fbff';g.lineWidth=6;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y-s.top[i]);g.stroke();g.lineWidth=4;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(i*W/n,s.y+s.h+E[i]);g.stroke();
  g.restore();
  // кромки прохода
  if(cut)for(const k of[-1,1])for(const [col,w,off] of[['#6fb4c9',9,0],['#f4fbff',5,k*3]]){g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.beginPath();for(const [x,y] of cut)g.lineTo(x+k*CHANNEL.width/2+off,y);g.stroke()}

@@ -11,7 +11,8 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.cli
    if(S.mode==='play'){S.paused=false;tutStart()}else if(S.mode==='start')go()}return}
  if(S.book){if(hit(SHUT))S.book=0;else if(hit(PREV))S.book=S.book%(Math.ceil(ENEMIES.length/4)+1)+1;return}
  if(S.badges){badgesTap(hit);return}
- if(S.set){if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(SETN)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}else if(hit(SETOK))S.set=0;return}
+ if(S.set===2){if(hit(AUBACK))S.set=1;return}
+ if(S.set){if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(hit(SETN)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}else if(hit(SETAU))S.set=2;else if(hit(SETFB)){}else if(hit(SETOK))S.set=0;return}
  if(S.mode==='start'){const i=CARDS.findIndex(c=>x>=c.x&&x<=c.x+CW&&y>=c.y&&y<=c.y+CH);if(i>=0){S.skin=i;sfx('click')}else if(hit(PLAY)){S.relax=0;go()}else if(hit(CALM)){S.relax=1;go()}else if(hit(HOW))S.help=1;else if(hit(BOOK))S.book=1;else if(hit(MEDALS))S.badges=1;else if(hit(SETB))S.set=1;return}
  // пока есть хоть немного жира, заново только по кнопке: случайный тап не сотрёт партию
  if(S.mode==='over'){if(S.ot>.8){if(hit(REVIVE)&&S.fat>0)revive();else if(!(S.fat>0)||hit(AGAINB))go()}return}
@@ -35,7 +36,9 @@ function drop(e){if(e&&e.pointerId===volDrag){volDrag=null;sfx('quack');return} 
  if(e&&e.pointerId===main&&e.timeStamp-downAt<260&&moved<18)lastTap=e.timeStamp; // это был тычок, а не руление
  if(!e||e.pointerId===main){main=null;jx=jy=0}}
 addEventListener('pointerup',drop);
-// полный экран браузер разрешает только на отпускании пальца
+// новую вкладку и полный экран браузер разрешает только на отпускании пальца
+c.addEventListener('pointerup',e=>{if(S.set!==1)return;const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),r=SETFB;
+ if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)feedback()});
 c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-OX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);

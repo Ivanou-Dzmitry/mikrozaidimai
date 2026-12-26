@@ -39,7 +39,7 @@ const ZONES={
  wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},
  village:{warm:2, snow:.8,msg:['Village','Piers and snacks. Gulls, cats, anglers'],soon:['pier','cat','rod','snack']},
- city:   {warm:6, snow:.3,msg:['City canal','Warm, but boats, lines and sewage'],soon:['rod','toxic','boat','snack']}};
+ city:   {warm:6, snow:.3,msg:['City canal','Warm, but boats, lines and sewage'],soon:['rod','toxic','boat','snack','oil']}};
 // погода по кругу: ясно, снег, мокрый снег, дождь, ясно, мороз, снег с морозом
 const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
  {n:'Snowfall',s:'Food on the banks is buried. Dive!',t:-7,snow:1,frost:0,dur:45},

@@ -62,6 +62,7 @@ function draw(){
  layer('drawIce');        // ледяные поля
  drawCurrent();           // быстрые полоски в узких местах
  layer('drawToxic');
+ layer('drawOil');       // нефтяные пятна
  layer('drawWhirl');     // воронки
  layer('drawRapids');    // пена порога
  layer('drawFishBody');
@@ -93,6 +94,7 @@ function draw(){
  layer('drawBridge');
  sideLand();              // поля широкого экрана
  boughs(false);           // голые ветви над болотом
+ mist();                  // туман
  weatherFx();
  drawOverlays();
 }

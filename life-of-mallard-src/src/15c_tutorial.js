@@ -1,7 +1,7 @@
 // Обучение в первой игре: по одной подсказке, шаг засчитывается, когда игрок сделал это сам.
 const SKIP={x:205,y:272,w:130,h:40};
 /** чего не должно появляться, пока игрок учится */
-const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','pair','whirl','pike','rapids','fork','inflow'];
+const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','oil','pair','whirl','pike','rapids','fork','inflow'];
 const TUT=[
  {text:()=>['Drag the paw up','to swim forward'],done:t=>S.d-t.d>450},
  {text:()=>['Move the paw left or right','to steer'],done:t=>Math.abs(S.x-t.x)>90},

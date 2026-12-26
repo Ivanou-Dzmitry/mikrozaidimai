@@ -42,7 +42,15 @@ const openMask=n=>{if(n<1)return 0;const r=Math.abs(Math.sin(n*91.73+3.1)*43758.
 function openAt(side,w){const t=w/VARIETY.len,n=Math.floor(t),bit=side+1,v=m=>openMask(m)&bit?1:0,
  k=Math.max(0,Math.min(1,(t-n)*VARIETY.len/VARIETY.soft)),s=k*k*(3-2*k);return v(n-1)+(v(n)-v(n-1))*s}
 const openNear=(side,w)=>[-220,0,220].some(k=>openAt(side,w+k)>.02);
-const bank=(e,w,side)=>{const k=Math.max(widen(w),driftAt(w)),a=e+(16-e)*k,b=Math.max(bayAt(w),fieldAt(w),driftAt(w),openAt(side,w),snowAt(w));return a+(-14-a)*b};
+/** плавные изгибы кромки: за городом берег нигде не идёт по линейке */
+/** 0..1: участки с зубчатой кромкой чередуются с плавными */
+const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.min(1,(t-n)*6);return v(n-1)+(v(n)-v(n-1))*k};
+const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
+/** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
+const bank=(e,w,side)=>{const c=townAt(w),r=ripple(w,side),k=widen(w),kd=Math.max(k,driftAt(w)),a=e+(16-e)*kd+r,
+ soft=Math.max(driftAt(w),openAt(side,w),snowAt(w)),open=(21+11*Math.sin(w/85+side*2.6)+r)*(1-c)-14*c,v=a+(open-a)*soft,
+ ice=20+9*Math.sin(w/70+side*2)+r; // у ледяного поля берег тоже извилистый
+ const u=v+(ice-v)*fieldAt(w);return u+(-14-u)*bayAt(w)};
 const edgeL=w=>bank(bankL(w),w,0),edgeR=w=>bank(bankR(w),w,1);
 const water_=(x,y,m)=>Math.max(edgeL(S.d-y)+m,Math.min(W-edgeR(S.d-y)-m,x));
 const onBank=(x,y)=>x<edgeL(S.d-y)-8||x>W-edgeR(S.d-y)+8;
@@ -61,7 +69,7 @@ function sideLand(){
     // смена грунта: край неровный, а не прямой полосой
    if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snow>.5&&k!==4?'#f1f6f9':col[k]);
   // берега в поле нет: кромка проходит по краю поля
-   if(E(S.d-y)<4){g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(hash(Math.round((S.d-y)/16)+side)*7),y+17);g.stroke()}}
+   if(E(S.d-y)<4){oval(X(-2),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*11,13,col[k]);}}
   for(let n=Math.floor((S.d-H-60-OY)/58);n<=(S.d+60+OY)/58;n++){const w=n*58,y=S.d-w,k=kindAt(w,side),x=X(-14-hash(n*7+side*11)*Math.max(0,OX-24));
    if(k===4||inSnow(w))continue;
    oval(x,y,14+hash(n+side)*18,8+hash(n*5)*6,snow>.3||k<2?'#dcebf3':'#a88f55');
@@ -70,7 +78,7 @@ function sideLand(){
 }
 function banks(){
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
- for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?hash(Math.round(w/16)+side*91)*11-4:0),X=v=>side?W-v:v,off=S.d%16;
+ for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
   const warm=S.list.find(q=>q.k==='toxic'&&q.side===side),kind=y=>{const k=kindAt(S.d-y,side);return k<2&&warm&&Math.abs(y-warm.y)<warm.ry+30?2:k};
   for(let y=off-32-Math.ceil(OY/16)*16;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue; // на снежном поле берегов нет
@@ -85,7 +93,7 @@ function banks(){
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
-   if(e<24)continue; // в устье старицы берега нет
+   if(e<24||inSnow(w))continue; // в устье старицы берега нет
    if(k!==4&&zoneAt(w)==='village'&&e>44){ // деревня: крыши домов
     if(n%6===3&&e>66){const hx=X(Math.max(24,(e-30)*.5));g.fillStyle='rgba(20,40,55,.25)';g.fillRect(hx-20,y-18,46,52);g.fillStyle=n%12===3?'#c8553d':'#4f7a8a';g.fillRect(hx-23,y-26,46,52);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(hx-23,y-26,23,52);g.fillStyle='#5d3820';g.fillRect(hx+8,y-20,8,8)}}
    if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}

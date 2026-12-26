@@ -72,7 +72,7 @@ function ripples(){
 const murk=swampAt;
 const murkyAt=w=>murk(w)>.5;
 function drawMurk(){
- for(let y=-((8-S.d%8)%8)-8;y<H+8;y+=8){const s=murk(S.d-y);if(s>0){g.fillStyle='rgba(112,108,62,'+(.62*s)+')';g.fillRect(0,y,W,8)}}
+ for(let y=-((8-S.d%8)%8)-8-Math.ceil(OY/8)*8;y<H+8+OY;y+=8){const s=murk(S.d-y);if(s>0){g.fillStyle='rgba(112,108,62,'+(.62*s)+')';g.fillRect(-OX-1,y,W+2*OX+2,8)}}
  // взвесь: мутные клубы, плывут вместе с миром
  for(let i=0;i<26;i++){const y=(i*149+S.d+S.t*14)%(H+160)-80,x=(i*211)%W+Math.sin(S.t*.4+i)*16,s=murk(S.d-y);
   if(s>0)oval(x,y,34+i%4*12,16+i%3*7,i%2?'rgba(140,128,70,'+(.22*s)+')':'rgba(70,72,44,'+(.2*s)+')')}

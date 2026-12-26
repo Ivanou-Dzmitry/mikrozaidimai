@@ -1,10 +1,10 @@
 // Интерфейс: стартовый экран, правила, шкалы-кружки, кнопки, джойстик, пауза.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.37';
+const VERSION='v0.38.0';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:568,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
+const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:656,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -25,10 +25,15 @@ function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,'rgba(20,50,70,.22)');rr(x,
 function ink(t,x,y,px,col=UI.ink,weight=700,align='center'){g.fillStyle=col;g.font=weight+' '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign=align;g.fillText(t,x,y)}
 function button(r,t,col,px=22,tcol=UI.ink){card(r.x,r.y,r.w,r.h,r.h/2,col);ink(t,r.x+r.w/2,r.y+r.h/2+px*.36,px,tcol,800)}
 function outline(x,y,w,h,r,col,width){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.stroke()}
+/** выбранная утка в меню живая: время от времени поворачивает голову и дёргает хвостиком */
+function menuDuck(i,x,y,h,now){const pf=ART[i?'drake':'duck'];if(!prefabReady(pf))return false;
+ const k=(now%4.6)/1.5,head=k<1?24*Math.sin(k*Math.PI)*(Math.floor(now/4.6)%2?-1:1):0,q=((now+1.8)%3.3)/.55,tail=q<1?16*Math.sin(q*Math.PI*6)*(1-q):0;
+ g.save();g.translate(x-h*pf.w/pf.h/2,y);g.scale(h/pf.h,h/pf.h);drawPrefab(g,pf,0,{land:true,turn:{head,tail}});g.restore();return true}
 /** карточка выбора: выбранная приподнята, с галочкой и бегущим бликом; на другой подсказка «нажми» */
 function duckCard(c,i,now){const on=S.skin===i,im=i?drake:pic,x=c.x,y=c.y-(on?4:0);
  card(x,y,CW,CH,30,on?UI.cream:'rgba(255,247,234,.62)');
- if(im.width){const h=168,w=h*46/105;g.drawImage(im,x+CW/2-w/2,y+12+(on?Math.sin(now*2.2)*2:0),w,h)}
+ const dh=168,top=y+12+(on?Math.sin(now*2.2)*2:0);
+ if(!(on&&menuDuck(i,x+CW/2,top,dh,now))&&im.width){const w=dh*46/105;g.drawImage(im,x+CW/2-w/2,top,w,dh)}
  ink(c.n,x+CW/2,y+CH-34,18,UI.ink,800);ink(on?'Selected':'Tap to choose',x+CW/2,y+CH-12,15,on?'#3f8a61':'#7d6453',on?800:600);
  if(!on)return;
  // блик раз в 2,4 с: косая светлая полоса внутри карточки
@@ -54,7 +59,7 @@ function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  g.fillStyle=UI.mint;g.beginPath();g.moveTo(mx-20,576);g.lineTo(mx,558);g.lineTo(mx+20,576);g.closePath();g.fill();
  ink(sel.n,W/2,602,17,'#3f8a61',800);ink(about[0],W/2,632,20);ink(about[1],W/2,658,20);
  playButton(PLAY,'play','PLAY','adventure',UI.sun);playButton(CALM,'feather','RELAX','explore, no enemies','#b9e6f7');iconButton(BOOK,'book','Duck book',UI.mint,21);iconButton(MEDALS,'badge','My badges',UI.mint,21);iconButton(HOW,'help','How to play',UI.cream,19);iconButton(SETB,'gear','Settings',UI.cream,19);fsButton(FULL);
- ink(VERSION,W/2,944,15,'rgba(255,247,234,.7)',600)}
+ ink(COPYRIGHT+' · '+VERSION,W/2,945,12,'rgba(255,247,234,.7)',400)}
 const RULES=[
  ['Move','Drag the paw up to swim, sideways to steer.'],
  ['Dive','Tap Dive to find food under water.'],
@@ -85,6 +90,7 @@ const ENEMIES=[
  ['Rapids','Four times slower and very tiring.','Fly over: same energy, much faster.',['Torrent ducks live among','waterfalls in the Andes.'],(x,y)=>{for(let i=0;i<14;i++)oval(x-30+hash(i*3)*60,y-18+hash(i*7)*36,4+hash(i)*7,3+hash(i)*5,i%2?'#ffffff':'#8fd0e8')}],
  ['Rocks','Block the way near the bank.','Swim around, dive or fly over.',['Ducks swallow small stones','to help grind their food.'],(x,y)=>{for(const[dx,dy_,r]of[[0,0,22],[20,12,13],[-18,14,10]]){oval(x+dx,y+dy_,r,r*.76,'#56707f');oval(x+dx-r*.2,y+dy_-r*.2,r*.6,r*.4,'#7590a0')}}],
  ['Side stream','Pushes the duck to the other bank.','Fly over, or paddle and tire.',['Ducks angle their bodies','to cross a fast current.'],(x,y)=>{g.lineCap='round';g.strokeStyle='#2f8fc4';g.lineWidth=5;for(const k of[-14,0,14]){g.beginPath();g.moveTo(x-28,y+k);g.quadraticCurveTo(x-4,y+k-8,x+26,y+k*1.3);g.stroke()}g.lineCap='butt'}],
+  ['Oil slick','Drifts at you and hurts.','Swim aside early or dive.',['Oil sticks to feathers','and lets cold water in.'],(x,y)=>{oval(x,y,32,25,'#1c181e');g.lineWidth=4;g.strokeStyle='#96809f';g.beginPath();g.ellipse(x,y,22,16,.3,0,7);g.stroke();g.strokeStyle='#5a9696';g.beginPath();g.ellipse(x+2,y,11,8,-.3,0,7);g.stroke()}],
  ['Sewage','Poisons the duck fast.','Never swim in the brown water.',['Dirt spoils waterproof feathers,','and the duck gets cold.'],(x,y)=>picture(bio,x,y,58)]];
 /** страница «меню утки»: что можно и что нельзя */
 const lettuce=(x,y)=>{oval(x,y,19,17,'#7fbf5a');oval(x-5,y-3,11,10,'#9ed474');g.strokeStyle='#e3f3cf';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y+14);g.lineTo(x-4,y-8);g.moveTo(x+1,y+4);g.lineTo(x+11,y-4);g.stroke()};
@@ -189,12 +195,27 @@ function speakerIcon(x,y,on){g.save();g.translate(x,y);g.strokeStyle=g.fillStyle
 function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
  card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
  rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
-/** настройки до начала игры: звук и подписи */
-function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(50,276,W-100,384,34);
+/** ссылка на Google-форму отзывов: пока пусто, кнопка честно пишет «скоро» */
+const FEEDBACK_URL='';
+let fbSoon=-1e9;
+function feedback(){if(FEEDBACK_URL)window.open(FEEDBACK_URL,'_blank','noopener');else fbSoon=performance.now()}
+const COPYRIGHT='© frosofco.com, 2026';
+/** авторы звуков: первая часть имени исходного файла с Pixabay */
+const SOUND_AUTHORS=['freesound_community','soul_serenity_sounds','dragon-studio','universfield','spinopel','stepir44','mixtified_yt','u_up4clmd95a'];
+/** настройки до начала игры: звук, подписи, отзыв и авторы (S.set=2) */
+function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(50,276,W-100,462,34);
+ if(S.set===2){ink('Authors',W/2,332,34,UI.ink,800);
+  ink('Dzmitry Ivanou',W/2,378,24,UI.ink,800);ink('Idea, game design and art',W/2,401,16,UI.soft,700);
+  ink('Claude (Anthropic)',W/2,442,24,UI.ink,800);ink('Lead programmer',W/2,465,16,UI.soft,700);
+  ink('Sounds from Pixabay',W/2,510,19,'#3f8a61',800);
+  SOUND_AUTHORS.forEach((n,i)=>ink(n,i%2?W*.69:W*.31,540+(i>>1)*24,15,UI.ink,600));
+  ink(COPYRIGHT+' · '+VERSION,W/2,640,12,UI.soft,400);button(AUBACK,'Back',UI.sun,24);return}
  ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
- button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);button(SETOK,'Done',UI.sun,24)}
-/** отладка: кнопки прыжка по локациям в паузе. Перед релизом поставить DEBUG=0 */
-const DEBUG=1;
+ button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);
+ button(SETFB,'Feedback',UI.mint,20);button(SETAU,'Authors',UI.track,20);button(SETOK,'Done',UI.sun,24);
+ if(performance.now()-fbSoon<2500)pill('Feedback form is coming soon',W/2,704,UI.mint,15)}
+/** отладка: кнопки прыжка по локациям в паузе. Спрятаны (DEBUG=0); чтобы вернуть, поставить DEBUG=1 */
+const DEBUG=0;
 const WARPS=[['River',600],['Ice drift',2050],['Ice holes',150],['Snowfield',5150],['Swamp',7600],['Village',10500],['City',13800]]
  .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:136+Math.floor(i/3)*48,w:132,h:42}));
 function warp(q){
