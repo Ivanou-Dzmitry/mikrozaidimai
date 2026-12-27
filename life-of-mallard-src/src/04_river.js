@@ -120,9 +120,26 @@ function sideLand(){
  }
  // по краям ничего не растёт и не лежит: только ровная земля, чтобы не отвлекать
 }
+/** стык двух грунтов на берегу: 2-3 предмета, без завалов; наборы на стыках разные. B кустик, S камень, D сугробик */
+const SEAM=['SBB','BBB','DB','BSD','BB','SDB'];
+function seams(side){
+ {const E=side?edgeR:edgeL,X=v=>side?W-v:v;
+  for(let w=Math.ceil((S.d-H-OY-80)/16)*16;w<=S.d+OY+80;w+=16){const a=kindAt(w,side),b=kindAt(w+16,side);
+   if(a===b||a===4||b===4||inSnow(w)||yard(w,side)||yard(w+70,side))continue;
+   const e=E(w),y=S.d-w-8,snowy=a<2||b<2,set=SEAM[hash(w+side*13)*SEAM.length|0];
+   // первый у кромки, остальные дальше: на телефоне виден берег, на iPad и боковые поля
+   const at=[e-34-hash(w)*14,OX>1?-OX*(.18+hash(w+1)*.15):e*.3,-OX*(.55+hash(w+2)*.2)];
+   for(let i=0;i<set.length;i++){const x=at[i];if((i&&x>at[0]-60)||x<-OX-10)continue;
+    const kind=set[i],q=hash(w*7+i+side),yy=y+(hash(w*5+i)-.5)*14;
+    if(kind==='B'){const k=q<.5?0:1;grassAt(snowy?snowPics[k]:grassPics[k],X(x),yy+20,(k?84:66)*(snowy?1.2:1.4)+q*22)}
+    else if(kind==='S')stone(X(x),yy+4,14+q*9,snowy);
+    else snowLump(X(x),yy,24+q*14,undefined,.62,q<.5?-1:1)}}}}
+/** камень на берегу, рядом мелкий */
+function stone(x,y,r,snowy){for(const[dx,dy0,k]of[[0,0,1],[r*1.25,r*.35,.5]]){const a=x+dx,b=y+dy0,q=r*k;oval(a+3,b+q*.4,q*1.15,q*.7,'rgba(4,28,45,.25)');oval(a,b,q,q*.72,'#8a9399');oval(a-q*.15,b-q*.2,q*.62,q*.36,snowy?'#f7fbfd':'#aab3b8')}}
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
  EDGE.length=0;
+ if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();seams(0);seams(1);g.restore()}); // на боковых полях - первыми
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
  for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
@@ -136,6 +153,7 @@ function banks(){
    g.strokeStyle=rim[k];g.lineWidth=k===4?10:7;g.beginPath();g.moveTo(X(a),y);g.lineTo(X(b),y+17);g.stroke();
    // бетонная стенка канала
    if(k===4){g.strokeStyle='#6d7173';g.lineWidth=11;g.beginPath();g.moveTo(X(a+10),y);g.lineTo(X(b+10),y+17);g.stroke()}}
+  seams(side); // до растений, чтобы кустики ложились поверх
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);

@@ -17,6 +17,8 @@ const o=this;
 if(S.dive<=0)this.visit();
 if(inIsle(nestIsle(o),S.x,y))S.isle=1; // на островке гнезда можно отдохнуть
 // льдинки обтекают островок, а мелочь, оказавшаяся под ним, убирается ещё за краем экрана
+// ждущий утёнок не должен оказаться под островком: выплывает с речной стороны (за краем экрана сразу)
+for(const q of S.list){if(q.k==='kid'&&!q.gone&&inIsle(nestIsle(o),q.x,q.y,30)){const to=o.x+(o.side?-1:1)*(o.ir+42);q.ashore=false;q.x=q.y<0?to:q.x+(o.side?-1:1)*Math.min(Math.abs(to-q.x),220*dt)}}
 for(const q of S.list){if(q.k==='floe'&&!q.ashore&&inIsle(nestIsle(o),q.x,q.y,q.r))q.x+=(o.side?-1:1)*160*dt;
  if(q.y<0&&['food','tuft','stump','rock'].includes(q.k)&&inIsle(nestIsle(o),q.x,q.y,24))q.gone=1}const near_=(x,y)=>Math.hypot(x-o.x,y-o.y)<75;
 for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet')for(const i of q.items)if(near_(i.x,q.y+i.y))i.got=1}

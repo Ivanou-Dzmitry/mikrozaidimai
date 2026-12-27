@@ -119,15 +119,18 @@ function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  g.globalAlpha=1}
 // путь снежинок копится по кадрам: если умножать всё время игры на силу снега, при смене погоды они бешено разгоняются
 let flakeFall=0,flakeDrift=0,flakeWind=18,flakeT=0;
+/** изморозь считается от настоящих краёв экрана (RX, OY), а не игрового поля: на iPad она тоже доходит до углов */
+function frostEdges(f){const hw=W/2+RX,hh=H/2+OY,L=260; // густая часть картинки получается с прежнюю изморозь, тонкие концы уходят чуть дальше
+ g.save();g.translate(W/2,H/2);g.scale(hw,hh);const v=g.createRadialGradient(0,0,.7,0,0,1.45);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;g.fillRect(-1.01,-1.01,2.02,2.02);g.restore();
+ if(!frostPic.width)return;const k=L/1024;g.save();g.globalAlpha=Math.min(1,f);
+ for(const[sx,sy]of[[-1,1],[1,1],[-1,-1],[1,-1]]){g.save();g.translate(W/2+sx*hw,H/2+sy*hh);g.scale(-sx*k,sy*k);g.drawImage(frostPic,-40,-984,1024,1024);g.restore()}
+ g.restore()}
 function weatherFx(){
  const a=S.snow,f=S.frost,dt=Math.max(0,Math.min(.05,S.t-flakeT));flakeT=S.t;
  flakeWind+=Math.max(-60*dt,Math.min(60*dt,(f>.5&&a>.5?110:18)-flakeWind)); // метель набирает и теряет силу плавно
  flakeFall+=dt*(1+2.2*a);flakeDrift+=dt*flakeWind*a;
  if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';fillAll();
-  const v=g.createRadialGradient(W/2,H/2,W*.45,W/2,H/2,H*.6);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;fillAll();
-  g.strokeStyle='rgba(255,255,255,'+(.75*f)+')';g.lineWidth=2;
-  for(const [cx,cy,dx,dy0] of[[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]])for(let i=0;i<6;i++){const an=(i+.5)/6*1.57,len=50+hash(i+cx+cy)*70,ex=cx+dx*Math.cos(an)*len,ey=cy+dy0*Math.sin(an)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);
-   for(const m of[.45,.7]){const px=cx+(ex-cx)*m,py=cy+(ey-cy)*m;g.moveTo(px,py);g.lineTo(px+dx*16,py);g.moveTo(px,py);g.lineTo(px,py+dy0*16)}g.stroke()}}
+  frostEdges(f)}
  rainfall();
  for(let i=0,n=Math.round(30*(1-(S.rain||0))+230*a);i<n;i++){const sw=W+2*OX,y=(i*67+flakeFall*(22+i%5*6))%(H+2*OY)-OY,x=(((i*113+Math.sin(S.t*.7+i)*18+flakeDrift)%sw)+sw)%sw-OX,r=1.5+i%3+(i%11?0:2*a);oval(x,y,r,r,'rgba(255,255,255,'+(.38+.2*a)+')')}
 }
@@ -138,6 +141,6 @@ function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
 /** струи дождя: тонкие, чуть наискосок */
 function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';fillAll();
  g.lineCap='round';g.lineWidth=1.3;g.strokeStyle='rgba(215,238,255,'+(.45*r)+')';g.beginPath();
- for(let i=0,n=Math.round(150*r);i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+60)+S.t*v)%(H+60)-30,x=((hash(i*3)*(W+120)+S.t*v*.16)%(W+120))-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
+ const sw=W+2*RX+120;for(let i=0,n=Math.round(150*r*sw/(W+120));i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+2*OY+60)+S.t*v)%(H+2*OY+60)-OY-30,x=((hash(i*3)*sw+S.t*v*.16)%sw)-RX-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
  g.stroke();g.lineCap='butt'}
 const cold=()=>Math.max(0,Math.min(1,(-3-S.temp)/16));
