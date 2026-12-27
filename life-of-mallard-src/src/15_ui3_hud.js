@@ -41,7 +41,7 @@ function meters(){
  bar(52,Math.min(100,S.energy+grow)/100,S.energy<25&&!grow?'#c49af0':UI.sun,(x,y)=>boltIcon(x,y,'#f2a81d'),false);
  let x=40;const y=116,next=()=>{x+=62},name=t=>{rr(x-29,y+31,58,17,8,'rgba(30,45,60,.45)');ink(t,x,y+44,11,UI.cream,800)};
  featherDial(x,y);name('Feathers');next();
- if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>picture(S.skin?pic:kp,cx,cy,S.skin?32:24),low&&Math.floor(S.t*3)%2===0);
+ if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>S.skin?duckSide(cx,cy,30):picture(kp,cx,cy,24),low&&Math.floor(S.t*3)%2===0);
   if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}name(S.skin?'Hunger':'Ducklings');next()}
  if(S.skin&&S.kids&&!S.relax){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);name('Her');next()}
  if(S.relax)return; // в relax самку не клюют, а градусы - только справка: эти два кружка не нужны
@@ -53,7 +53,8 @@ function tally(){const x=205,y=16;card(x,y,220,40,20);
  picture(cornPic,x+92,y+20,26);ink(S.food,x+115,y+27,18,UI.ink,800);
  const nst=S.list.find(o=>o.k==='nest'&&o.y<dy()+80),left=Math.max(0,Math.floor((nst?dy()-nst.y:S.next.nest+dy()+130)/40));
  picture(S.skin?eggs:kp,x+152,y+20,S.skin?26:26);ink(S.skin?left+'m':S.home,x+190,y+27,S.skin?15:18,UI.ink,800);
- if(S.skin&&S.home){card(x+140,y+48,80,28,14);ink('Home '+S.home,x+180,y+67,14,UI.ink,800)}}
+ // у селезня рядом с жиром: сколько подруг он довёл домой (значок утки, чтобы было понятно)
+ if(S.skin&&S.home){card(x+159,y+48,112,28,14);duckSide(x+183,y+62);ink('Home: '+S.home,x+234,y+68,14,UI.ink,800)}}
 function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
 // корм прямо под уткой: можно нырять
 let hintFrom=0,hintSeen=-9;

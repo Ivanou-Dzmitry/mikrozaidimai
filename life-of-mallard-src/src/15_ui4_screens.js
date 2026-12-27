@@ -49,7 +49,7 @@ function ui(){
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
  g.save();g.translate(0,-hudLift()); // верхняя панель
- meters();tally();fatCount(262,62);healButton();
+ meters();tally();fatCount(262,64);healButton();
  // сверху только одно сообщение: сначала угроза жизни, потом место или погода, значок, подсказка
  const warn=warning(),urgent=warn&&S.hp<25,news=S.banner>0&&!tutOn();
  if(!S.paused){

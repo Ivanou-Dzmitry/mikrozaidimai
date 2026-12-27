@@ -111,7 +111,7 @@ function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
   for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
-   if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
+   if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&!rodSpot(w,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
   }
  lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
  for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
@@ -122,7 +122,7 @@ let flakeFall=0,flakeDrift=0,flakeWind=18,flakeT=0;
 /** изморозь считается от настоящих краёв экрана (RX, OY), а не игрового поля: на iPad она тоже доходит до углов */
 function frostEdges(f){const hw=W/2+RX,hh=H/2+OY,L=260; // густая часть картинки получается с прежнюю изморозь, тонкие концы уходят чуть дальше
  g.save();g.translate(W/2,H/2);g.scale(hw,hh);const v=g.createRadialGradient(0,0,.7,0,0,1.45);v.addColorStop(0,'rgba(225,244,255,0)');v.addColorStop(1,'rgba(225,244,255,'+(.8*f)+')');g.fillStyle=v;g.fillRect(-1.01,-1.01,2.02,2.02);g.restore();
- if(!frostPic.width)return;const k=L/1024;g.save();g.globalAlpha=Math.min(1,f);
+ if(!frostPic.width)return;const k=L/1024;g.save();g.globalAlpha=.75*Math.min(1,f);
  for(const[sx,sy]of[[-1,1],[1,1],[-1,-1],[1,-1]]){g.save();g.translate(W/2+sx*hw,H/2+sy*hh);g.scale(-sx*k,sy*k);g.drawImage(frostPic,-40,-984,1024,1024);g.restore()}
  g.restore()}
 function weatherFx(){

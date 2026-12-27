@@ -8,8 +8,13 @@ function cast(o){const T=(S.t+o.t0)%7,ease=v=>v*v*(3-2*v);
  if(T<.8)return{k:ease(T/.8),air:1,reel:0};if(T<4)return{k:1,air:0,reel:0};if(T<5.6)return{k:1-ease((T-4)/1.6),air:0,reel:1};return{k:0,air:0,reel:0,rest:1,T}}
 function aim(o){const n=Math.floor((S.t+o.t0)/7)+o.t0*13,far=.2+hash(n)*.52;return{x:o.edge+(o.side?-1:1)*o.span*far,len:o.len*(.55+hash(n+7.3)*.65)}}
 function floatAt(o){const c=cast(o),m=aim(o),tx=o.tipx,ty=o.y-o.len;return{...c,tx:m.x,ty:ty+m.len,x:tx+(m.x-tx)*c.k,y:ty+(c.rest?20:m.len*c.k)-(c.air?Math.sin(Math.PI*c.k)*(30+m.len*.25):0)}}
-// задеть можно только леску, лежащую на воде
-function nearLine(o,x,y){const f=floatAt(o);if(f.air||f.k<.15)return false;const ax=o.tipx,ay=o.y-o.len,bx=f.x-ax,by=f.y-ay,t=Math.max(0,Math.min(1,((x-ax)*bx+(y-ay)*by)/(bx*bx+by*by||1)));return Math.hypot(x-ax-bx*t,y-ay-by*t)<17}
+/** крючок на конце: на воде продолжает леску за поплавок (под водой), в воздухе и у удилища свисает вниз */
+function hookAt(o,f){const dx=f.x-o.tipx,dy0=f.y-(o.y-o.len),d=Math.hypot(dx,dy0)||1;
+ if(f.air||f.rest)return{x:f.x+(f.air?(o.side?1:-1)*14:0),y:f.y+(f.air?22:30)};
+ return{x:f.x+dx/d*48+Math.sin(S.t*1.7+o.t0)*3,y:f.y+Math.max(14,dy0/d*48)+Math.cos(S.t*1.3)*2}}
+const segNear=(x,y,ax,ay,bx,by)=>{const vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1)));return Math.hypot(x-ax-vx*t,y-ay-vy*t)<17};
+// задеть можно только леску, лежащую на воде (до поплавка и дальше до крючка)
+function nearLine(o,x,y){const f=floatAt(o);if(f.air||f.k<.15)return false;const h=hookAt(o,f);return segNear(x,y,o.tipx,o.y-o.len,f.x,f.y)||segNear(x,y,f.x,f.y,h.x,h.y)}
 /** Рыбак с берега. */
 class Rod extends Entity {
   init(){
@@ -48,12 +53,34 @@ const d=o.side?-1:1,e=o.side?W:0,ty=o.y-o.len,f=floatAt(o),bob=f.air||f.rest?0:M
  g.strokeStyle='#c2571f';g.lineWidth=8;g.beginPath();g.moveTo(base,ty+18);g.quadraticCurveTo((base+tipx)/2,ty+swing*.2,tipx,tipy);g.stroke();
  g.strokeStyle='#23262b';g.lineWidth=13;g.beginPath();g.moveTo(base,ty+18);g.lineTo(base+d*22,ty+15);g.stroke();
  const rx=base+d*30,ry=ty+22,a=f.reel?S.t*14:f.air?-S.t*20:0;oval(rx,ry,9,9,'#d7dde2');oval(rx,ry,3,3,'#23262b');g.strokeStyle='#23262b';g.lineWidth=3;g.beginPath();g.moveTo(rx,ry);g.lineTo(rx+Math.cos(a)*11,ry+Math.sin(a)*11);g.stroke();
- g.strokeStyle='rgba(20,30,40,.85)';g.lineWidth=2;g.beginPath();g.moveTo(tipx,tipy);g.quadraticCurveTo((tipx+f.x)/2,(tipy+f.y)/2+(f.air?-18:4),f.x,f.y-10+bob);g.stroke();g.lineCap='butt';
- if(!f.air&&!f.rest){g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y+6,16+bob*2+(f.reel?5:0),6+bob,0,0,7);g.stroke()}
+ // леска светло-голубая: видна и на воде, и на берегу
+ const h=hookAt(o,f);
+ g.strokeStyle='rgba(190,238,255,.95)';g.lineWidth=1.8;g.beginPath();g.moveTo(tipx,tipy);g.quadraticCurveTo((tipx+f.x)/2,(tipy+f.y)/2+(f.air?-18:4),f.x,f.y-10+bob);g.stroke();
+ if(!f.air&&!f.rest)this.drawUnder(f.x,f.y+8+bob,h.x,h.y-8);
+ else{g.strokeStyle='rgba(190,238,255,.9)';g.lineWidth=1.5;g.beginPath();g.moveTo(f.x,f.y+8+bob);g.lineTo(h.x,h.y-8);g.stroke();this.drawHook(h.x,h.y)}
+ g.lineCap='butt';
+ // пока поплавок ждёт, от него медленно расходятся круги (при забросе и смотке их нет)
+ if(!f.air&&!f.reel&&!f.rest)for(let i=0;i<3;i++){const k=((T-.8)*(.42+hash(i+o.t0)*.08)+i/3)%1,a=Math.min(1,k*5)*(1-k)*Math.min(1,(T-.8)*2,(4-T)*2);
+  g.strokeStyle='rgba(215,244,255,'+(a*(.6+hash(i*5)*.3))+')';g.lineWidth=2.4-k*1.4;g.beginPath();g.ellipse(f.x,f.y+5,12+k*(34+hash(i*9)*10),6+k*(17+hash(i*9)*5),0,0,7);g.stroke()}
  // круги после шлепка
- if(!f.air&&T<1.6&&T>=.8){const k=(T-.8)/.8;g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.beginPath();g.ellipse(f.x,f.y+4,12+k*34,6+k*16,0,0,7);g.stroke()}
+ if(!f.air&&T<1.6&&T>=.8){const k=(T-.8)/.8;g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.lineWidth=2;g.beginPath();g.ellipse(f.x,f.y+4,12+k*34,6+k*16,0,0,7);g.stroke()}
  oval(f.x,f.y+bob,9,10,'#fff');g.fillStyle='#e5342b';g.beginPath();g.arc(f.x,f.y+bob,10,Math.PI,0);g.fill();
  g.strokeStyle='#e5342b';g.lineWidth=3;g.beginPath();g.moveTo(f.x,f.y-9+bob);g.lineTo(f.x,f.y-20+bob);g.stroke();
- label('Fishing line',Math.max(60,Math.min(W-60,f.tx)),f.ty+30,true);
+ // подпись подчиняется настройке названий: Off нет, Auto только первые разы
+ if(this.named===undefined&&f.ty>0&&f.ty<H){const n=Awards.data.names,seen=Awards.data.ate.line||0;this.named=n===1||(!n&&seen<KNOWN);if(!n&&this.named)learnFood('line')}
+ if(this.named&&Awards.data.names!==2)label('Fishing line',Math.max(60,Math.min(W-60,f.tx)),f.ty-34,true);
+  }
+  /** под водой: у поверхности леска «ломается», колышется вместе с водой, берёт её цвет и тает с глубиной */
+  drawUnder(x0,y0,x1,y1){
+ const o=this,kink=(o.side?1:-1)*9,N=12,pt=k=>({x:x0+kink*Math.min(1,k*5)+(x1-x0-kink)*k+Math.sin(k*9-S.t*2.2+o.t0)*3.5*Math.sin(Math.PI*k),y:y0+(y1-y0)*k});
+ g.lineWidth=1.4;for(let i=0;i<N;i++){const a=pt(i/N),b=pt((i+1)/N),al=.6-.38*(i/N);g.strokeStyle='rgba(130,205,225,'+al+')';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+ // крючок и тесто чуть качаются и видны сквозь толщу воды
+ g.save();g.translate(x1+Math.sin(S.t*1.9+o.t0)*1.5,y1+8);g.scale(1+.05*Math.sin(S.t*3),1-.05*Math.sin(S.t*3));this.drawHook(0,0,true); // без прозрачности: сквозь тесто крючок не виден
+ const q=g.createRadialGradient(-3,2,2,-3,2,17);q.addColorStop(0,'rgba(20,100,145,.38)');q.addColorStop(1,'rgba(20,100,145,0)');oval(-3,2,17,17,q);g.restore()
+  }
+  /** крючок с шариком теста */
+  drawHook(x,y,under){
+ g.strokeStyle=under?'#8fb9cc':'#dfe8ee';g.lineWidth=2.4;g.beginPath();g.moveTo(x,y-9);g.lineTo(x,y+4);g.arc(x-5,y+4,5,0,Math.PI);g.lineTo(x-10,y);g.stroke();
+ oval(x-1,y+5,6,5.5,under?'#b3ab85':'#e9c98a');oval(x-3,y+3,2.6,2,under?'#cbc6a3':'#f8e6bb')
   }
 }

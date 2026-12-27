@@ -125,7 +125,7 @@ const SEAM=['SBB','BBB','DB','BSD','BB','SDB'];
 function seams(side){
  {const E=side?edgeR:edgeL,X=v=>side?W-v:v;
   for(let w=Math.ceil((S.d-H-OY-80)/16)*16;w<=S.d+OY+80;w+=16){const a=kindAt(w,side),b=kindAt(w+16,side);
-   if(a===b||a===4||b===4||inSnow(w)||yard(w,side)||yard(w+70,side))continue;
+   if(a===b||a===4||b===4||inSnow(w)||yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue;
    const e=E(w),y=S.d-w-8,snowy=a<2||b<2,set=SEAM[hash(w+side*13)*SEAM.length|0];
    // первый у кромки, остальные дальше: на телефоне виден берег, на iPad и боковые поля
    const at=[e-34-hash(w)*14,OX>1?-OX*(.18+hash(w+1)*.15):e*.3,-OX*(.55+hash(w+2)*.2)];
@@ -136,6 +136,8 @@ function seams(side){
     else snowLump(X(x),yy,24+q*14,undefined,.62,q<.5?-1:1)}}}}
 /** камень на берегу, рядом мелкий */
 function stone(x,y,r,snowy){for(const[dx,dy0,k]of[[0,0,1],[r*1.25,r*.35,.5]]){const a=x+dx,b=y+dy0,q=r*k;oval(a+3,b+q*.4,q*1.15,q*.7,'rgba(4,28,45,.25)');oval(a,b,q,q*.72,'#8a9399');oval(a-q*.15,b-q*.2,q*.62,q*.36,snowy?'#f7fbfd':'#aab3b8')}}
+/** вокруг удилища берег чистый: ни кустов, ни рогоза, чтобы удочку было видно */
+const rodSpot=(w,side)=>S.list.some(o=>o.k==='rod'&&o.side===side&&S.d-w>o.y-o.len-70&&S.d-w<o.y-o.len+170);
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
 function banks(){
  EDGE.length=0;
@@ -158,7 +160,7 @@ function banks(){
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
    if(e<24||inSnow(w))continue; // в устье старицы берега нет
-   if(yard(w,side)||yard(w+70,side))continue; // во дворе у дома пусто
+   if(yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue; // во дворе у дома и у удочки пусто
    if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}
     for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)');
     if(n%4===1){oval(X(e+10),y,5,7,'#33383b');g.fillStyle='rgba(70,60,40,.3)';g.fillRect(X(e+10)-3,y+5,6,22)}
