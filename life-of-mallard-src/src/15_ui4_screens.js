@@ -14,7 +14,7 @@ function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();
   ink('Claude (Anthropic)',W/2,418,24,UI.ink,800);ink('Lead programmer',W/2,443,16,UI.soft,700);
   ink('Sounds from Pixabay',W/2,498,19,'#3f8a61',800);
   SOUND_AUTHORS.forEach((n,i)=>ink(n,i%2?W*.69:W*.31,532+(i>>1)*26,16,UI.ink,600));
-  ink('Icons: Google Material Icons',W/2,676,13,UI.soft,400);ink(COPYRIGHT+' · '+VERSION,W/2,698,13,UI.soft,400);button(AUBACK,'Back',UI.sun,24);return}
+  ink('Icons: Google Material Icons · Font: Chewy',W/2,676,13,UI.soft,400);ink(COPYRIGHT+' · '+VERSION,W/2,698,13,UI.soft,400);button(AUBACK,'Back',UI.sun,24);return}
  card(50,276,W-100,462,34);
  ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
  button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);

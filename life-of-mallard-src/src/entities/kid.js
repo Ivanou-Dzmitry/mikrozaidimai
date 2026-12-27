@@ -22,9 +22,32 @@ const {x,y}=o;
 g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));follower(0,0,false,x,!o.ashore&&!onLand(x,y));g.restore();if(S.skin)label('She is waiting',x,y+56)
   }
 }
+/** неровный овал островка: o.p - зубцы контура, o.a - поворот, k - масштаб, dy0 - сдвиг вниз */
+function isleShape(o,r,k,dy0,col){const n=o.p.length,P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[o.x+Math.cos(a)*r*q*k,o.y+Math.sin(a)*r*q*k*.78+dy0]}),
+ m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
+ g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()}
+/** земляной островок с травой: тот же неровный контур, что у льдины */
+function earthIsle(o,r){isleShape(o,r,1.04,11,'rgba(4,28,45,.28)');isleShape(o,r,1,6,'#5c4a2e');isleShape(o,r,1,0,'#8a9a52');isleShape(o,r,.82,-2,'#6f9450');isleShape(o,r,.5,-3,'#7ea65a')}
+/** контур островка гнезда в долях r: левый край прямой и уходит в берег, со стороны реки круглый */
+const DOCK=[[-.3,-.78],[.0,-.78],[.45,-.62,.2,-.76],[.75,-.55],[1.06,0,1.02,-.3],[1,.3],[.62,.68,.9,.46],[.2,.74],[-.45,.8],[-1,.56,-.92,.82]];
+function dockShape(o,r,dir,k,dy0,col){const X=v=>o.x+dir*v*r*k,Y=v=>o.y+v*r*k+dy0,bank=o.x-dir*(r+90);
+ g.fillStyle=col;g.beginPath();g.moveTo(bank,Y(-.72));g.lineTo(X(-.98),Y(-.74));
+ for(const[x,y,cx,cy]of DOCK)cx===undefined?g.lineTo(X(x),Y(y)):g.quadraticCurveTo(X(cx),Y(cy),X(x),Y(y));
+ g.lineTo(bank,Y(.56));g.closePath();g.fill()}
+/** плоский островок гнезда: вокруг отмель, края у самой воды (dir: 1 берег слева, -1 справа) */
+function flatIsle(o,r,dir){g.save();
+ // на берег не заезжаем: обрезаем по его извилистой кромке, поэтому стык получается без шва
+ const far=dir>0?W+OX:-OX;g.beginPath();g.moveTo(far,o.y-r*1.2);
+ for(let y=o.y-r*1.2;y<=o.y+r*1.2;y+=5)g.lineTo(dir>0?edgeL(S.d-y)-5:W-edgeR(S.d-y)+5,y);
+ g.lineTo(far,o.y+r*1.2);g.closePath();g.clip();
+dockShape(o,r,dir,1.12,3,'rgba(196,178,118,.35)');dockShape(o,r,dir,1,3,'#a8975f');dockShape(o,r,dir,.98,0,'#c6b277');
+ isleShape(o,r,.8,-1,'#96a458');isleShape(o,r,.5,-1,'#86a258');g.restore()}
+function snowCap(o,r){if(S.snow>.02){g.globalAlpha=S.snow*.8;isleShape(o,r,.7,-4,'#f7fbfd');g.globalAlpha=1}}
 /** лежит ли точка внутри островка (овал, сплюснутый по вертикали как льдина); pad расширяет его */
 const inIsle=(o,x,y,pad=0)=>Math.hypot(x-o.x,(y-o.y)/.78)<o.r+pad;
-const onIsle=(x,y)=>S.list.some(o=>o.k==='isle'&&inIsle(o,x,y));
+const onIsle=(x,y)=>S.list.some(o=>o.k==='isle'?inIsle(o,x,y):o.k==='nest'&&inIsle(nestIsle(o),x,y));
+/** островок под гнездом как круг для проверок */
+const nestIsle=o=>({x:o.x,y:o.y,r:o.ir});
 /** на суше: лёд, берег или островок (не гребёт и не оставляет волн) */
 const onLand=(x,y)=>onIce(x,y)||onBank(x,y)||onIsle(x,y);
 
@@ -49,18 +72,14 @@ if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();fo
  oct(1.05,13,'rgba(4,28,45,.3)');oct(1,8,'#5d636a');oct(1,0,'#b9bcc0');oct(.8,-1,'#a4a7ab');
  for(const s of[-1,1])for(const t of[-1,1])oval(x+s*r*.66,y+t*r*.46,4,3.4,'#5d636a');
  if(S.snow>.02){g.globalAlpha=S.snow*.8;oct(.6,-2,'#f7fbfd');g.globalAlpha=1}return}
-// тот же неровный контур, что у льдины, только земля и трава
-const shape=(k,dy0,col)=>{const P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[x+Math.cos(a)*r*q*k,y+Math.sin(a)*r*q*k*.78+dy0]}),
- m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
- g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()};
 // на ледоходе: толстая вмёрзшая льдина с сугробом, стоит на месте
-if(o.look==='ice'){shape(1.06,13,'rgba(4,28,45,.3)');shape(1,9,'#4f93ad');shape(1,0,'#bfe0ee');shape(.82,-2,'#dcf0f8');shape(.45,-6,'#f7fbfd');
+if(o.look==='ice'){isleShape(o,r,1.06,13,'rgba(4,28,45,.3)');isleShape(o,r,1,9,'#4f93ad');isleShape(o,r,1,0,'#bfe0ee');isleShape(o,r,.82,-2,'#dcf0f8');isleShape(o,r,.45,-6,'#f7fbfd');
  g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
-shape(1.04,11,'rgba(4,28,45,.28)');shape(1,6,'#5c4a2e');shape(1,0,'#8a9a52');shape(.82,-2,'#6f9450');shape(.5,-3,'#7ea65a');
+earthIsle(o,r);
 // один-два пучка по краям, середина свободна для утки
 for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
 // в снегопад островок припорашивает
-if(S.snow>.02){g.globalAlpha=S.snow*.8;shape(.7,-4,'#f7fbfd');g.globalAlpha=1}
+snowCap(o,r);
   }
 }
 /** Мостик над рекой. В городе это широкий дорожный мост с машинами: под ним плывёшь вслепую. */

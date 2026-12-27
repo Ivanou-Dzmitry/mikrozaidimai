@@ -16,6 +16,6 @@ function introFrame(dt){
  draw();
  const a=Math.max(0,Math.min(1,(q.t-INTRO.fly)/.6));
  if(a>0){g.globalAlpha=a;const y=230+(1-a)*24;
-  rr(60,y-62,W-120,118,40,'rgba(20,50,80,.45)');ink('Mallard Story',W/2,y,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,y+34,20,UI.cream,600);g.globalAlpha=1}
+  rr(60,y-62,W-120,118,40,'rgba(20,50,80,.45)');gameName(y);ink('A cozy winter adventure',W/2,y+34,20,UI.cream,600);g.globalAlpha=1}
  ink('Tap to skip',W/2,H-60,15,'rgba(255,247,234,.75)',600);
  if(q.t>=INTRO.end)introEnd()}

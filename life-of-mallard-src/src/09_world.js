@@ -71,7 +71,7 @@ function spawnPlan(step){
   if(s.kind==='rod'){const t=make('snack');t.side=o.side;t.y=o.y+55;t.c=Math.random()<.5?1:3;place(t);S.list.push(t)}
  }
 }
-const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest','snack'];
+const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','snack'];
 /** лёгкое начало: в первые to пикселей реки нет ни опасностей, ни ледяных полей - только корм, утята и гнездо */
 const EASY={to:1500,no:['sheet','fox','gull','cat','pike','catfish','whirl','rapids','fork','inflow','log','rod','pair','shallow']};
 function add_(o){

@@ -1,7 +1,7 @@
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.21';
+const VERSION='v0.40.23';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
@@ -40,6 +40,10 @@ function rr(x,y,w,h,r,col){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=col;g.b
 /** мягкая «подушечка» с тенью */
 function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,'rgba(20,50,70,.22)');rr(x,y,w,h,r,col)}
 function ink(t,x,y,px,col=UI.ink,weight=700,align='center'){g.fillStyle=col;g.font=weight+' '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign=align;g.fillText(t,x,y)}
+/** шрифт названия игры (Chewy), встроен в файл; пока не загрузился, рисуется обычным */
+if(typeof FontFace!=='undefined')new FontFace('MallardTitle','url(data:font/woff2;base64,{{font:title}})').load().then(f=>document.fonts.add(f)).catch(()=>{});
+function gameName(y){g.font='400 '+56+'px MallardTitle,ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign='center';
+ g.fillStyle='rgba(10,35,55,.55)';g.fillText('Mallard Story',W/2,y+4);g.fillStyle='#ffe08a';g.fillText('Mallard Story',W/2,y)}
 function button(r,t,col,px=22,tcol=UI.ink){card(r.x,r.y,r.w,r.h,r.h/2,col);ink(t,r.x+r.w/2,r.y+r.h/2+px*.36,px,tcol,800)}
 function outline(x,y,w,h,r,col,width){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.stroke()}
 /** выбранная утка в меню живая: время от времени поворачивает голову и дёргает хвостиком */
@@ -51,13 +55,13 @@ function duckCard(c,i,now){const on=S.skin===i,im=i?drake:pic,x=c.x,y=c.y-(on?4:
  card(x,y,CW,CH,30,on?UI.cream:'rgba(255,247,234,.62)');
  const dh=168,top=y+12+(on?Math.sin(now*2.2)*2:0);
  if(!(on&&menuDuck(i,x+CW/2,top,dh,now))&&im.width){const w=dh*46/105;g.drawImage(im,x+CW/2-w/2,top,w,dh)}
- ink(c.n,x+CW/2,y+CH-34,18,UI.ink,800);ink(on?'Selected':'Tap to choose',x+CW/2,y+CH-12,15,on?'#3f8a61':'#7d6453',on?800:600);
+ ink(c.n,x+CW/2,y+CH-34,18,UI.ink,800);
  if(!on)return;
  // блик раз в 2,4 с: косая светлая полоса внутри карточки
  const k=(now%2.4)/.9;if(k<1){const sx=x-90+(CW+180)*k;g.save();g.beginPath();g.roundRect?g.roundRect(x,y,CW,CH,30):g.rect(x,y,CW,CH);g.clip();
   const q=g.createLinearGradient(sx-45,y,sx+45,y+36);q.addColorStop(0,'rgba(255,214,110,0)');q.addColorStop(.5,'rgba(255,214,110,.5)');q.addColorStop(1,'rgba(255,214,110,0)');g.fillStyle=q;g.fillRect(x,y,CW,CH);g.restore()}
  outline(x,y,CW,CH,30,UI.mint,7);
- const bx=x+CW-18,by=y+18;oval(bx,by,17,17,UI.mint);mi('check',bx,by,26,UI.ink)}
+ const bx=x+CW-20,by=y+20;oval(bx,by,25,25,i?UI.blue:UI.pink);mi('check',bx,by,38,UI.ink)} // выбранная утка отмечена крупной галочкой, без слова
 /** большая кнопка старта: название режима и пояснение под ним */
 function playButton(r,icon,t,sub_,col){card(r.x,r.y,r.w,r.h,34,col);
  g.font='800 30px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const tw=g.measureText(t)?.width??t.length*17,x=r.x+(r.w-tw-34)/2,y=r.y+31;

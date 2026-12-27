@@ -1,17 +1,24 @@
 // Гнездо: сюда приводят утят (бурая утка) или пару (селезень). На обычной реке, в болоте и в деревне.
+// Всегда стоит на своём островке с пучком травы, поэтому годится любое место реки.
 /** Гнездо у берега. */
 class Nest extends Entity {
   init(){
 const o=this;
-{o.y=-130;o.side=Math.random()<.5?0:1;o.kids=0}
+{o.y=-130;o.side=Math.random()<.5?0:1;o.kids=0;o.ir=70;o.a=rnd(0,6);o.p=[];for(let i=0;i<9;i++)o.p.push(rnd(.9,1.1))}
   }
   place(w){
 const o=this;
-o.x=o.side?W-Math.max(82,edgeR(w)-30):Math.max(82,edgeL(w)-30)
+// островок примыкает прямым краем к берегу: берём самое узкое место берега по его высоте, чтобы не осталось щели
+const land=Math.min(...[-50,-25,0,25,50].map(k=>(o.side?edgeR:edgeL)(w+k)));
+o.x=o.side?W-land-o.ir+10:land+o.ir-10
   }
   interact(dt,y){
 const o=this;
-if(S.dive<=0)this.visit();const near_=(x,y)=>Math.hypot(x-o.x,y-o.y)<75;
+if(S.dive<=0)this.visit();
+if(inIsle(nestIsle(o),S.x,y))S.isle=1; // на островке гнезда можно отдохнуть
+// льдинки обтекают островок, а мелочь, оказавшаяся под ним, убирается ещё за краем экрана
+for(const q of S.list){if(q.k==='floe'&&!q.ashore&&inIsle(nestIsle(o),q.x,q.y,q.r))q.x+=(o.side?-1:1)*160*dt;
+ if(q.y<0&&['food','tuft','stump','rock'].includes(q.k)&&inIsle(nestIsle(o),q.x,q.y,24))q.gone=1}const near_=(x,y)=>Math.hypot(x-o.x,y-o.y)<75;
 for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet')for(const i of q.items)if(near_(i.x,q.y+i.y))i.got=1}
   }
   /** оставить утят или довести утку */
@@ -22,12 +29,14 @@ const o=this;
   }
   drawNest(){
 const o=this;
+// одно целое: островок чуть больше гнезда, пучок травы за ним и само гнездо
+const dir=o.side?-1:1;flatIsle(o,o.ir,dir);snowCap(o,o.ir);tuft(o.x-dir*o.ir*.72,o.y-o.ir*.42,13,1.1);
 g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawArt();g.restore();
  label(S.skin?(o.home?'Home':'Nest · bring her here'):S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
   }
   drawArt(){
 const o=this,im=S.skin&&!o.home?eggs:nest,w=124; // селезню гнездо с яйцами, пока не привёл самку
- oval(o.x,o.y+14,58,36,'rgba(4,28,45,.28)');
+ oval(o.x,o.y+14,58,36,'rgba(60,45,20,.3)');
  if(!o.home)this.bubble();
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
