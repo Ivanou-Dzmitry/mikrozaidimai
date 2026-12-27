@@ -5,6 +5,7 @@ let fx=W/2,fy=H-90;
 const finger=e=>{const q=c.getBoundingClientRect();fx=((e.clientX-q.left)/K-RX);fy=((e.clientY-q.top)/K-OY)};
 c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),b=btn();
  unlockSound();
+ if(intro){introEnd();return}
  // любое попадание по кнопке щёлкает
  const hit=r=>{const h=x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;if(h)sfx('click');return h};
  if(S.help){if(hit(BACK))S.help=0;else if(hit(TUTB)){S.help=0;Awards.data.tut=0;Awards.save();
@@ -21,7 +22,7 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.cli
  if(Math.hypot(up.x-W+42,up.y-42)<36){sfx('click');pause();return}
  if(tutOn()&&!S.paused&&hitTop(SKIP)){tutEnd();return}
  if(S.paused){
-  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}
+  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP))S.set=1;else if(hit(VERP))S.showFps=!S.showFps;
   return}
  if(canHeal()&&hitTop(HEALB)){heal();return}
  if(Math.hypot(x-b.x,y-b.y)<50){fly();return}
@@ -41,6 +42,6 @@ c.addEventListener('pointerup',e=>{if(S.set!==1)return;const q=c.getBoundingClie
 c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);
-addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
+addEventListener('keydown',e=>{unlockSound();if(intro){introEnd();return}if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
 addEventListener('keyup',e=>keys[e.key]=0);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&!S.paused)pause()});

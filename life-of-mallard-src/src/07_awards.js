@@ -34,7 +34,8 @@ const Awards={
    sfx('level');this.save()}},
  /** каждый кадр игры: метры, «без хлеба», болото, плашка */
  tick(dt){
-  if(this.queue[0]&&(this.queue[0].t-=dt)<=0)this.queue.shift();
+  // значок ждёт, пока на его месте показано название места
+  if(this.queue[0]&&!(S.banner>0&&S.mode==='play')&&(this.queue[0].t-=dt)<=0)this.queue.shift();
   if(S.mode!=='play'||S.paused)return;
   const d=S.d-(S.odo??S.d);S.odo=S.d;if(d>0)this.add('dist',d/40);
   if(!this.has('nb')&&S.d-(S.breadAt||0)>=12000)this.add('nobread');

@@ -1,7 +1,10 @@
 // Туман: лёгкие клубы по берегам болота и плотные клочья в других местах, которые то закрывают вид, то расступаются.
 const FOG={gap:2700,len:800,puffs:16};
 let fogSpot=null;
-function puff(x,y,rx,ry,a){if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
+function puff(x,y,rx,ry,a){
+ // вокруг сома туман расступается, чтобы его было видно
+ for(const[cx,cy]of clearAt)a*=Math.max(.04,Math.min(1,(Math.hypot(x-cx,(y-cy)*1.4)-rx*.7)/190));
+ if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
 /** болото: туман клубится по берегам; каждый клуб - мягкое пятно (радиальный градиент), они очень медленно растут и сжимаются */
 function swampMist(){
  const step=62,from=Math.floor((S.d-H-OY-160)/step),to=Math.ceil((S.d+OY+160)/step);
@@ -24,4 +27,6 @@ function fogBanks(){
     near=Math.min(1,.5+Math.hypot(x-S.x,y-dy())/300); // над самой уткой реже, чтобы её было видно
    puff(x,y+Math.cos(S.t*.13+n)*14,150+q*90,105+q*50,(.08+.87*wave*wave)*near)}}
 }
-function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist();fogBanks()}
+let clearAt=[];
+function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
+ clearAt=S.list.filter(o=>o.k==='catfish').map(o=>[o.edge+(o.side?-1:1)*o.span*Math.max(.15,o.p-.1),o.y]);swampMist();fogBanks()}

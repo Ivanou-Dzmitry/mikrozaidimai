@@ -12,11 +12,12 @@ function packFloe(x,y,r){
 /** ряд льдин от берега до берега, потом льдины поменьше в просветах и крошка */
 function iceRow(y){
  const L=edgeL(S.d-y),R=W-edgeR(S.d-y),big=S.list.filter(q=>q.k==='floe'&&q.solid),[r0,r1]=ICEDRIFT.r;
+ // совсем маленькие не ставим: их много, и телефон тормозит
  const add=(x,yy,want)=>{let r=want;for(const q of big)r=Math.min(r,Math.hypot(x-q.x,(yy-q.y)/.78)-q.r-2);
-  if(r<r0*.8)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
+  if(r<r0*1.15)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
  for(let x=L-20;x<R+10;){const r=rnd(42,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
- for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(r0,52));
- for(let i=0;i<8;i++)packFloe(rnd(L+12,R-12),y+rnd(-60,60),rnd(5,12));
+ for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(34,52));
+ for(let i=0;i<4;i++)packFloe(rnd(L+12,R-12),y+rnd(-60,60),rnd(5,12));
 }
 /** движение и столкновения ледохода; новые ряды подходят сверху, даже когда утка стоит */
 function iceStep(dt){
@@ -34,6 +35,13 @@ function iceStep(dt){
   const dx=a.x-k.x,dy=(a.y-k.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+18-d;if(over>0){const p=Math.min(over,70*dt);a.x+=dx/d*p;a.y+=dy/d*p*.78}}
  for(const s of all)if(!s.solid)for(const a of big){
   const dx=s.x-a.x,dy=(s.y-a.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+s.r-d;if(over>0){s.x+=dx/d*over;s.y+=dy/d*over*.78}}
+ for(const s of all)if(!s.solid){const L=edgeL(S.d-s.y)+s.r,R=W-edgeR(S.d-s.y)-s.r;s.x=Math.max(L,Math.min(R,s.x))}
+ // островок неподвижен: лёд обходит его и не залезает сверху
+ for(const i of S.list)if(i.k==='isle')for(const a of all){
+  const dx=a.x-i.x||.5,dy=(a.y-i.y)/.78,d=Math.hypot(dx,dy)||1,over=i.r*1.14+a.r-d;if(over<=0)continue;
+  a.x+=dx/d*over;a.y+=dy/d*over*.78;
+  // упёрлась сверху: уходит вбок, а не копится перед островком
+  if(dy<0)a.vx+=Math.sign(dx)*30*dt}
 }
 /** Рисует льдину по описанию {x,y,r,a,jag,p}. Используется и для кусков ледяного поля. */
 function drawFloeShape(o){

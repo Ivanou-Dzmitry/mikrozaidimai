@@ -5,7 +5,7 @@ const W=540,H=960,BY=H-300;
 let K=1,OX=0,OY=0,RX=0; // OX, OY: поля вокруг игрового поля на широких и высоких экранах; RX: поле до настоящего края экрана
 // frame: сколько реки и берега видно по бокам (как на iPad); дальше на компьютере мир уходит в голубоватый снег за fade пикселей.
 // maxPx: потолок разрешения холста, чтобы большие экраны не тормозили
-const WIDE={frame:100,fade:240,color:'190,216,236',maxPx:2.6e6};
+const WIDE={frame:100,fade:240,color:'190,216,236',maxPx:2.6e6,minPx:1.2e6};
 function size(){const d=Math.min(devicePixelRatio||1,Math.sqrt(WIDE.maxPx/Math.max(1,innerWidth*innerHeight)));K=Math.min(innerWidth/W,innerHeight/H);RX=Math.max(0,(innerWidth/K-W)/2);OX=Math.min(RX,WIDE.frame+WIDE.fade);OY=Math.max(0,(innerHeight/K-H)/2);
  c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);g.setTransform(K*d,0,0,K*d,RX*K*d,OY*K*d)}
 /** на высоких экранах верхняя панель поднимается к настоящему краю экрана (запас 8 остаётся) */

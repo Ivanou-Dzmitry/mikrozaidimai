@@ -38,8 +38,8 @@ function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';fillAll();card(50,276,W-10
  volumeRow();
  iconButton(RESUME,'play','Resume',UI.mint,26);
  iconButton(AGAIN,'restart','Restart',UI.track,20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
- iconButton(BADGEP,'badge','My badges',UI.mint,20);button(NAMESP,'Names: '+NAMES[Awards.data.names],UI.track,20);fsButton(FULLP);
- ink((S.relax?'Relax explore · ':'')+VERSION+' · FPS '+fps,W/2,786,13,UI.soft,600);
+ iconButton(BADGEP,'badge','My badges',UI.mint,20);iconButton(NAMESP,'gear','Settings',UI.track,20);fsButton(FULLP);
+ ink((S.relax?'Relax explore · ':'')+VERSION+(S.showFps?' · FPS '+fps:''),W/2,786,13,UI.soft,600);
  if(DEBUG)debugPanel()}
 function ui(){
  if(S.help){helpScreen();return}
@@ -49,9 +49,13 @@ function ui(){
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
  g.save();g.translate(0,-hudLift()); // верхняя панель
- meters();tally();fatCount(205,64);healButton();badgeToast();
- const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
- if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ meters();tally();fatCount(205,64);healButton();
+ // сверху только одно сообщение: сначала угроза жизни, потом место или погода, значок, подсказка
+ const warn=warning(),urgent=warn&&S.hp<25,news=S.banner>0&&!tutOn();
+ if(!S.paused){
+  if(news&&!urgent){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,MSG_Y,W-140,74,28);ink(m[0],W/2,MSG_Y+33,25,UI.ink,800);ink(m[1],W/2,MSG_Y+59,15,'#7d6453',600);g.globalAlpha=1}
+  else if(Awards.queue[0]&&!urgent&&!tutOn())badgeToast();
+  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:'#ffe2c4')}
  g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку

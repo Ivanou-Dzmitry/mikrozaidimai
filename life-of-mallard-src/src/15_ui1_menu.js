@@ -1,4 +1,6 @@
 // Стартовый экран и правила How to play.
+/** квадратная кнопка: значок сверху, подпись снизу */
+function tile(r,icon,t,col){card(r.x,r.y,r.w,r.h,24,col);mi(icon,r.x+r.w/2,r.y+32,32,UI.ink);ink(t,r.x+r.w/2,r.y+68,15,UI.ink,800)}
 function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  if(flyPic.width){oval(W/2,114,76,76,UI.cream);picture(flyPic,W/2,114,88)} // значок игры: летящая утка
  ink('Mallard Story',W/2,238,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,274,20,UI.cream,600);
@@ -10,20 +12,17 @@ function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  card(70,576,400,96,26);outline(70,576,400,96,26,UI.mint,5);
  g.fillStyle=UI.mint;g.beginPath();g.moveTo(mx-20,576);g.lineTo(mx,558);g.lineTo(mx+20,576);g.closePath();g.fill();
  ink(sel.n,W/2,602,17,'#3f8a61',800);ink(about[0],W/2,632,20);ink(about[1],W/2,658,20);
- playButton(PLAY,'play','PLAY','adventure',UI.sun);playButton(CALM,'feather','RELAX','explore, no enemies','#b9e6f7');iconButton(BOOK,'book','Duck book',UI.mint,21);iconButton(MEDALS,'badge','My badges',UI.mint,21);iconButton(HOW,'help','How to play',UI.cream,19);iconButton(SETB,'gear','Settings',UI.cream,19);fsButton(FULL);
+ playButton(PLAY,'play','PLAY','adventure',UI.sun);playButton(CALM,'feather','RELAX','explore, no enemies','#b9e6f7');tile(BOOK,'book','Duck book',UI.mint);tile(MEDALS,'badge','Badges',UI.mint);tile(HOW,'help','Help',UI.cream);tile(SETB,'gear','Settings',UI.cream);fsButton(FULL);
  ink(COPYRIGHT+' · '+VERSION,W/2,945,12,'rgba(255,247,234,.7)',400)}
 const RULES=[
- ['Move','Drag the paw up to swim, sideways to steer.'],
- ['Dive','Tap the paw to find food under water.'],
- ['Fly','Press the Fly button. It costs lots of energy.'],
- ['Six places','River, floes, snow, swamp, village, city.'],
- ['Save energy','Walking and strong current tire you out.'],
- ['Dry feathers','Dives soak them. Rest on land to preen.'],
- ['Stay safe','Fox, gull, cat, catfish, whirlpools, lines, boats.'],
- ['Family','Lead ducklings, or your female, to the nest.'],
- ['Pause','Sound and restart live in the pause menu.']];
+ ['Swim','Drag the paw up. Steer left and right.'],
+ ['Dive','Tap the paw to eat food under water.'],
+ ['Fly','Fly over danger. It costs energy.'],
+ ['Stay alive','Eat, rest on islands, avoid enemies.'],
+ ['Family','Lead ducklings, or your female, to the nest.']];
 function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,30,W-40,H-60,34);
  ink('How to play',W/2,86,34,UI.ink,800);
- RULES.forEach(([t,d],i)=>{const y=118+i*81;oval(62,y+26,19,19,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,19,UI.ink,800);
-  ink(t,96,y+21,21,UI.ink,800,'left');ink(d,96,y+47,17,'#7d6453',600,'left')});
+ RULES.forEach(([t,d],i)=>{const y=140+i*108;oval(62,y+26,21,21,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,20,UI.ink,800);
+  ink(t,98,y+20,24,UI.ink,800,'left');ink(d,98,y+50,18,'#7d6453',600,'left')});
+ rr(48,702,W-96,92,26,'#fdeeb8');fatIcon(88,750);ink('Extra food is stored as fat.',W/2+20,740,19,UI.ink,800);ink('Fat can heal you and save you.',W/2+20,768,17,'#7d6453',600);
  button(TUTB,'Tutorial',UI.mint,23);button(BACK,'Got it',UI.sun,24)}

@@ -8,7 +8,7 @@ function parts(o){if(o.k==='log'){const c=Math.cos(o.a),n=Math.sin(o.a);return[-
 function collide(){
  const sheets=S.list.filter(o=>o.k==='sheet');
  const jam=sheets.flatMap(sh=>sh.pile.map(q=>({k:'floe',jam:1,q,sh,x:q.x,y:sh.y+q.dy,r:q.r})));
- const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore&&!(o.drift&&o.solid)).concat(jam);
+ const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore&&!o.drift).concat(jam); // ледоход считает iceStep
  for(let it=0;it<10;it++){
   const b=f.flatMap(parts);
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const p=b[i],q=b[j];if(p.o===q.o)continue;
@@ -59,9 +59,11 @@ const BIG=['sheet','isle','nest','rod','cat','fox','gull','bridge','pier','log',
 function spawnPlan(step){
  for(const s of planSlots(S.d+420-step,S.d+420)){
   if(s.kind==='house')continue; // дома рисуются вместе с берегом
-  if((s.kind==='cat'||s.kind==='gull')&&S.skin)continue; // на селезня не охотятся
+  if((s.kind==='cat'||s.kind==='gull'||s.kind==='catfish')&&S.skin)continue; // на селезня не охотятся
   const o=make(s.kind);o.y=S.d-s.w;if(s.kind==='isle'){o.x=W/2;o.look=townAt(s.w)>.5?'concrete':driftAt(s.w)>.5?'ice':undefined} // островок отдыха посередине: в стороне от берегов и лодки
   if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
+  // сом: не у гнезда и не вторым рядом с уже живущим; бревно над ним убираем
+  if(o.k==='catfish'){if(S.list.some(q=>(q.k==='nest'||q.k==='catfish')&&Math.abs(q.y-o.y)<500))continue;S.list=S.list.filter(q=>!(q.k==='log'&&Math.abs(q.y-o.y)<240))}
   // вокруг крупного не должно лежать мелочи
   S.list=S.list.filter(q=>!(['food','floe','snack','kid','tuft','rock','stump','hat'].includes(q.k)&&Math.abs(q.y-o.y)<(q.r||30)+(o.ry||o.r||90)));
   S.list.push(o);

@@ -54,13 +54,13 @@ const PLAN=[
  {from:16000,to:22600,start:300,step:720,list:['bridge','boat','cat','isle','rod','wreck','gull','oil','toxic']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
-/** гарантированный отдых там, где сценария нет: неподвижный ледяной островок посреди ледохода */
-const REST=[2900];
+/** гарантированное там, где сценария нет: ледяной островок посреди ледохода и сом в болоте */
+const FIXED=[[2900,'isle'],[8100,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
   const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
- for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const p of REST){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind:'isle',lap,i:0})}
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const [p,kind] of FIXED){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind,lap,i:0})}
  return out}
 // деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
 // если на месте дома развилка или залив, чуть сдвигаем его вдоль реки

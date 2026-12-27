@@ -39,12 +39,12 @@ function meters(){
  // пока утка ест, шкала растёт на глазах
  const grow=S.dive>0&&S.eat&&S.gain!==undefined?S.gain*Math.min(1,1-S.dive/S.dur):0;
  bar(52,Math.min(100,S.energy+grow)/100,S.energy<25&&!grow?'#c49af0':UI.sun,(x,y)=>boltIcon(x,y,'#f2a81d'),false);
- let x=40;const y=116,next=()=>{x+=62};
- featherDial(x,y);next();
+ let x=40;const y=116,next=()=>{x+=62},name=t=>{rr(x-29,y+31,58,17,8,'rgba(30,45,60,.45)');ink(t,x,y+44,11,UI.cream,800)};
+ featherDial(x,y);name('Feathers');next();
  if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>picture(S.skin?pic:kp,cx,cy,S.skin?32:24),low&&Math.floor(S.t*3)%2===0);
-  if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}next()}
- if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);next()}
- const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));
+  if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}name(S.skin?'Hunger':'Ducklings');next()}
+ if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);name('Her');next()}
+ const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));name('Air');
 }
 /** сверху по центру: метры и утята дома (у селезня — путь до гнезда) */
 function tally(){const x=205,y=16;card(x,y,220,40,20);

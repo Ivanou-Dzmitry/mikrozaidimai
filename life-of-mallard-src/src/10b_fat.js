@@ -13,7 +13,7 @@ function heal(){if(!canHeal()||!(S.fat>0))return;const n=spend(FAT.heal),before=
 function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
 /** капля жира */
 function fatIcon(x,y){g.fillStyle='#f3cf62';g.beginPath();g.moveTo(x,y-10);g.bezierCurveTo(x+4,y-4,x+8,y,x+8,y+3);g.arc(x,y+3,8,0,Math.PI);g.bezierCurveTo(x-8,y,x-4,y-4,x,y-10);g.fill();oval(x-3,y+3,2,3,'#fff4c8')}
-function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink(S.fat||0,x+58,y+20,17,UI.ink,800)}
+function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink('Fat '+(S.fat||0),x+60,y+20,15,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
  button(r,n?'+ Health · '+n+' fat':'No fat yet',n?UI.mint:UI.track,19,n?UI.ink:UI.soft)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;

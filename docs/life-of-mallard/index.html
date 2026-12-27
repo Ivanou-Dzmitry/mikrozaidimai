@@ -23,7 +23,7 @@ const W=540,H=960,BY=H-300;
 let K=1,OX=0,OY=0,RX=0; // OX, OY: поля вокруг игрового поля на широких и высоких экранах; RX: поле до настоящего края экрана
 // frame: сколько реки и берега видно по бокам (как на iPad); дальше на компьютере мир уходит в голубоватый снег за fade пикселей.
 // maxPx: потолок разрешения холста, чтобы большие экраны не тормозили
-const WIDE={frame:100,fade:240,color:'190,216,236',maxPx:2.6e6};
+const WIDE={frame:100,fade:240,color:'190,216,236',maxPx:2.6e6,minPx:1.2e6};
 function size(){const d=Math.min(devicePixelRatio||1,Math.sqrt(WIDE.maxPx/Math.max(1,innerWidth*innerHeight)));K=Math.min(innerWidth/W,innerHeight/H);RX=Math.max(0,(innerWidth/K-W)/2);OX=Math.min(RX,WIDE.frame+WIDE.fade);OY=Math.max(0,(innerHeight/K-H)/2);
  c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';c.width=Math.round(innerWidth*d);c.height=Math.round(innerHeight*d);g.setTransform(K*d,0,0,K*d,RX*K*d,OY*K*d)}
 /** на высоких экранах верхняя панель поднимается к настоящему краю экрана (запас 8 остаётся) */
@@ -205,13 +205,13 @@ const PLAN=[
  {from:16000,to:22600,start:300,step:720,list:['bridge','boat','cat','isle','rod','wreck','gull','oil','toxic']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
-/** гарантированный отдых там, где сценария нет: неподвижный ледяной островок посреди ледохода */
-const REST=[2900];
+/** гарантированное там, где сценария нет: ледяной островок посреди ледохода и сом в болоте */
+const FIXED=[[2900,'isle'],[8100,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
   const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
- for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const p of REST){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind:'isle',lap,i:0})}
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const [p,kind] of FIXED){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind,lap,i:0})}
  return out}
 // деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
 // если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
@@ -688,11 +688,12 @@ function packFloe(x,y,r){
 /** ряд льдин от берега до берега, потом льдины поменьше в просветах и крошка */
 function iceRow(y){
  const L=edgeL(S.d-y),R=W-edgeR(S.d-y),big=S.list.filter(q=>q.k==='floe'&&q.solid),[r0,r1]=ICEDRIFT.r;
+ // совсем маленькие не ставим: их много, и телефон тормозит
  const add=(x,yy,want)=>{let r=want;for(const q of big)r=Math.min(r,Math.hypot(x-q.x,(yy-q.y)/.78)-q.r-2);
-  if(r<r0*.8)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
+  if(r<r0*1.15)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
  for(let x=L-20;x<R+10;){const r=rnd(42,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
- for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(r0,52));
- for(let i=0;i<8;i++)packFloe(rnd(L+12,R-12),y+rnd(-60,60),rnd(5,12));
+ for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(34,52));
+ for(let i=0;i<4;i++)packFloe(rnd(L+12,R-12),y+rnd(-60,60),rnd(5,12));
 }
 /** движение и столкновения ледохода; новые ряды подходят сверху, даже когда утка стоит */
 function iceStep(dt){
@@ -710,6 +711,13 @@ function iceStep(dt){
   const dx=a.x-k.x,dy=(a.y-k.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+18-d;if(over>0){const p=Math.min(over,70*dt);a.x+=dx/d*p;a.y+=dy/d*p*.78}}
  for(const s of all)if(!s.solid)for(const a of big){
   const dx=s.x-a.x,dy=(s.y-a.y)/.78,d=Math.hypot(dx,dy)||1,over=a.r+s.r-d;if(over>0){s.x+=dx/d*over;s.y+=dy/d*over*.78}}
+ for(const s of all)if(!s.solid){const L=edgeL(S.d-s.y)+s.r,R=W-edgeR(S.d-s.y)-s.r;s.x=Math.max(L,Math.min(R,s.x))}
+ // островок неподвижен: лёд обходит его и не залезает сверху
+ for(const i of S.list)if(i.k==='isle')for(const a of all){
+  const dx=a.x-i.x||.5,dy=(a.y-i.y)/.78,d=Math.hypot(dx,dy)||1,over=i.r*1.14+a.r-d;if(over<=0)continue;
+  a.x+=dx/d*over;a.y+=dy/d*over*.78;
+  // упёрлась сверху: уходит вбок, а не копится перед островком
+  if(dy<0)a.vx+=Math.sign(dx)*30*dt}
 }
 /** Рисует льдину по описанию {x,y,r,a,jag,p}. Используется и для кусков ледяного поля. */
 function drawFloeShape(o){
@@ -1252,6 +1260,8 @@ const d=o.side?-1:1,e=o.side?W:0,ty=o.y-o.len,f=floatAt(o),bob=f.air||f.rest?0:M
 const fishHead=o=>o.edge+(o.side?-1:1)*o.span*o.p;
 function inReach(o,x,y){const d=(x-o.edge)*(o.side?-1:1);return d>-10&&d<o.span*.5+18&&Math.abs(y-o.y)<42}
 function preyOf(o){if(S.fly||S.relax)return null;const y=dy();for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,y);if(inReach(o,p.x,p.y))return p}return null}
+/** пока сом ждёт, он время от времени хватает листок: видно, как он нападает. Фаза круга в секундах */
+const snapPhase=o=>(S.t+(o.side?2:0))%4.5,catchX=o=>o.edge+(o.side?-1:1)*o.span*.44;
 /** Состояния st: lurk, warn, strike, back. */
 class Catfish extends Entity {
   init(){
@@ -1265,13 +1275,17 @@ const L=edgeL(w),R=edgeR(w);o.edge=o.side?W-R:L;o.span=W-L-R;o.x=o.edge
   behave(dt){
 const o=this;
 o.tm+=dt;
- if(o.st==='lurk'){o.p=.2+.04*Math.sin(S.t*1.3);if(preyOf(o)){o.st='warn';o.tm=0}}
- else if(o.st==='warn'){o.p=.24+.02*Math.sin(S.t*22);if(o.tm>.7){o.st='strike';o.tm=0}}
- else if(o.st==='strike'){o.p=Math.min(.5,o.p+1.1*dt);const p=preyOf(o);
+ if(o.st==='lurk'){const q=snapPhase(o),lunge=q>3.1&&q<4?Math.sin(Math.PI*(q-3.1)/.9):0;
+   o.p=.34+.03*Math.sin(S.t*1.3)+.12*lunge;o.snap=lunge;
+   // схватил листок: всплеск один раз за бросок
+   if(q>3.55&&!o.ate){o.ate=1;splash(catchX(o),o.y,.8)}if(q<3)o.ate=0;
+   if(preyOf(o)){o.st='warn';o.tm=0;o.snap=0}}
+ else if(o.st==='warn'){o.p=.38+.02*Math.sin(S.t*22);if(o.tm>.7){o.st='strike';o.tm=0}}
+ else if(o.st==='strike'){o.p=Math.min(.6,o.p+1.1*dt);const p=preyOf(o);
   if(p&&(p.x-fishHead(o))*(o.side?-1:1)<30){o.st='back';o.tm=0;o.got=1;hurt(1.8);splash(p.x,p.y,1);feathers(p.x,p.y,S.skin?'#e8dcc4':'#ffd84a');sfx('dive');sfx('alarm');S.kids--;
    if(S.skin){const q=make('kid');q.x=water_(o.edge+(o.side?-1:1)*o.span*.75,o.y+90,22);q.y=o.y+90;q.cd=S.t+3;S.list.push(q);say('The catfish scared her away!')}else say('The catfish took a duckling!')}
   else if(o.tm>.6){o.st='back';o.tm=0}}
- else{o.p=Math.max(.2,o.p-.35*dt);if(o.tm>4){o.st='lurk';o.got=0}}
+ else{o.p=Math.max(.34,o.p-.35*dt);if(o.tm>4){o.st='lurk';o.got=0}}
   }
   drawFishBody(){
 const o=this;
@@ -1279,12 +1293,23 @@ const d=o.side?-1:1,hx=fishHead(o),len=Math.max(250,o.span*.8),pf=ART.catfish,h=
  oval(hx-d*len*.3,o.y+14,len*.3,h*.3,'rgba(4,28,45,.3)');
  g.save();g.translate(hx,o.y+Math.sin(S.t*2)*2);if(d>0)g.scale(-1,1);g.rotate(Math.sin(S.t*(o.st==='warn'?14:1.7))*.025);const act=o.st==='warn'||o.st==='strike',pad=20,k=len/pf.w;
  // собираем на отдельном холсте, чтобы под водой части не просвечивали друг сквозь друга
- g.drawImage(prefabSheet(pf,catfishSheet,S.t,{action:act,bite:o.st==='strike'?1:act?.35:o.got?.3:0,haste:act?3:1},pad),-pad*k,-h*.55-pad*k,(pf.w+pad*2)*k,(pf.h+pad*2)*k);g.restore();
+ const sheet=prefabSheet(pf,catfishSheet,S.t,{action:act,bite:o.st==='strike'?1:act?.35:o.got?.3:o.snap||0,haste:act?3:1},pad);
+ // рисунок полупрозрачный (под водой): два слоя, чтобы сома было видно сквозь болотную воду
+ for(let i=0;i<2;i++)g.drawImage(sheet,-pad*k,-h*.55-pad*k,(pf.w+pad*2)*k,(pf.h+pad*2)*k);g.restore();
+ // морда у самой поверхности: от неё расходятся круги
+ for(let i=0;i<2;i++){const q=(S.t*.5+i/2)%1;g.strokeStyle='rgba(225,245,255,'+(.45*(1-q))+')';g.lineWidth=1.6;g.beginPath();g.ellipse(hx+d*14,o.y,16+q*34,(16+q*34)*.6,0,0,7);g.stroke()}
  if(o.got&&!S.skin){g.save();g.translate(hx,o.y+8);g.rotate(d*1.2);g.globalAlpha=.9;duckling(0,0);g.restore();g.globalAlpha=1}
  if(o.st==='warn'||o.st==='strike')for(let i=0;i<6;i++){const k=(S.t*1.8+i/6)%1;g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.lineWidth=2;g.beginPath();g.arc(hx+d*(8+hash(i)*22),o.y+(hash(i*3)-.5)*40,2+k*7,0,7);g.stroke()}
   }
   drawFishLabel(){
 const o=this;
+// листок на воде: сплывает сверху к пасти, и сом утаскивает его под воду
+const q=snapPhase(o);
+if(o.st==='lurk'&&q>.8&&q<3.55){const d=o.side?-1:1,far=Math.max(0,3.1-q),lx=catchX(o)+d*far*14+Math.sin(q*3)*6*Math.min(1,far),ly=o.y-far*48;
+ g.save();g.globalAlpha=Math.min(1,(q-.8)*2);g.translate(lx,ly);
+ g.strokeStyle='rgba(225,245,255,.5)';g.lineWidth=1.4;g.beginPath();g.ellipse(0,0,17+Math.sin(q*6)*2,11,0,0,7);g.stroke();
+ g.rotate(.7+Math.sin(q*2.3)*.6);g.fillStyle='#d9a23c';g.beginPath();g.moveTo(-13,0);g.quadraticCurveTo(0,-11,14,0);g.quadraticCurveTo(0,11,-13,0);g.fill();
+ g.strokeStyle='#8a6428';g.lineWidth=1.3;g.beginPath();g.moveTo(-18,1);g.lineTo(11,0);g.stroke();g.restore()}
 label(o.st==='lurk'?'Catfish':'Catfish!',Math.max(50,Math.min(W-50,o.edge+(o.side?-1:1)*o.span*.2)),o.y+46,o.st!=='lurk')
   }
 }
@@ -2279,7 +2304,8 @@ const Awards={
    sfx('level');this.save()}},
  /** каждый кадр игры: метры, «без хлеба», болото, плашка */
  tick(dt){
-  if(this.queue[0]&&(this.queue[0].t-=dt)<=0)this.queue.shift();
+  // значок ждёт, пока на его месте показано название места
+  if(this.queue[0]&&!(S.banner>0&&S.mode==='play')&&(this.queue[0].t-=dt)<=0)this.queue.shift();
   if(S.mode!=='play'||S.paused)return;
   const d=S.d-(S.odo??S.d);S.odo=S.d;if(d>0)this.add('dist',d/40);
   if(!this.has('nb')&&S.d-(S.breadAt||0)>=12000)this.add('nobread');
@@ -2299,6 +2325,32 @@ function restart(){const sk=S.skin,rx=S.relax;S=fresh();S.skin=sk;S.relax=rx;see
 function spawnMate(y){const m=make('kid');m.y=y;m.ashore=Math.random()<.5;const sd=Math.random()<.5;m.x=m.ashore?(sd?W-edgeR(S.d-m.y)*.5:edgeL(S.d-m.y)*.5):W/2+(sd?90:-90);S.list=S.list.filter(o=>(o.k!=='food'&&o.k!=='isle')||Math.abs(o.y-m.y)>110);S.list=S.list.filter(o=>!(LAIR.includes(o.k)&&inLair(o,m.x,m.y)));S.list.push(m);S.mhp=100;S.mhurt=0;S.kfed=100;say('Find her and swim close')}
 function go(){if(S.mode==='over'&&S.ot>.8){restart();return}if(S.mode==='start'){S.mode='play';if(!Awards.data.tut){tutStart();S.list=S.list.filter(o=>!TUT_CALM.includes(o.k))}jx=jy=0;main=null;if(S.skin){S.list=S.list.filter(o=>o.k!=='kid'&&o.k!=='nest'&&o.k!=='catfish'&&o.k!=='gull'&&o.k!=='cat');S.kids=0;S.kfed=100;S.next.kid=1e9;S.next.nest=5000;spawnMate(230)}}}
 function pause(){if(S.mode==='play'){S.paused=!S.paused;main=null;jx=jy=0}}
+
+// ===== 07b_save.js =====
+// Сохранение заплыва: закрыли игру или телефон выгрузил вкладку, а при следующем запуске всё на месте.
+const RUN_KEY='mallard.run',RUN_EVERY=4;
+let runSaved=0;
+// снежное поле не префаб: его класс называем отдельно
+const runClass=k=>k==='snowfield'?Snowfield:PREFABS[k]?.type;
+/** записать партию; на стартовом экране сохранять нечего, старая запись убирается */
+function saveRun(){
+ try{if(S.mode==='start'){localStorage.removeItem(RUN_KEY);return}
+  // Infinity в JSON не бывает, поэтому пишем его строкой
+  localStorage.setItem(RUN_KEY,JSON.stringify(S,(k,v)=>v===Infinity?'Infinity':v))}catch(e){}}
+/** прочитать партию и вернуть объектам их классы; null, если сохранения нет или оно не читается */
+function loadRun(){
+ try{const d=JSON.parse(localStorage.getItem(RUN_KEY),(k,v)=>v==='Infinity'?Infinity:v);
+  if(!d||!d.v33||d.mode==='start')return null;
+  const wake=w=>w&&Object.setPrototypeOf(w,Wake.prototype);
+  d.list=d.list.filter(o=>runClass(o.k));
+  for(const o of d.list){Object.setPrototypeOf(o,runClass(o.k).prototype);wake(o.wake);o.wakes?.forEach(wake)}
+  // после возвращения игра стоит на паузе: игрок сам решает, когда плыть
+  if(d.mode==='play')d.paused=true;
+  return d}catch(e){return null}}
+/** раз в несколько секунд и когда игра уходит с экрана */
+function saveTick(dt){runSaved+=dt;if(runSaved>=RUN_EVERY){runSaved=0;saveRun()}}
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&S)saveRun()});
+addEventListener('pagehide',()=>{if(S)saveRun()});
 
 // ===== 08_prefabs.js =====
 // Префабы: что, как часто и где появляется. Новый объект = класс + строка здесь.
@@ -2355,7 +2407,7 @@ function parts(o){if(o.k==='log'){const c=Math.cos(o.a),n=Math.sin(o.a);return[-
 function collide(){
  const sheets=S.list.filter(o=>o.k==='sheet');
  const jam=sheets.flatMap(sh=>sh.pile.map(q=>({k:'floe',jam:1,q,sh,x:q.x,y:sh.y+q.dy,r:q.r})));
- const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore&&!(o.drift&&o.solid)).concat(jam);
+ const f=S.list.filter(o=>FLOAT.includes(o.k)&&!o.ashore&&!o.drift).concat(jam); // ледоход считает iceStep
  for(let it=0;it<10;it++){
   const b=f.flatMap(parts);
   for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const p=b[i],q=b[j];if(p.o===q.o)continue;
@@ -2406,9 +2458,11 @@ const BIG=['sheet','isle','nest','rod','cat','fox','gull','bridge','pier','log',
 function spawnPlan(step){
  for(const s of planSlots(S.d+420-step,S.d+420)){
   if(s.kind==='house')continue; // дома рисуются вместе с берегом
-  if((s.kind==='cat'||s.kind==='gull')&&S.skin)continue; // на селезня не охотятся
+  if((s.kind==='cat'||s.kind==='gull'||s.kind==='catfish')&&S.skin)continue; // на селезня не охотятся
   const o=make(s.kind);o.y=S.d-s.w;if(s.kind==='isle'){o.x=W/2;o.look=townAt(s.w)>.5?'concrete':driftAt(s.w)>.5?'ice':undefined} // островок отдыха посередине: в стороне от берегов и лодки
   if(o.side!==undefined&&openNear(o.side,s.w))o.side=1-o.side;place(o);
+  // сом: не у гнезда и не вторым рядом с уже живущим; бревно над ним убираем
+  if(o.k==='catfish'){if(S.list.some(q=>(q.k==='nest'||q.k==='catfish')&&Math.abs(q.y-o.y)<500))continue;S.list=S.list.filter(q=>!(q.k==='log'&&Math.abs(q.y-o.y)<240))}
   // вокруг крупного не должно лежать мелочи
   S.list=S.list.filter(q=>!(['food','floe','snack','kid','tuft','rock','stump','hat'].includes(q.k)&&Math.abs(q.y-o.y)<(q.r||30)+(o.ry||o.r||90)));
   S.list.push(o);
@@ -2606,7 +2660,7 @@ function heal(){if(!canHeal()||!(S.fat>0))return;const n=spend(FAT.heal),before=
 function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
 /** капля жира */
 function fatIcon(x,y){g.fillStyle='#f3cf62';g.beginPath();g.moveTo(x,y-10);g.bezierCurveTo(x+4,y-4,x+8,y,x+8,y+3);g.arc(x,y+3,8,0,Math.PI);g.bezierCurveTo(x-8,y,x-4,y-4,x,y-10);g.fill();oval(x-3,y+3,2,3,'#fff4c8')}
-function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink(S.fat||0,x+58,y+20,17,UI.ink,800)}
+function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14);ink('Fat '+(S.fat||0),x+60,y+20,15,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
  button(r,n?'+ Health · '+n+' fat':'No fat yet',n?UI.mint:UI.track,19,n?UI.ink:UI.soft)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
@@ -3055,7 +3109,10 @@ function drawOverlays(){
 // Туман: лёгкие клубы по берегам болота и плотные клочья в других местах, которые то закрывают вид, то расступаются.
 const FOG={gap:2700,len:800,puffs:16};
 let fogSpot=null;
-function puff(x,y,rx,ry,a){if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
+function puff(x,y,rx,ry,a){
+ // вокруг сома туман расступается, чтобы его было видно
+ for(const[cx,cy]of clearAt)a*=Math.max(.04,Math.min(1,(Math.hypot(x-cx,(y-cy)*1.4)-rx*.7)/190));
+ if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
 /** болото: туман клубится по берегам; каждый клуб - мягкое пятно (радиальный градиент), они очень медленно растут и сжимаются */
 function swampMist(){
  const step=62,from=Math.floor((S.d-H-OY-160)/step),to=Math.ceil((S.d+OY+160)/step);
@@ -3078,16 +3135,20 @@ function fogBanks(){
     near=Math.min(1,.5+Math.hypot(x-S.x,y-dy())/300); // над самой уткой реже, чтобы её было видно
    puff(x,y+Math.cos(S.t*.13+n)*14,150+q*90,105+q*50,(.08+.87*wave*wave)*near)}}
 }
-function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;swampMist();fogBanks()}
+let clearAt=[];
+function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
+ clearAt=S.list.filter(o=>o.k==='catfish').map(o=>[o.edge+(o.side?-1:1)*o.span*Math.max(.15,o.p-.1),o.y]);swampMist();fogBanks()}
 
 // ===== 15_ui.js =====
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.16';
+const VERSION='v0.40.19';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
-const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:784,w:204,h:60},MEDALS={x:278,y:784,w:204,h:60},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:58,y:858,w:204,h:56},SETB={x:278,y:858,w:204,h:56},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
+/** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
+const MSG_Y=176,VERP={x:150,y:766,w:240,h:34};
+const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:790,w:97,h:84},MEDALS={x:167,y:790,w:97,h:84},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:276,y:790,w:97,h:84},SETB={x:385,y:790,w:97,h:84},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:868,w:204,h:64},SHUT={x:278,y:868,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:852,w:204,h:64},TUTB={x:58,y:852,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -3148,6 +3209,8 @@ function playButton(r,icon,t,sub_,col){card(r.x,r.y,r.w,r.h,34,col);
 
 // ===== 15_ui1_menu.js =====
 // Стартовый экран и правила How to play.
+/** квадратная кнопка: значок сверху, подпись снизу */
+function tile(r,icon,t,col){card(r.x,r.y,r.w,r.h,24,col);mi(icon,r.x+r.w/2,r.y+32,32,UI.ink);ink(t,r.x+r.w/2,r.y+68,15,UI.ink,800)}
 function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  if(flyPic.width){oval(W/2,114,76,76,UI.cream);picture(flyPic,W/2,114,88)} // значок игры: летящая утка
  ink('Mallard Story',W/2,238,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,274,20,UI.cream,600);
@@ -3159,22 +3222,19 @@ function menu(){g.fillStyle='rgba(30,70,100,.66)';fillAll();
  card(70,576,400,96,26);outline(70,576,400,96,26,UI.mint,5);
  g.fillStyle=UI.mint;g.beginPath();g.moveTo(mx-20,576);g.lineTo(mx,558);g.lineTo(mx+20,576);g.closePath();g.fill();
  ink(sel.n,W/2,602,17,'#3f8a61',800);ink(about[0],W/2,632,20);ink(about[1],W/2,658,20);
- playButton(PLAY,'play','PLAY','adventure',UI.sun);playButton(CALM,'feather','RELAX','explore, no enemies','#b9e6f7');iconButton(BOOK,'book','Duck book',UI.mint,21);iconButton(MEDALS,'badge','My badges',UI.mint,21);iconButton(HOW,'help','How to play',UI.cream,19);iconButton(SETB,'gear','Settings',UI.cream,19);fsButton(FULL);
+ playButton(PLAY,'play','PLAY','adventure',UI.sun);playButton(CALM,'feather','RELAX','explore, no enemies','#b9e6f7');tile(BOOK,'book','Duck book',UI.mint);tile(MEDALS,'badge','Badges',UI.mint);tile(HOW,'help','Help',UI.cream);tile(SETB,'gear','Settings',UI.cream);fsButton(FULL);
  ink(COPYRIGHT+' · '+VERSION,W/2,945,12,'rgba(255,247,234,.7)',400)}
 const RULES=[
- ['Move','Drag the paw up to swim, sideways to steer.'],
- ['Dive','Tap the paw to find food under water.'],
- ['Fly','Press the Fly button. It costs lots of energy.'],
- ['Six places','River, floes, snow, swamp, village, city.'],
- ['Save energy','Walking and strong current tire you out.'],
- ['Dry feathers','Dives soak them. Rest on land to preen.'],
- ['Stay safe','Fox, gull, cat, catfish, whirlpools, lines, boats.'],
- ['Family','Lead ducklings, or your female, to the nest.'],
- ['Pause','Sound and restart live in the pause menu.']];
+ ['Swim','Drag the paw up. Steer left and right.'],
+ ['Dive','Tap the paw to eat food under water.'],
+ ['Fly','Fly over danger. It costs energy.'],
+ ['Stay alive','Eat, rest on islands, avoid enemies.'],
+ ['Family','Lead ducklings, or your female, to the nest.']];
 function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,30,W-40,H-60,34);
  ink('How to play',W/2,86,34,UI.ink,800);
- RULES.forEach(([t,d],i)=>{const y=118+i*81;oval(62,y+26,19,19,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,19,UI.ink,800);
-  ink(t,96,y+21,21,UI.ink,800,'left');ink(d,96,y+47,17,'#7d6453',600,'left')});
+ RULES.forEach(([t,d],i)=>{const y=140+i*108;oval(62,y+26,21,21,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,20,UI.ink,800);
+  ink(t,98,y+20,24,UI.ink,800,'left');ink(d,98,y+50,18,'#7d6453',600,'left')});
+ rr(48,702,W-96,92,26,'#fdeeb8');fatIcon(88,750);ink('Extra food is stored as fat.',W/2+20,740,19,UI.ink,800);ink('Fat can heal you and save you.',W/2+20,768,17,'#7d6453',600);
  button(TUTB,'Tutorial',UI.mint,23);button(BACK,'Got it',UI.sun,24)}
 
 // ===== 15_ui2_book.js =====
@@ -3271,12 +3331,12 @@ function meters(){
  // пока утка ест, шкала растёт на глазах
  const grow=S.dive>0&&S.eat&&S.gain!==undefined?S.gain*Math.min(1,1-S.dive/S.dur):0;
  bar(52,Math.min(100,S.energy+grow)/100,S.energy<25&&!grow?'#c49af0':UI.sun,(x,y)=>boltIcon(x,y,'#f2a81d'),false);
- let x=40;const y=116,next=()=>{x+=62};
- featherDial(x,y);next();
+ let x=40;const y=116,next=()=>{x+=62},name=t=>{rr(x-29,y+31,58,17,8,'rgba(30,45,60,.45)');ink(t,x,y+44,11,UI.cream,800)};
+ featherDial(x,y);name('Feathers');next();
  if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>picture(S.skin?pic:kp,cx,cy,S.skin?32:24),low&&Math.floor(S.t*3)%2===0);
-  if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}next()}
- if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);next()}
- const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));
+  if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}name(S.skin?'Hunger':'Ducklings');next()}
+ if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);name('Her');next()}
+ const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));name('Air');
 }
 /** сверху по центру: метры и утята дома (у селезня — путь до гнезда) */
 function tally(){const x=205,y=16;card(x,y,220,40,20);
@@ -3346,8 +3406,8 @@ function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';fillAll();card(50,276,W-10
  volumeRow();
  iconButton(RESUME,'play','Resume',UI.mint,26);
  iconButton(AGAIN,'restart','Restart',UI.track,20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
- iconButton(BADGEP,'badge','My badges',UI.mint,20);button(NAMESP,'Names: '+NAMES[Awards.data.names],UI.track,20);fsButton(FULLP);
- ink((S.relax?'Relax explore · ':'')+VERSION+' · FPS '+fps,W/2,786,13,UI.soft,600);
+ iconButton(BADGEP,'badge','My badges',UI.mint,20);iconButton(NAMESP,'gear','Settings',UI.track,20);fsButton(FULLP);
+ ink((S.relax?'Relax explore · ':'')+VERSION+(S.showFps?' · FPS '+fps:''),W/2,786,13,UI.soft,600);
  if(DEBUG)debugPanel()}
 function ui(){
  if(S.help){helpScreen();return}
@@ -3357,9 +3417,13 @@ function ui(){
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
  g.save();g.translate(0,-hudLift()); // верхняя панель
- meters();tally();fatCount(205,64);healButton();badgeToast();
- const warn=warning();if(warn&&!S.paused)pill(warn,W/2,162,S.preen?UI.mint:'#ffe2c4');
- if(S.banner>0&&!S.paused&&!tutOn()){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,212,W-140,74,28);ink(m[0],W/2,245,25,UI.ink,800);ink(m[1],W/2,271,15,'#7d6453',600);g.globalAlpha=1}
+ meters();tally();fatCount(205,64);healButton();
+ // сверху только одно сообщение: сначала угроза жизни, потом место или погода, значок, подсказка
+ const warn=warning(),urgent=warn&&S.hp<25,news=S.banner>0&&!tutOn();
+ if(!S.paused){
+  if(news&&!urgent){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,MSG_Y,W-140,74,28);ink(m[0],W/2,MSG_Y+33,25,UI.ink,800);ink(m[1],W/2,MSG_Y+59,15,'#7d6453',600);g.globalAlpha=1}
+  else if(Awards.queue[0]&&!urgent&&!tutOn())badgeToast();
+  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:'#ffe2c4')}
  g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
@@ -3384,6 +3448,29 @@ function ui(){
  // пауза
  const py=42-hudLift();oval(W-42,py+4,29,29,'rgba(20,50,70,.22)');oval(W-42,py,29,29,UI.cream);mi(S.paused?'play':'pause',W-42,py,38,UI.ink);
 }
+
+// ===== 15a_intro.js =====
+// Интро при запуске: утка прилетает на реку, садится, появляется название. Касание пропускает.
+const INTRO={fly:1.9,end:3.8};
+let intro=null;
+function introStart(){intro={t:0,landed:false,x:S.x,oy:S.oy,tilt:S.tilt}}
+/** вернуть всё, что интро двигало, и показать меню */
+function introEnd(){if(!intro)return;S.fly=0;S.x=S.tx=intro.x;S.oy=intro.oy;S.tilt=intro.tilt;S.fx=[];intro=null}
+/** один кадр интро: летит по дуге снизу вверх, после посадки расходятся круги */
+function introFrame(dt){
+ const q=intro;q.t+=dt;S.t+=dt;
+ const k=Math.min(1,q.t/INTRO.fly),e=1-(1-k)*(1-k);
+ S.x=q.x+(1-e)*190;S.oy=q.oy+(1-e)*(H-BY+OY+120);S.tilt=-(1-e)*.6;
+ // lift() поднимает утку, пока S.fly между нулём и временем полёта; перед посадкой высота сходит на нет
+ S.fly=k<1?Math.min(FLY.time/2,(INTRO.fly-q.t)*FLY.time*.5):0;
+ if(k>=1&&!q.landed){q.landed=true;splash(S.x,dy(),1);sfx('surface');sfx('quack')}
+ if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
+ draw();
+ const a=Math.max(0,Math.min(1,(q.t-INTRO.fly)/.6));
+ if(a>0){g.globalAlpha=a;const y=230+(1-a)*24;
+  rr(60,y-62,W-120,118,40,'rgba(20,50,80,.45)');ink('Mallard Story',W/2,y,46,'#ffe08a',800);ink('A cozy winter adventure',W/2,y+34,20,UI.cream,600);g.globalAlpha=1}
+ ink('Tap to skip',W/2,H-60,15,'rgba(255,247,234,.75)',600);
+ if(q.t>=INTRO.end)introEnd()}
 
 // ===== 15b_badges.js =====
 // Страница «My badges», всплывающая плашка о награде и венок.
@@ -3416,7 +3503,7 @@ function badgesTap(hit){
  const i=BADGES.findIndex((b,n)=>hit(badgeCell(n)));if(i>=0){picked=i;return}
  DECO_BTN.forEach((r,n)=>{if(DECOR_SHOW&&hit(r)&&Awards.unlocked(DECOR[n]))Awards.toggle(DECOR[n].id)})}
 function badgeToast(){const t=Awards.queue[0];if(!t||S.paused||S.mode!=='play')return;
- g.globalAlpha=Math.min(1,t.t*2,(3.5-t.t)*4+.05);card(60,300,W-120,76,30,'#ffe9b8');ink(t.title,W/2,332,21,UI.ink,800);ink(t.sub,W/2,360,16,'#7d6453',600);g.globalAlpha=1}
+ g.globalAlpha=Math.min(1,t.t*2,(3.5-t.t)*4+.05);card(60,MSG_Y,W-120,76,30,'#ffe9b8');ink(t.title,W/2,MSG_Y+32,21,UI.ink,800);ink(t.sub,W/2,MSG_Y+60,16,'#7d6453',600);g.globalAlpha=1}
 /** венок на голове (координаты спрайта утки, голова сверху) */
 function wreath(y){for(let i=0;i<9;i++){const a=i/9*Math.PI*2,x=Math.cos(a)*10,dy_=y+Math.sin(a)*8;
   oval(x,dy_,4.2,4.2,['#f599bd','#fff7ea','#ffc447'][i%3]);oval(x,dy_,1.5,1.5,'#e8862f')}}
@@ -3469,6 +3556,7 @@ let fx=W/2,fy=H-90;
 const finger=e=>{const q=c.getBoundingClientRect();fx=((e.clientX-q.left)/K-RX);fy=((e.clientY-q.top)/K-OY)};
 c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),b=btn();
  unlockSound();
+ if(intro){introEnd();return}
  // любое попадание по кнопке щёлкает
  const hit=r=>{const h=x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;if(h)sfx('click');return h};
  if(S.help){if(hit(BACK))S.help=0;else if(hit(TUTB)){S.help=0;Awards.data.tut=0;Awards.save();
@@ -3485,7 +3573,7 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.cli
  if(Math.hypot(up.x-W+42,up.y-42)<36){sfx('click');pause();return}
  if(tutOn()&&!S.paused&&hitTop(SKIP)){tutEnd();return}
  if(S.paused){
-  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP)){Awards.data.names=(Awards.data.names+1)%3;Awards.save()}
+  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP))S.set=1;else if(hit(VERP))S.showFps=!S.showFps;
   return}
  if(canHeal()&&hitTop(HEALB)){heal();return}
  if(Math.hypot(x-b.x,y-b.y)<50){fly();return}
@@ -3505,7 +3593,7 @@ c.addEventListener('pointerup',e=>{if(S.set!==1)return;const q=c.getBoundingClie
 c.addEventListener('pointerup',e=>{const q=c.getBoundingClientRect(),x=((e.clientX-q.left)/K-RX),y=((e.clientY-q.top)/K-OY),r=S.help||S.book||S.badges||S.set?null:S.mode==='start'?FULL:S.paused?FULLP:null;
  if(r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)toggleFullscreen()});for(const n of['pointerup','touchend','click'])addEventListener(n,unlockSound); // iOS разрешает звук на отпускании
 addEventListener('pointercancel',drop);
-addEventListener('keydown',e=>{unlockSound();if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
+addEventListener('keydown',e=>{unlockSound();if(intro){introEnd();return}if(S.help||S.book||S.badges||S.set){if(e.key==='Escape'||e.key==='Enter')S.help=S.book=S.badges=S.set=0;return}if(e.code==='KeyP'||e.key==='Escape'){pause();return}if(e.code==='KeyR'&&S.mode!=='start'){restart();return}keys[e.key]=1;if(e.code==='KeyF')fly();if(e.code==='KeyH')heal();if(S.mode==='start'&&e.key==='ArrowLeft')S.skin=0;if(S.mode==='start'&&e.key==='ArrowRight')S.skin=1;if(e.key===' '||e.key==='Enter'){if(S.mode==='start')go();else dive()}});
 addEventListener('keyup',e=>keys[e.key]=0);
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&!S.paused)pause()});
 
@@ -3514,7 +3602,13 @@ document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&!S.pause
 let last=0;
 // счётчик кадров в секунду: среднее за полсекунды по настоящему времени
 let fps=0,fpsN=0,fpsFrom=0;
-function fpsMeter(t){fpsN++;if(t-fpsFrom>=500){fps=Math.round(fpsN*1000/(t-fpsFrom));fpsN=0;fpsFrom=t}
+let fpsLow=0;
+function fpsMeter(t){fpsN++;if(t-fpsFrom>=500){fps=Math.round(fpsN*1000/(t-fpsFrom));fpsN=0;fpsFrom=t;sharpness()}
+}
+/** телефон не тянет (меньше 45 кадров три секунды подряд): холст делается чуть менее чётким, но не ниже порога */
+function sharpness(){
+ if(S.mode!=='play'||S.paused||document.hidden||fps>=45){fpsLow=0;return}
+ if(++fpsLow>=6&&WIDE.maxPx>WIDE.minPx){fpsLow=0;WIDE.maxPx=Math.max(WIDE.minPx,WIDE.maxPx*.75);size()}
 }
 /** виньетка на всех экранах: тень от краёв, как размытая обводка; в углах полосы складываются и чуть темнее */
 function sides(){
@@ -3533,8 +3627,10 @@ function vignette(){const x=-RX-1,y=-OY-1,w=W+2*RX+2,h=H+2*OY+2,B=Math.min(w,h)*
 let restored=false;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04)||0;last=t;
  if(c.width<2&&innerWidth>0)size(); // страницу открыли в скрытой панели нулевого размера
- try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}soundTick(dt);draw();sides();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed()}}
-function start(d){if(d&&d.S&&d.S.v33){S=d.S;restored=true;for(const o of S.list)Object.setPrototypeOf(o,PREFABS[o.k].type.prototype)}else{S=fresh();seed()}requestAnimationFrame(loop)}
+ if(intro&&S.mode!=='start')introEnd();
+ if(intro){introFrame(dt);sides();vignette();return}
+ try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}saveTick(dt);soundTick(dt);draw();sides();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed();saveRun()}}
+function start(d){if(d&&d.S&&d.S.v33){S=d.S;restored=true;for(const o of S.list)Object.setPrototypeOf(o,runClass(o.k).prototype)}else{const run=loadRun();if(run){S=run;restored=true}else{S=fresh();seed();introStart()}}requestAnimationFrame(loop)}
 // запуск ровно один раз: старую партию берём, только если она поднимается без ошибок
 let booted=false;
 function boot(d){if(booted)return;try{start(d)}catch(e){restored=false;start({})}booted=true}

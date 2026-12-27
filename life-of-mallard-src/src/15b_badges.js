@@ -28,7 +28,7 @@ function badgesTap(hit){
  const i=BADGES.findIndex((b,n)=>hit(badgeCell(n)));if(i>=0){picked=i;return}
  DECO_BTN.forEach((r,n)=>{if(DECOR_SHOW&&hit(r)&&Awards.unlocked(DECOR[n]))Awards.toggle(DECOR[n].id)})}
 function badgeToast(){const t=Awards.queue[0];if(!t||S.paused||S.mode!=='play')return;
- g.globalAlpha=Math.min(1,t.t*2,(3.5-t.t)*4+.05);card(60,300,W-120,76,30,'#ffe9b8');ink(t.title,W/2,332,21,UI.ink,800);ink(t.sub,W/2,360,16,'#7d6453',600);g.globalAlpha=1}
+ g.globalAlpha=Math.min(1,t.t*2,(3.5-t.t)*4+.05);card(60,MSG_Y,W-120,76,30,'#ffe9b8');ink(t.title,W/2,MSG_Y+32,21,UI.ink,800);ink(t.sub,W/2,MSG_Y+60,16,'#7d6453',600);g.globalAlpha=1}
 /** венок на голове (координаты спрайта утки, голова сверху) */
 function wreath(y){for(let i=0;i<9;i++){const a=i/9*Math.PI*2,x=Math.cos(a)*10,dy_=y+Math.sin(a)*8;
   oval(x,dy_,4.2,4.2,['#f599bd','#fff7ea','#ffc447'][i%3]);oval(x,dy_,1.5,1.5,'#e8862f')}}
