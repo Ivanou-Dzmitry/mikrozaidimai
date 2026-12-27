@@ -154,18 +154,18 @@ function text(s,y,px,col='#fff'){g.fillStyle=col;g.font='600 '+px+'px ui-rounded
 // w: координата вдоль реки = пройденный путь минус экранный y.
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
-// по пути по кругу: дикая природа 0–4400 (ледоход 1500–4300, льдины появляются до 4700), снежное поле 4900–6700, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
+// по пути по кругу: дикая природа 0–4900 (ледоход 1500–2900, льдины появляются до 3100), снежное поле 4900–5800, природа до 6900, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
 const CYCLE=25600,phase=w=>w<0?0:w%CYCLE;
 const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-15850)/300,(22750-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
 /** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
     Дальше to+400 их нет: до болота остаётся чистая дикая река */
-const DRIFT={from:1500,to:4300,floes:4700};
+const DRIFT={from:1500,to:2900,floes:3100};
 const floesAt=w=>{const p=phase(w);return p>=DRIFT.from&&p<DRIFT.floes};
 /** задевает ли отрезок реки lo..hi (с запасом) участок, где бывают льдины ледохода */
 const iceTouch=(lo,hi,pad=250)=>{for(let w=lo-pad;;w+=100){const p=phase(Math.min(w,hi+pad));if(p>=DRIFT.from-150&&p<DRIFT.floes+150)return true;if(w>=hi+pad)return false}};
 /** снежное поле: сплошной лёд и снег от берега до берега, открытой воды нет (только лунки) */
-const SNOW={from:4900,to:6700};
+const SNOW={from:4900,to:5800};
 const inSnow=w=>{const p=phase(w);return p>=SNOW.from&&p<=SNOW.to};
 /** 0..1: берега расступаются перед полем и сходятся за ним */
 const snowAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-SNOW.from+200)/200,(SNOW.to+200-p)/200))};
@@ -207,7 +207,7 @@ const PLAN=[
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
 /** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
-const FIXED=[[1100,'nest'],[2900,'isle'],[8100,'catfish']];
+const FIXED=[[1100,'nest'],[2200,'isle'],[8100,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
@@ -2176,8 +2176,8 @@ for(const m of['interact','foodBelow','attract','harvest','drawRiverbed'])Fork.p
 const SNOWMAP={half:38,
  // как на наброске: дорожка с одной стороны, лунка напротив, следующий ряд зеркально.
  // между дорожками по 200 пикселей снега: сами не докатимся, нужно перейти
- paths:[0,1,2,3].map(i=>({from:150+i*420,len:270,x:i%2?400:140})),
- holes:[0,1,2,3].map(i=>({at:280+i*420,x:i%2?140:400}))};
+ paths:[0,1].map(i=>({from:150+i*420,len:270,x:i%2?400:140})),
+ holes:[0,1].map(i=>({at:280+i*420,x:i%2?140:400}))};
 /** дорожка слегка наклонена, как на картинке; справа она отражена */
 const lean=p=>p.x<W/2?1:-1;
 /** середина дорожки p на расстоянии s от её начала */
@@ -2189,8 +2189,8 @@ function holeRing(x,y,rx,ry){if(!iceHole.width)return;const kx=rx/206,ky=ry/206;
 class Snowfield extends Entity {
   init(){
     this.h=SNOW.to-SNOW.from;this.x=W/2;this.y=-this.h;
-    // корм только в двух лунках из четырёх
-    const empty=new Set();while(empty.size<2)empty.add(rnd(0,SNOWMAP.holes.length)|0);
+    // корм только в одной лунке из двух
+    const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
     const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
   }
@@ -3217,7 +3217,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.25';
+const VERSION='v0.40.26';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */

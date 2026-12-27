@@ -3,8 +3,8 @@
 const SNOWMAP={half:38,
  // как на наброске: дорожка с одной стороны, лунка напротив, следующий ряд зеркально.
  // между дорожками по 200 пикселей снега: сами не докатимся, нужно перейти
- paths:[0,1,2,3].map(i=>({from:150+i*420,len:270,x:i%2?400:140})),
- holes:[0,1,2,3].map(i=>({at:280+i*420,x:i%2?140:400}))};
+ paths:[0,1].map(i=>({from:150+i*420,len:270,x:i%2?400:140})),
+ holes:[0,1].map(i=>({at:280+i*420,x:i%2?140:400}))};
 /** дорожка слегка наклонена, как на картинке; справа она отражена */
 const lean=p=>p.x<W/2?1:-1;
 /** середина дорожки p на расстоянии s от её начала */
@@ -16,8 +16,8 @@ function holeRing(x,y,rx,ry){if(!iceHole.width)return;const kx=rx/206,ky=ry/206;
 class Snowfield extends Entity {
   init(){
     this.h=SNOW.to-SNOW.from;this.x=W/2;this.y=-this.h;
-    // корм только в двух лунках из четырёх
-    const empty=new Set();while(empty.size<2)empty.add(rnd(0,SNOWMAP.holes.length)|0);
+    // корм только в одной лунке из двух
+    const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
     const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
   }

@@ -2,18 +2,18 @@
 // w: координата вдоль реки = пройденный путь минус экранный y.
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
-// по пути по кругу: дикая природа 0–4400 (ледоход 1500–4300, льдины появляются до 4700), снежное поле 4900–6700, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
+// по пути по кругу: дикая природа 0–4900 (ледоход 1500–2900, льдины появляются до 3100), снежное поле 4900–5800, природа до 6900, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
 const CYCLE=25600,phase=w=>w<0?0:w%CYCLE;
 const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-15850)/300,(22750-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
 /** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
     Дальше to+400 их нет: до болота остаётся чистая дикая река */
-const DRIFT={from:1500,to:4300,floes:4700};
+const DRIFT={from:1500,to:2900,floes:3100};
 const floesAt=w=>{const p=phase(w);return p>=DRIFT.from&&p<DRIFT.floes};
 /** задевает ли отрезок реки lo..hi (с запасом) участок, где бывают льдины ледохода */
 const iceTouch=(lo,hi,pad=250)=>{for(let w=lo-pad;;w+=100){const p=phase(Math.min(w,hi+pad));if(p>=DRIFT.from-150&&p<DRIFT.floes+150)return true;if(w>=hi+pad)return false}};
 /** снежное поле: сплошной лёд и снег от берега до берега, открытой воды нет (только лунки) */
-const SNOW={from:4900,to:6700};
+const SNOW={from:4900,to:5800};
 const inSnow=w=>{const p=phase(w);return p>=SNOW.from&&p<=SNOW.to};
 /** 0..1: берега расступаются перед полем и сходятся за ним */
 const snowAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-SNOW.from+200)/200,(SNOW.to+200-p)/200))};
@@ -55,7 +55,7 @@ const PLAN=[
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
 /** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
-const FIXED=[[1100,'nest'],[2900,'isle'],[8100,'catfish']];
+const FIXED=[[1100,'nest'],[2200,'isle'],[8100,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
