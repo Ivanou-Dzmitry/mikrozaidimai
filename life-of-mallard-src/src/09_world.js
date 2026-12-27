@@ -72,7 +72,10 @@ function spawnPlan(step){
  }
 }
 const BANKED=['fox','cat','gull','rod','toxic','pier','inflow','shallow','nest','snack'];
+/** лёгкое начало: в первые to пикселей реки нет ни опасностей, ни ледяных полей - только корм, утята и гнездо */
+const EASY={to:1500,no:['sheet','fox','gull','cat','pike','catfish','whirl','rapids','fork','inflow','log','rod','pair','shallow']};
 function add_(o){
+ if(EASY.no.includes(o.k)&&S.d-o.y<EASY.to)return;
  // у каждой зоны реки свои обитатели и предметы
  {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
  // поле не заезжает в город ни одним краем

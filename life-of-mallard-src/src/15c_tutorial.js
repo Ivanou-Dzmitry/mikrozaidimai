@@ -1,23 +1,26 @@
 // Обучение в первой игре: по одной подсказке, шаг засчитывается, когда игрок сделал это сам.
 const SKIP={x:205,y:272,w:130,h:40};
 /** чего не должно появляться, пока игрок учится */
-const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','oil','wreck','pair','whirl','pike','rapids','fork','inflow'];
+const TUT_CALM=['fox','cat','gull','catfish','rod','boat','toxic','oil','wreck','pair','whirl','pike','rapids','fork','inflow','sheet','log'];
 const TUT=[
  {text:()=>['Drag the paw up','to swim forward'],done:t=>S.d-t.d>450},
  {text:()=>['Move the paw left or right','to steer'],done:t=>Math.abs(S.x-t.x)>90},
  {text:()=>['Swim over food','and tap the paw to dive'],need:'food',done:t=>S.food>t.food},
  {text:()=>S.skin?['Find the female','and swim close to her']:['Swim to the duckling','to take it with you'],need:'kid',done:()=>S.kids>0},
  {text:()=>['Press the Fly button.','It costs a lot of energy'],done:t=>S.fly||t.time>9},
- {text:()=>[S.skin?'Lead her to the nest':'Lead the ducklings to the nest','Rest on land, stay away from danger'],done:t=>t.time>7}];
+ {text:()=>[S.skin?'Lead her to the nest':'Lead the ducklings to the nest','Rest on land, stay away from danger'],need:'nest',done:t=>S.home>t.home||t.time>30}];
 const tutOn=()=>S.tut!=null;
 function tutStart(){S.tut=0;S.tutAt=null}
 function tutEnd(){S.tut=null;Awards.data.tut=1;Awards.save()}
+/** гнездо для последнего шага ставим наверняка: у берега, а всё, что ему мешает, убираем */
+function tutNest(o){const w=S.d-o.y;if(openNear(o.side,w))o.side=1-o.side;place(o);
+ S.list=S.list.filter(q=>!(['sheet','isle','log','food','floe','snack','tuft','rock','stump'].includes(q.k)&&q.y<o.y+160&&q.y+(q.h||0)>o.y-160));S.list.push(o)}
 function tutTick(dt){
  if(!tutOn()||S.mode!=='play'||S.paused)return;
- const step=TUT[S.tut],t=S.tutAt||(S.tutAt={d:S.d,x:S.x,food:S.food,time:0,good:0});
+ const step=TUT[S.tut],t=S.tutAt||(S.tutAt={d:S.d,x:S.x,food:S.food,home:S.home,time:0,good:0});
  t.time+=dt;S.hp=Math.max(S.hp,50);S.energy=Math.max(S.energy,40); // учиться не холодно и не голодно
  // нужного может не оказаться рядом: подкладываем впереди
- if(step.need&&!(S.skin&&step.need==='kid')&&!S.list.some(o=>o.k===step.need&&o.y>-60&&o.y<dy()+40)){const o=make(step.need);o.y=-40;add_(o)}
+ if(step.need&&!(S.skin&&step.need==='kid')&&!S.list.some(o=>o.k===step.need&&(o.y>-60||o.k==='nest')&&o.y<dy()+40)){const o=make(step.need);o.y=-40;step.need==='nest'?tutNest(o):add_(o)}
  // сделано — короткая похвала и следующий шаг
  if(!t.good&&t.time>1&&step.done(t)){t.good=.9;sfx('happy')}
  else if(t.good&&(t.good-=dt)<=0){S.tutAt=null;if(++S.tut>=TUT.length)tutEnd()}}

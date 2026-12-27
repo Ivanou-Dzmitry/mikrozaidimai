@@ -54,8 +54,8 @@ const PLAN=[
  {from:16000,to:22600,start:300,step:720,list:['bridge','boat','cat','isle','rod','wreck','gull','oil','toxic']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
-/** гарантированное там, где сценария нет: ледяной островок посреди ледохода и сом в болоте */
-const FIXED=[[2900,'isle'],[8100,'catfish']];
+/** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
+const FIXED=[[1100,'nest'],[2900,'isle'],[8100,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
