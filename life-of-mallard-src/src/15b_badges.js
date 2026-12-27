@@ -21,7 +21,7 @@ function badgesScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-
  (Awards.has(b.id)?b.fact:['Earn this badge','to learn a duck fact.']).forEach((t,k)=>ink(t,W/2,696+k*28,19,UI.ink,600));
  if(DECOR_SHOW)DECOR.forEach((d,i)=>{const r=DECO_BTN[i],open=Awards.unlocked(d),on=Awards.on(d.id);
   button(r,open?d.name+(on?': On':': Off'):d.name+': locked',open&&on?UI.mint:UI.track,17,open?UI.ink:UI.soft)});
- button(SHUTB,'Got it',UI.sun,24)}
+ iconButton(SHUTB,'check','OK',UI.mint,24)}
 /** касание на странице значков */
 function badgesTap(hit){
  if(hit(SHUTB)){S.badges=0;return}

@@ -25,5 +25,5 @@ function helpScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,30,W-40
  ink('How to play',W/2,86,34,UI.ink,800);
  RULES.forEach(([t,d],i)=>{const y=140+i*108;oval(62,y+26,21,21,[UI.mint,UI.sun,UI.blue,UI.pink][i%4]);ink(i+1,62,y+33,20,UI.ink,800);
   ink(t,98,y+20,24,UI.ink,800,'left');ink(d,98,y+50,18,'#7d6453',600,'left')});
- rr(48,702,W-96,92,26,'#fdeeb8');fatIcon(88,750);ink('Extra food is stored as fat.',W/2+20,740,19,UI.ink,800);ink('Fat can heal you and save you.',W/2+20,768,17,'#7d6453',600);
- button(TUTB,'Tutorial',UI.mint,23);button(BACK,'Got it',UI.sun,24)}
+ rr(48,702,W-96,92,26,'#fdeeb8');oval(88,748,27,27,'#fff');g.save();g.translate(88,747);g.scale(1.6,1.6);fatIcon(0,0,'#e39b12');g.restore();ink('Extra food is stored as fat.',W/2+20,740,19,UI.ink,800);ink('Fat can heal you and save you.',W/2+20,768,17,'#7d6453',600);
+ button(TUTB,'Tutorial',UI.track,23);iconButton(BACK,'check','OK',UI.mint,24)}

@@ -43,7 +43,8 @@ function meters(){
  featherDial(x,y);name('Feathers');next();
  if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>picture(S.skin?pic:kp,cx,cy,S.skin?32:24),low&&Math.floor(S.t*3)%2===0);
   if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}name(S.skin?'Hunger':'Ducklings');next()}
- if(S.skin&&S.kids){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);name('Her');next()}
+ if(S.skin&&S.kids&&!S.relax){dial(x,y,S.mhp/100,UI.pink,(cx,cy)=>heartIcon(cx,cy,UI.pink),S.mhurt>0&&Math.floor(S.t*8)%2===0);name('Her');next()}
+ if(S.relax)return; // в relax самку не клюют, а градусы - только справка: эти два кружка не нужны
  const t=S.temp;dial(x,y,(t+20)/20,t>-8?'#ffa36b':t>-14?UI.blue:'#4f8dff',(cx,cy)=>ink(Math.round(t)+'°',cx+2,cy+6,17,UI.ink,800));name('Air');
 }
 /** сверху по центру: метры и утята дома (у селезня — путь до гнезда) */
@@ -65,7 +66,7 @@ function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
 function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
  const tw=g.measureText(t)?.width??t.length*px*.56,x=r.x+(r.w-tw-30)/2,y=r.y+r.h/2;
- mi(icon,x+11,y,27,UI.ink);
+ mi(icon,x+11,y,icon==='next'?36:27,UI.ink); // у стрелки в рисунке большие поля, поэтому крупнее
  ink(t,x+30,y+px*.36,px,UI.ink,800,'left')}
 function speakerIcon(x,y,on){mi(on?'sound':'mute',x,y,32,UI.ink)}
 /** громкость: круглая кнопка с динамиком и ползунок (пауза и настройки) */

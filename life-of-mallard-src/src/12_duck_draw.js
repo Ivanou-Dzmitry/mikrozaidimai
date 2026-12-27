@@ -13,6 +13,10 @@ function familyTie(x,y){
  g.beginPath();g.moveTo(tiePts[0].x,tiePts[0].y);
  for(let i=1;i<tiePts.length;i++){const a=tiePts[i-1],b=tiePts[i];g.quadraticCurveTo((a.x+b.x)/2+(b.y-a.y)*.12,(a.y+b.y)/2-(b.x-a.x)*.12,b.x,b.y)}
  g.stroke();g.setLineDash?.([]);g.lineCap='butt'}
+/** замерзает: от утки медленно расходятся холодные голубые круги */
+function coldRings(x,y){for(let i=0;i<3;i++){const k=(S.t*.6+i/3)%1,a=Math.min(1,k*5)*(1-k);
+  g.fillStyle='rgba(150,215,255,'+(.16*a)+')';g.strokeStyle='rgba(175,228,255,'+(.95*a)+')';g.lineWidth=3.5-2*k;
+  g.beginPath();g.ellipse(x,y+2,30+k*58,46+k*54,0,0,7);g.fill();g.stroke()}}
 function duck(){
  const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||Math.abs(S.walkV||0)>8||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
@@ -41,7 +45,8 @@ function duck(){
  if(!h&&!walk&&!S.ford){g.save();g.translate(x+8,y+11);g.rotate(S.tilt);oval(0,0,20,43,'rgba(4,28,45,.32)');g.restore()}
  if(h){airShadow(x,y,24,46,h);
   g.lineCap='round';g.lineWidth=2;for(let i=0;i<7;i++){const k=(S.t*3+i/7)%1;g.strokeStyle='rgba(255,255,255,'+(.55*(1-k))+')';const sx=x+(i-3)*30,sy=y-40+k*230;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx,sy+26);g.stroke()}}
- g.save();g.translate(x+(S.hp<25?Math.sin(S.t*38)*1.8:0),y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving&&!S.glide?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));
+ if(S.hp<25)coldRings(x,y-h*22);
+ g.save();g.translate(x,y-h*22);g.rotate(S.tilt+((walk||S.ford)&&moving&&!S.glide?Math.sin(S.t*7)*.15:0));g.scale(.8*(1+.28*h),.8*(1+.28*h));
  if(walk&&!h)oval(6,8,24,48,'rgba(40,90,115,.25)');
  // настоящие лапы: перепонка выглядывает из-под хвоста
  if(footw.width&&S.ford){g.globalAlpha=.8;for(const k of[-1,1]){const f=moving?Math.sin(S.t*7+(k>0?Math.PI:0)):0;g.drawImage(footw,k*13-9,20+f*11,18,24)}g.globalAlpha=1}

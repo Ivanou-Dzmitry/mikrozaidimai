@@ -18,7 +18,7 @@ function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();
  card(50,276,W-100,462,34);
  ink('Settings',W/2,340,34,UI.ink,800);volumeRow();
  button(SETN,'Food names: '+NAMES[Awards.data.names],UI.track,20);
- button(SETFB,'Feedback',UI.mint,20);button(SETAU,'Authors',UI.track,20);button(SETOK,'Done',UI.sun,24);
+ button(SETFB,'Feedback',UI.mint,20);button(SETAU,'Authors',UI.track,20);iconButton(SETOK,'check','OK',UI.mint,24);
  if(performance.now()-fbSoon<2500)pill('Feedback form is coming soon',W/2,704,UI.mint,15)}
 /** отладка: кнопки прыжка по локациям в паузе. Спрятаны (DEBUG=0); чтобы вернуть, поставить DEBUG=1 */
 const DEBUG=0;
@@ -49,7 +49,7 @@ function ui(){
  if(S.mode==='start'){menu();return}
  if(S.mode==='over'){overScreen();return}
  g.save();g.translate(0,-hudLift()); // верхняя панель
- meters();tally();fatCount(205,64);healButton();
+ meters();tally();fatCount(262,62);healButton();
  // сверху только одно сообщение: сначала угроза жизни, потом место или погода, значок, подсказка
  const warn=warning(),urgent=warn&&S.hp<25,news=S.banner>0&&!tutOn();
  if(!S.paused){

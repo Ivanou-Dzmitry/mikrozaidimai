@@ -33,18 +33,22 @@ function menuPage(){
   ink(n,x+92,y+42,21,UI.ink,800,'left');ink(where,x+92,y+67,14,UI.soft,700,'left');
   boltIcon(x+182,y+38,'#f0ac1c');ink('+'+MENU_EN[i],x+222,y+44,17,'#b9780a',800,'right')});
  ink('Also: insects, worms, duckweed, small fish',W/2,546,17,UI.ink,700);
- rr(36,568,468,276,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
+ rr(36,568,468,264,24,'#ffe1dc');ink('Bad for ducks',W/2,610,25,'#c22f27',800);
  picture(bread,96,682,62);ink('Bread',150,664,22,UI.ink,800,'left');
  boltIcon(330,657,'#f0ac1c');ink('+16',346,664,19,'#b9780a',800,'left');heartIcon(418,657,'#e5483f');ink('−'+DAMAGE.bread,434,664,19,'#c22f27',800,'left');
  ['Fills the belly,','but has little goodness.','It pollutes the water too.','And it does not count as food.'].forEach((t,k)=>ink(t,150,690+k*23,17,UI.ink,600,'left'));
  ink('Also no chips, sweets,',W/2,790,18,UI.ink,700);ink('salty snacks or citrus fruit.',W/2,816,18,UI.ink,700)}
+/** факт в одну строку, если помещается по ширине карточки (можно чуть мельче), иначе в две */
+function factText(lines,x,y){const one=lines.join(' ');
+ for(const px of[16,15]){g.font='600 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';if((g.measureText(one)?.width??1e3)<=340){ink(one,x,y,px,UI.ink,600,'left');return}}
+ lines.forEach((t,k)=>ink(t,x,y+k*22,16,UI.ink,600,'left'))}
 function bookScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();card(20,24,W-40,H-46,34);
  const pages=Math.ceil(ENEMIES.length/4),menu=S.book>pages;
  ink(menu?'Duck menu':'Enemies',W/2,78,34,UI.ink,800);
  const first=(S.book-1)*4;
  if(menu)menuPage();else
- ENEMIES.slice(first,first+4).forEach(([name,danger,tip,fact,icon],i)=>{const y=100+i*188;rr(36,y,468,176,24,'#f4e8d8');
+ ENEMIES.slice(first,first+4).forEach(([name,danger,tip,fact,icon],i)=>{const y=100+i*184;rr(36,y,468,172,24,'#f4e8d8');
   oval(92,y+88,48,48,['#d8efe0','#ffe9b8','#d3ecfa','#fbdbe7'][i]);icon(92,y+88);
   ink(name,154,y+31,22,UI.ink,800,'left');ink(danger,154,y+56,16,'#c22f27',800,'left');ink(tip,154,y+80,16,'#3f8f62',800,'left');
-  ink('Did you know?',154,y+112,14,UI.soft,800,'left');fact.forEach((t,k)=>ink(t,154,y+135+k*22,16,UI.ink,600,'left'))});
- button(PREV,menu?'Enemies':S.book===pages?'Duck menu':'Page '+(S.book+1),UI.track,21);button(SHUT,'Got it',UI.sun,24)}
+  ink('Did you know?',154,y+112,14,UI.soft,800,'left');factText(fact,154,y+136)});
+ iconButton(PREV,'next',menu?'Enemies':S.book===pages?'Duck menu':'Page '+(S.book+1),UI.track,21);iconButton(SHUT,'check','OK',UI.mint,24)}
