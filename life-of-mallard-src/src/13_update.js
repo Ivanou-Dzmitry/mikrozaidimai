@@ -91,7 +91,7 @@ function advance(dt,slow){
  if(S.whirl)v=0;
  const icy=!S.fly&&driftAt(S.d-dy())>.5;if(icy)v*=ICEWAY.speed;
  const fall=!S.fly&&rapidsAt();if(fall)v*=RAPIDS.speed;
- const split=!S.fly&&forkAt(dy());if(split&&!S.walk)v*=FORK.speed;
+ const split=!S.fly&&forkAt(dy());if(split)v*=S.walk?FORK.walk:FORK.speed;
  const flood=!S.fly&&!S.walk&&!S.isle&&inflowAt(dy());
  // боковой поток: сильная утка проходит быстро, уставшая еле-еле
  const cur=split?!S.walk:flood?true:S.mode==='play'&&!S.fly&&!S.walk&&!S.ford&&!S.isle&&S.dive<=0&&currentAt(S.x,dy());S.cur=cur;if(flood)v*=INFLOW.weak+(1-INFLOW.weak)*Math.min(1,S.energy/INFLOW.strong);else if(cur&&!split)v*=CURRENT.speed;

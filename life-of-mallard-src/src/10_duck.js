@@ -35,8 +35,8 @@ function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.
   {const before=soaked();S.wet=Math.min(WET.max,(S.wet||0)+1);if(!before&&soaked())say('Feathers are wet! Preen on land')}
   S.dive=S.dur;S.air=0;splash(S.x,dy(),1);sfx('dive');
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
-  const light=S.list.some(o=>o.light?.some(q=>!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55));
-  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light?8:BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
+  let light=0;for(const o of S.list)for(const q of o.light||[])if(!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55)light=q.en||8;
+  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light||BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
   S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
 /** что лежит на дне под уткой: 0 ничего, иначе вид корма + 1 */
 function foodHere(){const y=dy();for(const o of S.list){const f=o.foodBelow?.(y);if(f)return f}return 0}
@@ -50,7 +50,7 @@ function surface(){S.hold=S.oy;S.vy=0;
  splash(S.x,dy());if(!found)sfx('surface'); // с добычей звучит только еда, без всплеска поверх
 
  if(found){S.food++;sfx('pop'); // всплыла с добычей: один звук пузыря
-  if(S.lightFood){S.lightFood=0;feed(5,8);say('Snail: a light snack')}
+  if(S.lightFood){feed(5,S.lightFood);S.lightFood=0;say('Snail: a light snack')}
   else{learnFood(FOOD[found-1]);feed(BOTTOM_HP,BOTTOM_EN[found-1]);say(FOOD[found-1]+': lots of energy!')}
   S.boost.n=Math.max(0,Math.round(S.boost.n-S.cost));if(S.loss)delete S.loss.energy}
  else if(S.eat&&S.eat<4)lose('energy',S.cost); // корм ушёл из-под клюва

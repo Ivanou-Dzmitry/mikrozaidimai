@@ -11,8 +11,8 @@ class Rock extends Stump {
     oval(x-r*.2,y-r*.42,r*.42,r*.2,'#e8f2f6')
   }
 }
-/** h: длина развилки, half: полуширина острова; speed одинаковая в обоих рукавах, поэтому и время прохода равное */
-const FORK={h:760,speed:.5,half:62,bank:18};
+/** h: длина развилки, half: полуширина острова; рукав с водой быстрее (speed), по льду дольше (walk), зато там корм сытнее */
+const FORK={h:760,speed:.85,walk:.65,half:62,bank:18};
 /** развилка, в полосе высот которой находится y */
 const forkAt=y=>S.list.find(s=>s.k==='fork'&&y>s.y&&y<s.y+s.h);
 /** контур острова: доля длины, полуширина слева и справа (в долях от самой широкой). Круглые концы и перехват сбоку */
@@ -33,11 +33,12 @@ function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((for
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
   init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
-    let fill=1;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:Math.random()<.35||fill--<=0?1:0,f:rnd(0,2)|0}));this.holes.forEach(shapeHole)}
+    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:fill-->0?0:1,f:rnd(0,2)|0}));this.holes.forEach(shapeHole);
+    this.light=[.2,.52].map(k=>({x:0,y:this.h*k+rnd(-20,20),got:0,en:12}))} // пара улиток в быстром рукаве: лёгкий перекус
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */
   arm(k){const x=(FORK.half+W/2-FORK.bank)/2;return this.mid+(k?x:-x)}
-  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)+(h.dx||0)}
+  place(w){this.x=this.mid;for(const h of this.holes)h.x=this.arm(this.ice)+(h.dx||0);for(const q of this.light)q.x=this.arm(1-this.ice)+rnd(-30,30)}
   /** лежит ли точка на льду этой развилки */
   icy(x,y){return y>this.y&&y<this.y+this.h&&(this.ice?x>this.mid:x<this.mid)&&!this.holes.some(h=>inHole(this,h,x,y))}
   /** сквозь остров не проплыть: утка остаётся в своём рукаве */

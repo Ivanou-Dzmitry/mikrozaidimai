@@ -110,7 +110,7 @@ function add_(o){
  {const HUNT=['gull','fox','cat','pike'],APART=['toxic','nest','rod','catfish','pair','bridge','gull','fox','cat','pier','pike','whirl'],clash=(h,q)=>q.k==='sheet'?h.y>q.y-90&&h.y<q.y+q.h+90:APART.includes(q.k)&&Math.abs(q.y-h.y)<(q.ry||0)+220;
   if(HUNT.includes(o.k)){if((o.k==='fox'&&townAt(S.d-o.y)>0)||((o.k==='gull'||o.k==='cat')&&S.skin)||S.list.some(q=>clash(o,q)))return}
   else if((o.k==='sheet'||APART.includes(o.k))&&S.list.some(q=>HUNT.includes(q.k)&&(o.k==='sheet'?q.y>o.y-90&&q.y<o.y+o.h+90:Math.abs(q.y-o.y)<(o.ry||0)+220)))return}
- if(o.k==='pair'&&(townAt(S.d-o.y)>0||S.list.some(q=>['toxic','nest','rod','catfish','bridge','isle','pair'].includes(q.k)&&Math.abs(q.y-o.y)<200)))return;
+ if(o.k==='pair'&&(townAt(S.d-o.y)>0||snowTouch(S.d-o.y,S.d-o.y,120)||S.list.some(q=>['toxic','nest','rod','catfish','bridge','isle','pair'].includes(q.k)&&Math.abs(q.y-o.y)<200)))return;
  if(o.k!=='pair'&&S.list.some(q=>q.k==='pair'&&(o.k==='sheet'?q.y>o.y-60&&q.y<o.y+o.h+60:['toxic','nest','rod','catfish'].includes(o.k)&&Math.abs(q.y-o.y)<200)))return;
  // сом живёт только за городом и вдали от прочих препятствий
  if(o.k==='catfish'&&(S.skin||townAt(S.d-o.y)>0||S.list.some(q=>(q.k==='sheet'&&o.y>q.y-90&&o.y<q.y+q.h+90)||(['toxic','nest','rod','bridge','isle','catfish'].includes(q.k)&&Math.abs(q.y-o.y)<240))))return;
@@ -171,6 +171,7 @@ function add_(o){
  S.list.push(o)}
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
+ spawnTracks();
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова

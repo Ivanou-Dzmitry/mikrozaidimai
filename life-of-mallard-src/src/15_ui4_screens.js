@@ -43,6 +43,7 @@ function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';fillAll();card(50,276,W-10
  if(DEBUG)debugPanel()}
 function ui(){
  if(S.help){helpScreen();return}
+ if(S.quiz){quizScreen();return}
  if(S.book){bookScreen();return}
  if(S.badges){badgesScreen();return}
  if(S.set){settingsScreen();return}

@@ -29,7 +29,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.04
  if(c.width<2&&innerWidth>0)size(); // страницу открыли в скрытой панели нулевого размера
  if(intro&&S.mode!=='start')introEnd();
  if(intro){introFrame(dt);sides();vignette();return}
- try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges){update(dt);Awards.tick(dt);tutTick(dt)}saveTick(dt);soundTick(dt);draw();sides();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed();saveRun()}}
+ try{S.ot=S.mode==='over'?(S.ot||0)+dt:0;if(!S.help&&!S.book&&!S.badges&&!S.quiz){update(dt);Awards.tick(dt);tutTick(dt)}saveTick(dt);soundTick(dt);draw();sides();ui();vignette();fpsMeter(t)}catch(e){if(!restored)throw e;restored=false;S=fresh();seed();saveRun()}}
 function start(d){if(d&&d.S&&d.S.v33){S=d.S;restored=true;for(const o of S.list)Object.setPrototypeOf(o,runClass(o.k).prototype)}else{const run=loadRun();if(run){S=run;restored=true}else{S=fresh();seed();introStart()}}requestAnimationFrame(loop)}
 // запуск ровно один раз: старую партию берём, только если она поднимается без ошибок
 let booted=false;

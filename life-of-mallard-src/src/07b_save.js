@@ -2,7 +2,7 @@
 const RUN_KEY='mallard.run',RUN_EVERY=4;
 let runSaved=0;
 // снежное поле не префаб: его класс называем отдельно
-const runClass=k=>k==='snowfield'?Snowfield:PREFABS[k]?.type;
+const runClass=k=>k==='snowfield'?Snowfield:k==='tracks'?Tracks:PREFABS[k]?.type;
 /** записать партию; на стартовом экране сохранять нечего, старая запись убирается */
 function saveRun(){
  try{if(S.mode==='start'){localStorage.removeItem(RUN_KEY);return}

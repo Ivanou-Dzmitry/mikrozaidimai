@@ -1,5 +1,5 @@
 // Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
-const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10};
+const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10,quiz:10};
 const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
 // половинки не теряются, а ждут следующей порции
 const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
@@ -25,7 +25,7 @@ function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,F
  button(r,n?'+ Health · '+n+' fat':'No fat yet',n?UI.mint:UI.track,19,n?UI.ink:UI.soft)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
- if(frozenPic.width){const w=390,h=w*frozenPic.height/frozenPic.width;g.drawImage(frozenPic,(W-w)/2,172,w,h)}
+ if(frozenPic.width){const w=273,h=w*frozenPic.height/frozenPic.width,full=390*frozenPic.height/frozenPic.width;g.drawImage(frozenPic,(W-w)/2,172+(full-h)/2,w,h)}
  ink('The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
  button(REVIVE,ok?'Feed her · '+n+' fat':'No fat to feed her',ok?UI.mint:UI.track,ok?30:23,ok?UI.ink:UI.soft);
  button(AGAINB,'Start again',UI.sun,24)}

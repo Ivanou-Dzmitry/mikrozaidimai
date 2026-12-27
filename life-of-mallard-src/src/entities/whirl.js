@@ -84,7 +84,7 @@ let whirlArt=null;
  * Шум берётся в «спиральных» координатах: u вдоль закрутки, r от центра, поэтому всё вытягивается в спираль.
  */
 function whirlTextures(){
-  const N=320,make_=()=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=N;const q=c_.getContext('2d');return q.createImageData?[c_,q,q.createImageData(N,N)]:null};
+  const N=320,make_=()=>{const c_=globalThis.document?.createElement?.('canvas');if(!c_?.getContext)return null;c_.width=c_.height=N;const q=c_.getContext('2d');const d=q.createImageData?.(N,N);return d?[c_,q,d]:null};
   const water_t=make_(),foam=make_();if(!water_t||!foam)return null;
   const ease=v=>v*v*(3-2*v),step=(a,b,v)=>ease(Math.max(0,Math.min(1,(v-a)/(b-a))));
   // гладкий шум, по u замкнутый (период per)

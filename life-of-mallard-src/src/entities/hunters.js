@@ -33,6 +33,14 @@ class Hunter extends Entity {
     else{const e=Math.hypot(this.dx,this.dy),k=Math.min(e,150*dt);
       if(e<=1){this.st='sit';this.dx=this.dy=0;this.got=0}else{this.dx-=this.dx/e*k;this.dy-=this.dy/e*k;this.a=Math.atan2(-this.dx,this.dy)}}
   }
+  /** следы лап на суше и снегу: светлые серо-синие кружочки, каждый чуть разный */
+  paws(){
+    const x=this.x+this.dx,y=this.y+this.dy,wy=S.d-y,p=this.paw;
+    if(!p){this.paw={x,wy,k:1};return}
+    const ex=x-p.x,ey=p.wy-wy,d=Math.hypot(ex,ey);if(d<14)return;
+    const k=-p.k;this.paw={x,wy,k};
+    if(onLand(x,y))(S.prints=S.prints||[]).push({dot:rnd(3,4.4),al:rnd(.75,1),x:x-ey/d*6*k+rnd(-1.5,1.5),y:y+ex/d*6*k+rnd(-1.5,1.5),t:0});
+  }
   /** достал: утёнка уносит, утку и самку ранит */
   bite(p){this.st='back';this.cd=5;if(p.kind==='air')return; // клацнула впустую
     hurt(1.5);splash(p.x,p.y,1);
@@ -112,7 +120,7 @@ class Fox extends Hunter {
       if(this.walk){if(this.tw<=0||!behind||!free||!clear){this.walk=false;this.tw=rnd(1.5,3.5)}
         else{this.y-=55*dt;this.place(S.d-this.y)}}
       else if(this.tw<=0&&this.walks>0&&behind&&free&&clear){this.walk=true;this.walks--;this.tw=rnd(2.5,4.5)}}
-    super.behave(dt)
+    super.behave(dt);this.paws()
   }
   get name(){return'Fox'} get see(){return 125} get reach(){return 115} get speed(){return 320} get warnT(){return .85} get duckToo(){return true} get cry(){return'fox'}
   body(x,y,out){

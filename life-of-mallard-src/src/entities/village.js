@@ -12,6 +12,7 @@ class Pier extends Log {
 }
 /** Деревенский кот: ловит утят с берега. Долго прицеливается. */
 class Cat extends Hunter {
+  behave(dt){super.behave(dt);this.paws()}
   get name(){return'Cat'} get see(){return 115} get reach(){return 100} get speed(){return 300} get warnT(){return 1} get duckToo(){return false} get cry(){return'cat'}
   body(x,y,out){
     const a=this.st!=='sit'?this.a:(this.side?-1.1:1.1)+Math.sin(S.t*.5+this.side)*.2;

@@ -80,7 +80,7 @@ for(const q of o.light||[])if(!q.got)see(q.x,o.y+q.y)
   harvest(y){
 const o=this;
 let found=0;for(const h of o.holes)if(!h.got&&inHole(o,h,S.x,y)){h.got=1;found=h.f+1}
-for(const q of o.light||[])if(!q.got&&Math.hypot(q.x-S.x,o.y+q.y-y)<55){q.got=1;found=2;S.lightFood=1}
+for(const q of o.light||[])if(!q.got&&Math.hypot(q.x-S.x,o.y+q.y-y)<55){q.got=1;found=2;S.lightFood=q.en||8}
 return found
   }
   drawRiverbed(){

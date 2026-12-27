@@ -9,7 +9,8 @@ function kidPos(n,x,y){const m=Math.min((n<1?1:n<3?2:3)*14,S.trail.length-1);if(
 const mateHead=()=>{if(!S.skin||!S.kids||S.fly)return null;const p=kidPos(0,S.x,dy());return{x:p.x,y:p.y+4}};
 const PRINT={w:23}; // ширина следа лапки
 function prints(){if(!printPic.width)return;const w=PRINT.w,h=w*printPic.height/printPic.width;
- for(const p of S.prints||[]){g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);
+ for(const p of S.prints||[]){if(p.dot){g.globalAlpha=p.al*Math.max(0,Math.min(1,(9-p.t)/4));oval(p.x,p.y,p.dot,p.dot*.9,'#6f869d');g.globalAlpha=1;continue}
+  g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(p.s||1,p.s||1);
   g.globalAlpha=(p.al??1)*(p.wet?.6*Math.max(0,Math.min(1,(3-p.t)/1.5)):Math.max(0,Math.min(1,(9-p.t)/4)));g.drawImage(printPic,-w/2,-h/2,w,h);g.restore()}}
 // здоровье утки, которая плывёт за селезнем
 const matePos=()=>S.skin&&S.kids&&!S.fly?kidPos(0,S.x,dy()):null;

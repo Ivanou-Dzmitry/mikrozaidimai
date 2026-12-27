@@ -36,7 +36,8 @@ if(o.st!=='sit'||near_)o.swim=0;
 else if(o.swim>0){o.swim-=dt;
  const y=o.y-28*dt, // только вверх по реке, как утка игрока
  w=S.d-y,left=o.x<W/2,to=left?edgeL(w)+46:W-edgeR(w)-46;
- const blocked=S.list.some(q=>(q.k==='fox'&&Math.hypot(q.x-o.x,q.y-y)<240)||((q.k==='sheet'||q.k==='fork')&&y>q.y-50&&y<q.y+q.h+50)||(['log','pier','shallow','toxic','nest','isle'].includes(q.k)&&Math.abs(q.y-y)<(q.ry||60)+50));
+ const blocked=snowTouch(w,w,120)||S.list.some( // на снежном поле воды нет
+q=>(q.k==='fox'&&Math.hypot(q.x-o.x,q.y-y)<240)||((q.k==='sheet'||q.k==='fork')&&y>q.y-50&&y<q.y+q.h+50)||(['log','pier','shallow','toxic','nest','isle'].includes(q.k)&&Math.abs(q.y-y)<(q.ry||60)+50));
  if(blocked)o.swim=0
  else{o.y=y;o.x+=Math.sign(to-o.x)*Math.min(Math.abs(to-o.x),40*dt);o.afloat=true}
  if(o.swim<=0){o.swim=0;o.rest=rnd(3,8)}}

@@ -1,6 +1,6 @@
 // Snowfield: сплошной лёд и снег сразу за ледоходом. Несколько лунок с кормом и зеркальные ледяные дорожки.
 /** дорожки: from — сколько пути от начала поля, len — длина, x — середина; лунки: at — сколько пути от начала, x */
-const SNOWMAP={half:38,
+const SNOWMAP={half:38,track:430, // track: где следы для вопроса
  // как на наброске: дорожка с одной стороны, лунка напротив, следующий ряд зеркально.
  // между дорожками по 200 пикселей снега: сами не докатимся, нужно перейти
  paths:[0,1].map(i=>({from:150+i*420,len:270,x:i%2?400:140})),
@@ -20,8 +20,11 @@ class Snowfield extends Entity {
     const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
     const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
+    this.seed=rnd(1,900)|0; // на снегу между дорожками чьи-то следы
   }
   get dropBelow(){return OY+80}
+  get askX(){return W/2}
+  get askY(){return this.y+this.h-SNOWMAP.track}
   /** дорожка под точкой (x, y): {x: куда тянуть}, иначе null */
   path(x,y){const s0=this.y+this.h-y;for(const p of SNOWMAP.paths){const s=s0-p.from;
     if(s>=0&&s<=p.len&&Math.abs(x-pathX(p,s))<SNOWMAP.half)return{x:pathX(p,Math.min(p.len,s+45))}}return null}
@@ -39,7 +42,7 @@ class Snowfield extends Entity {
     g.fillStyle='#e3eff6';g.fill('evenodd');g.clip('evenodd');
     // сугробы и мягкие тени снега, лежат на месте реки
     // не на лунках и не на дорожках
-    lumps((x,y,r)=>y>y0+10&&y<y1-10&&!o.holes.some(q=>Math.hypot(x-q.x,(y-y0-q.y)*1.2)<q.rx*2.1+r*.6)&&
+    lumps((x,y,r)=>y>y0+10&&y<y1-10&&!o.holes.some(q=>Math.hypot(x-q.x,(y-y0-q.y)*1.2)<q.rx*2.1+r*.6)&&!(Math.abs(x-W/2)<50+r&&Math.abs(y-o.askY)<80+r)&&
       !SNOWMAP.paths.some(p=>{const s=y0+o.h-p.from-y;return s>-70-r&&s<p.len+70+r&&Math.abs(x-pathX(p,Math.max(0,Math.min(p.len,s))))<46+r}),0,W,y0,y1);
     for(const p of SNOWMAP.paths)o.drawPath(p);
     g.restore();
@@ -65,6 +68,7 @@ class Snowfield extends Entity {
   drawLabels(){
     for(const q of this.holes)if(!q.got)foodLabel(FOOD[q.f],q.x,this.y+q.y+36);
     for(const p of SNOWMAP.paths){const y=this.y+this.h-p.from+60;if(y>0&&y<H)label('Ice slide',pathX(p,0),y)}
+    trail(W/2,this.askY,this.seed);if(!this.askDone)askButton(this);
     // полоски скорости за скользящей уткой
     if(S.glide>90){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;g.lineCap='round';
       for(const s of[-1,1])for(let i=0;i<2;i++){const k=(S.t*3+i*.5+s*.2)%1,x=S.x+s*(30+i*8),y=dy()+30+k*70;g.globalAlpha=1-k;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+26);g.stroke()}
