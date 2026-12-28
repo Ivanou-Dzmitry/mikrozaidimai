@@ -5,6 +5,7 @@ class Pier extends Log {
   init(){super.init();this.part=rnd(.32,.44);this.hh=PIER.hh}
   drawFloating(){
     const{y,x0,x1}=this,d=this.side?-1:1,w=Math.max(150,Math.abs(x1-x0)+12),h=PIER.h;
+    this.drawFlow(h/2-16); // струи те же, что у бревна; пирс толще, изгиб выше
     g.fillStyle='rgba(4,28,45,.28)';g.fillRect(Math.min(x1,x1-d*w)+6,y-h*.28,w-10,h*.72);
     if(pierPic.width){g.save();g.translate(x1,y);g.scale(d,1);g.drawImage(pierPic,-w,-h/2,w,h);g.restore()}
     label('Pier',Math.max(30,Math.min(W-30,x1-d*30)),y-h/2-8)

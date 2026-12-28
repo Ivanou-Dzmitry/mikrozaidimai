@@ -10,7 +10,7 @@ const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
 const spend=max=>{const n=Math.min(S.fat||0,max);S.fat-=n;return n};
 function heal(){if(!canHeal()||!(S.fat>0))return;const n=spend(FAT.heal),before=S.hp;S.hp=Math.min(100,S.hp+FAT.healHp*n/FAT.heal);sfx('eat');sfx('happy');say('+'+Math.round(S.hp-before)+' health')}
 /** замёрзшую утку можно отогреть и накормить хоть чуть-чуть; меньше reviveMin не даём, иначе тут же замёрзнет снова */
-function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
+function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.wetTop=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
 /** капля жира */
 function fatIcon(x,y,col='#f3cf62'){g.fillStyle=col;g.beginPath();g.moveTo(x,y-10);g.bezierCurveTo(x+4,y-4,x+8,y,x+8,y+3);g.arc(x,y+3,8,0,Math.PI);g.bezierCurveTo(x-8,y,x-4,y-4,x,y-10);g.fill();oval(x-3,y+3,2,3,'#fff4c8')}
 /** утка сбоку по рисунку игрока: голова, клюв, грудь, тело и хвост сплошными пятнами, между ними просветы */

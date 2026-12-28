@@ -30,7 +30,10 @@ function update(dt){
  if(!S.fly)for(const o of S.list)o.interact?.(dt,y);
  // чистка перьев: стоим на суше (берег, лёд, островок) и никуда не плывём
  S.preen=!!((S.walk||S.isle)&&!S.moving&&Math.abs(S.x-px)<.5&&S.wet>0);
- if(S.preen){S.wet=Math.max(0,S.wet-WET.max/WET.dry*dt);if(!S.wet)say('Feathers are dry')}
+ if(S.preen){S.wetTop=Math.max(S.wetTop||0,S.wet);S.wet=Math.max(0,S.wet-WET.max/WET.dry*dt);if(!S.wet){
+   // отогрелась и вычистила все перья: небольшой прилив сил
+   const n=S.wetTop>=WET.need?Math.min(WET.bonus,100-S.energy):0;S.wetTop=0;
+   if(n>=1){S.energy+=n;boost(n);sfx('happy')}say(n>=1?'Dry and rested! More energy':'Feathers are dry')}}
 }
 /** погода, расход здоровья и сытости. false — партия окончена */
 function updateVitals(dt){

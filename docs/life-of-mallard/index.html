@@ -132,7 +132,8 @@ const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
 const CURRENT={width:335,log:130,speed:.55,flow:150};
 
 // перья: после max нырков намокают, и здоровье уходит в cold раз быстрее; сохнут за dry секунд чистки на суше
-const WET={max:10,dry:3,cold:1.2};
+// bonus: силы за дочиста почищенные перья; need: сколько капель должно было намокнуть, чтобы дали бонус
+const WET={max:10,dry:3,cold:1.2,bonus:20,need:5};
 const soaked=()=>(S.wet||0)>=WET.max;
 
 // ===== 03_util.js =====
@@ -914,7 +915,7 @@ g.strokeStyle='rgba(215,240,250,.45)';g.lineWidth=2;g.beginPath();
 for(let x=a;x<=b;x+=8){const wy=y+h*.35+1+Math.sin(x*.09-S.t*3)*1.5;x===a?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke();
   }
   /** струи у свободного конца: вода сверху подходит к бревну, плавно огибает конец и уходит в проход */
-  drawFlow(){
+  drawFlow(lift=0){
 const{x1,y,seed}=this,d=this.side?-1:1,w=S.d-y,free=this.side?x1-edgeL(w):W-edgeR(w)-x1;
 if(free<50||murkyAt(w))return;
 const wide=Math.min(free-24,60);
@@ -922,15 +923,15 @@ g.save();g.lineCap='round';
 for(let i=0;i<3;i++){
   const r=k=>hash(seed+i*13+k),k=i/2;
   // чем дальше от конца бревна, тем положе изгиб
-  const out=10+k*(wide-10)+(r(1)-.5)*6,up=50+r(2)*60,dn=20+r(3)*55,top=y+4-up,end=y+4+dn; // длина у каждой струи своя
+  const out=10+k*(wide-10)+(r(1)-.5)*6,up=50+r(2)*60,dn=20+r(3)*55+lift*2,turn=y+4-lift,top=turn-up,end=turn+dn; // длина у каждой струи своя
   const sway=Math.sin(S.t*1.3+r(4)*6)*3,sx=x1-d*(56-k*36)*up/110,mx=x1+d*(out+sway);
   const al=(.66-.2*k)*(.75+.25*r(5))*(.8+.2*Math.sin(S.t*1.8+i*2.1));
   const gr=g.createLinearGradient(0,top,0,end);
   gr.addColorStop(0,'rgba(228,248,255,0)');gr.addColorStop(.35,'rgba(228,248,255,'+al+')');
   gr.addColorStop(.7,'rgba(228,248,255,'+al*.8+')');gr.addColorStop(1,'rgba(228,248,255,0)');
   g.beginPath();g.moveTo(sx,top);
-  g.bezierCurveTo(sx+d*4,top+up*.45,mx,y+4-up*.45,mx,y+4);
-  g.bezierCurveTo(mx,y+4+dn*.4,mx-d*(10-k*8)*dn/110,end-dn*.35,mx-d*(14-k*12)*dn/110,end);
+  g.bezierCurveTo(sx+d*4,top+up*.45,mx,turn-up*.45,mx,turn);
+  g.bezierCurveTo(mx,turn+dn*.4,mx-d*(10-k*8)*dn/110,end-dn*.35,mx-d*(14-k*12)*dn/110,end);
   // тонкая струя целиком и бегущие по ней светлые штрихи
   g.strokeStyle=gr;g.globalAlpha=.5;g.lineWidth=1.8+r(6)*1.4;g.setLineDash([]);g.stroke();
   g.globalAlpha=1;g.lineWidth=2.8+r(7)*1.8;g.setLineDash([14+r(8)*26,30+r(9)*44]);
@@ -1807,6 +1808,7 @@ class Pier extends Log {
   init(){super.init();this.part=rnd(.32,.44);this.hh=PIER.hh}
   drawFloating(){
     const{y,x0,x1}=this,d=this.side?-1:1,w=Math.max(150,Math.abs(x1-x0)+12),h=PIER.h;
+    this.drawFlow(h/2-16); // струи те же, что у бревна; пирс толще, изгиб выше
     g.fillStyle='rgba(4,28,45,.28)';g.fillRect(Math.min(x1,x1-d*w)+6,y-h*.28,w-10,h*.72);
     if(pierPic.width){g.save();g.translate(x1,y);g.scale(d,1);g.drawImage(pierPic,-w,-h/2,w,h);g.restore()}
     label('Pier',Math.max(30,Math.min(W-30,x1-d*30)),y-h/2-8)
@@ -2978,7 +2980,7 @@ const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
 const spend=max=>{const n=Math.min(S.fat||0,max);S.fat-=n;return n};
 function heal(){if(!canHeal()||!(S.fat>0))return;const n=spend(FAT.heal),before=S.hp;S.hp=Math.min(100,S.hp+FAT.healHp*n/FAT.heal);sfx('eat');sfx('happy');say('+'+Math.round(S.hp-before)+' health')}
 /** замёрзшую утку можно отогреть и накормить хоть чуть-чуть; меньше reviveMin не даём, иначе тут же замёрзнет снова */
-function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
+function revive(){if(S.mode!=='over'||!(S.fat>0))return;const hp=Math.max(FAT.reviveMin,Math.round(FAT.reviveHp*spend(FAT.revive)/FAT.revive));S.mode='play';S.hp=hp;S.energy=Math.max(S.energy,hp);S.wet=0;S.wetTop=0;S.sick=0;if(S.skin&&S.kids)S.mhp=Math.max(S.mhp,50);S.kfed=Math.max(S.kfed,50);sfx('happy');say('She is warm again!')}
 /** капля жира */
 function fatIcon(x,y,col='#f3cf62'){g.fillStyle=col;g.beginPath();g.moveTo(x,y-10);g.bezierCurveTo(x+4,y-4,x+8,y,x+8,y+3);g.arc(x,y+3,8,0,Math.PI);g.bezierCurveTo(x-8,y,x-4,y-4,x,y-10);g.fill();oval(x-3,y+3,2,3,'#fff4c8')}
 /** утка сбоку по рисунку игрока: голова, клюв, грудь, тело и хвост сплошными пятнами, между ними просветы */
@@ -3153,7 +3155,10 @@ function update(dt){
  if(!S.fly)for(const o of S.list)o.interact?.(dt,y);
  // чистка перьев: стоим на суше (берег, лёд, островок) и никуда не плывём
  S.preen=!!((S.walk||S.isle)&&!S.moving&&Math.abs(S.x-px)<.5&&S.wet>0);
- if(S.preen){S.wet=Math.max(0,S.wet-WET.max/WET.dry*dt);if(!S.wet)say('Feathers are dry')}
+ if(S.preen){S.wetTop=Math.max(S.wetTop||0,S.wet);S.wet=Math.max(0,S.wet-WET.max/WET.dry*dt);if(!S.wet){
+   // отогрелась и вычистила все перья: небольшой прилив сил
+   const n=S.wetTop>=WET.need?Math.min(WET.bonus,100-S.energy):0;S.wetTop=0;
+   if(n>=1){S.energy+=n;boost(n);sfx('happy')}say(n>=1?'Dry and rested! More energy':'Feathers are dry')}}
 }
 /** погода, расход здоровья и сытости. false — партия окончена */
 function updateVitals(dt){
@@ -3490,7 +3495,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.35';
+const VERSION='v0.40.36';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */

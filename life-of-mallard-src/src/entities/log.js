@@ -29,7 +29,7 @@ g.strokeStyle='rgba(215,240,250,.45)';g.lineWidth=2;g.beginPath();
 for(let x=a;x<=b;x+=8){const wy=y+h*.35+1+Math.sin(x*.09-S.t*3)*1.5;x===a?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke();
   }
   /** струи у свободного конца: вода сверху подходит к бревну, плавно огибает конец и уходит в проход */
-  drawFlow(){
+  drawFlow(lift=0){
 const{x1,y,seed}=this,d=this.side?-1:1,w=S.d-y,free=this.side?x1-edgeL(w):W-edgeR(w)-x1;
 if(free<50||murkyAt(w))return;
 const wide=Math.min(free-24,60);
@@ -37,15 +37,15 @@ g.save();g.lineCap='round';
 for(let i=0;i<3;i++){
   const r=k=>hash(seed+i*13+k),k=i/2;
   // чем дальше от конца бревна, тем положе изгиб
-  const out=10+k*(wide-10)+(r(1)-.5)*6,up=50+r(2)*60,dn=20+r(3)*55,top=y+4-up,end=y+4+dn; // длина у каждой струи своя
+  const out=10+k*(wide-10)+(r(1)-.5)*6,up=50+r(2)*60,dn=20+r(3)*55+lift*2,turn=y+4-lift,top=turn-up,end=turn+dn; // длина у каждой струи своя
   const sway=Math.sin(S.t*1.3+r(4)*6)*3,sx=x1-d*(56-k*36)*up/110,mx=x1+d*(out+sway);
   const al=(.66-.2*k)*(.75+.25*r(5))*(.8+.2*Math.sin(S.t*1.8+i*2.1));
   const gr=g.createLinearGradient(0,top,0,end);
   gr.addColorStop(0,'rgba(228,248,255,0)');gr.addColorStop(.35,'rgba(228,248,255,'+al+')');
   gr.addColorStop(.7,'rgba(228,248,255,'+al*.8+')');gr.addColorStop(1,'rgba(228,248,255,0)');
   g.beginPath();g.moveTo(sx,top);
-  g.bezierCurveTo(sx+d*4,top+up*.45,mx,y+4-up*.45,mx,y+4);
-  g.bezierCurveTo(mx,y+4+dn*.4,mx-d*(10-k*8)*dn/110,end-dn*.35,mx-d*(14-k*12)*dn/110,end);
+  g.bezierCurveTo(sx+d*4,top+up*.45,mx,turn-up*.45,mx,turn);
+  g.bezierCurveTo(mx,turn+dn*.4,mx-d*(10-k*8)*dn/110,end-dn*.35,mx-d*(14-k*12)*dn/110,end);
   // тонкая струя целиком и бегущие по ней светлые штрихи
   g.strokeStyle=gr;g.globalAlpha=.5;g.lineWidth=1.8+r(6)*1.4;g.setLineDash([]);g.stroke();
   g.globalAlpha=1;g.lineWidth=2.8+r(7)*1.8;g.setLineDash([14+r(8)*26,30+r(9)*44]);

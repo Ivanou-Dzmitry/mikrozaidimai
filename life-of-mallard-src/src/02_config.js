@@ -55,5 +55,6 @@ const WX=[{n:'Clear sky',s:'Take your time',t:-4,snow:0,frost:0,dur:35},
 const CURRENT={width:335,log:130,speed:.55,flow:150};
 
 // перья: после max нырков намокают, и здоровье уходит в cold раз быстрее; сохнут за dry секунд чистки на суше
-const WET={max:10,dry:3,cold:1.2};
+// bonus: силы за дочиста почищенные перья; need: сколько капель должно было намокнуть, чтобы дали бонус
+const WET={max:10,dry:3,cold:1.2,bonus:20,need:5};
 const soaked=()=>(S.wet||0)>=WET.max;
