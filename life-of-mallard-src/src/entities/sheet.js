@@ -23,7 +23,7 @@ function chanLine(s,tail=22){const P=[],end=s.h+tail;for(let ly=-24;ly<end;ly+=8
 class Sheet extends Entity {
   init(){
 const o=this;
-o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o.h-40;const n=o.solid?0:2+(Math.random()<.5);o.holes=[];for(let i=0;i<n;i++)o.holes.push({x:rnd(90,W-90),y:o.h*(i+.5)/n,rx:rnd(58,80),ry:rnd(44,56),got:0,f:rnd(0,3)|0});
+o.solid=Math.random()<.6&&!buried();o.h=o.solid?rnd(600,820):rnd(300,430);o.y=-o.h-40;const n=o.solid?0:1+(Math.random()*3|0);o.holes=[];for(let i=0;i<n;i++)o.holes.push({x:rnd(90,W-90),y:o.h*(i+.5)/n,rx:rnd(58,80),ry:rnd(44,56),got:0,f:rnd(0,3)|0});
   // корм только в одной-двух полыньях, остальные пустые
   let fill=Math.random()<.75?1:0;o.holes.map(h=>[Math.random(),h]).sort((p,q)=>p[0]-q[0]).forEach(([,h])=>{h.got=fill-->0?0:1});o.holes.forEach(h=>{shapeHole(h);h.x+=h.dx||0});
   o.items=o.holes.map(h=>({x:h.x<W/2?rnd(W*.68,W-70):rnd(70,W*.32),y:h.y+rnd(-30,30),c:snackType(S.d+o.h-h.y),got:0}))

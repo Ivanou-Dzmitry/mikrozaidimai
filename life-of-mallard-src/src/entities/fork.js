@@ -33,7 +33,8 @@ function offSpit(x,y){const s=forkAt(y);if(!s)return x;const side=Math.sign((for
 /** Река раздваивается вокруг острова и снова сходится: с одной стороны быстрый поток, с другой лёд с лунками. */
 class Fork extends Entity {
   init(){this.flip=Math.random()<.5;this.h=FORK.h;this.y=-this.h-120;this.ice=Math.random()<.5?0:1;this.items=[];this.mid=this.x=W/2;
-    let fill=2;this.holes=[0,1,2].map(i=>({x:0,y:this.h*(.24+i*.26),rx:rnd(42,50),ry:rnd(40,50),got:fill-->0?0:1,f:rnd(0,2)|0}));this.holes.forEach(shapeHole);
+    // лунок от одной до трёх; если их больше одной, одна пустая
+    const n=1+(Math.random()*3|0);let fill=Math.max(1,n-1);this.holes=Array.from({length:n},(_,i)=>({x:0,y:this.h*(.12+.76*(i+.5)/n+rnd(-.04,.04)),rx:rnd(42,50),ry:rnd(40,50),got:fill-->0?0:1,f:rnd(0,2)|0}));this.holes.forEach(shapeHole);
     this.light=[.2,.52].map(k=>({x:0,y:this.h*k+rnd(-20,20),got:0,en:12}))} // пара улиток в быстром рукаве: лёгкий перекус
   get dropBelow(){return 100}
   /** середина рукава в самом широком месте острова: k = 0 левый, 1 правый */

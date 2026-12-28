@@ -72,14 +72,16 @@ function drawPackFloe(o){
   g.fillStyle='#fdfeff';g.beginPath();g.ellipse(px,py-1,r*o.r,r*o.r*.5,0,0,7);g.fill()}
 }
 /** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
-const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200};
+const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200,rapid:3}; // rapid: во сколько раз быстрее в водяном рукаве развилки
 /** доносит сверху новые льдины, пока на экране их меньше нормы (и когда утка стоит тоже) */
 function floeStream(){
  const n=FLOES.count[zoneAt(S.d)];if(!n||tutOn())return;
  const want=n[(S.d/FLOES.every|0)%2],have=S.list.filter(o=>o.k==='floe'&&!o.drift&&o.y>-FLOES.lakeEdge&&o.y<H+40);
  // по одной и не кучей: следующая входит, когда прошлая отплыла от верхнего края
  if(have.length>=want||have.some(o=>o.y<130))return;
- const o=make('floe');o.y=-60;const w=S.d-o.y;o.x=rnd(edgeL(w)+o.r,W-edgeR(w)-o.r);add_(o)
+ const o=make('floe');o.y=-60;const w=S.d-o.y;o.x=rnd(edgeL(w)+o.r,W-edgeR(w)-o.r);
+ const f=S.list.find(q=>q.k==='fork'&&o.y>q.y&&o.y<q.y+q.h); // у развилки льдина входит сразу в водяной рукав
+ if(f){o.x=f.arm(1-f.ice)+rnd(-30,30);S.list.push(o)}else add_(o)
 }
 /** городская «блинчатая» льдина: мутный тонкий лёд в середине и пушистый белый валик по краю */
 function drawPancake(o){
@@ -106,7 +108,15 @@ o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   behave(dt){
     const o=this;
     if(!o.drift){ // медленно плывёт вниз и кружится; коряги, пни и сома обходит боком
-      o.y+=(o.sink??8)*dt;o.a+=(o.turn??.06)*dt;
+      let v=o.sink??8;o.a+=(o.turn??.06)*dt;
+      for(const q of S.list){
+        if(q.k==='fork'&&o.y>q.y-260&&o.y<q.y+q.h){ // на лёд не заплывает: уходит в водяной рукав и там несётся быстрее
+          const d=q.ice?-1:1,min=spitHalf(q,o.y,d)+o.r*.8,side=(o.x-q.mid)*d;
+          if(side<min)o.x+=d*Math.min(min-side,90*dt);
+          if(o.y>q.y){v*=FLOES.rapid;o.a+=(o.turn??.06)*2*dt;if(side<0&&o.y>q.y+40)o.gone=1}}
+        // перед ледяным полем останавливается у кромки
+        if((q.k==='sheet'||q.k==='snowfield')&&o.y<q.y+q.h/2&&o.y+v*dt>q.y-o.r-30)v=Math.max(0,(q.y-o.r-30-o.y)/dt)}
+      o.y+=v*dt;if(o.gone)o.y=H+400; // застрявшую на льду убираем за край
       for(const q of S.list)if((q.k==='stump'||q.k==='catfish'||q.k==='log')&&Math.abs(q.y-o.y)<o.r+50&&Math.abs(q.x-o.x)<o.r+60)o.x+=(o.x<q.x?-14:14)*dt;
       return}
     o.vy+=(o.base-o.vy)*dt*.5;o.vx*=1-dt*.3;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.spin*dt;

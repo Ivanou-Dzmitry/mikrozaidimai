@@ -159,6 +159,7 @@ function banks(){
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
+   if((k===2||k===3)&&!inSnow(w))pebbles(n,side,k,e,y);
    if(e<24||inSnow(w))continue; // в устье старицы берега нет
    if(yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue; // во дворе у дома и у удочки пусто
    if(k===4){ // город: только плиты со швами и точками
@@ -166,7 +167,7 @@ function banks(){
     for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)')}
    else if(k===0){if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
    else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke()}
-   else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
+   else if(k===2){} // на песке только камешки
    else{ // редко: берег не должен быть сплошной травой
     if(q2<.4){const tx=X(Math.min(q*(e-14),e-36));grass.push([y,()=>tuft(tx,y,12,GRASS),tx])}
     if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
@@ -179,6 +180,15 @@ function banks(){
 }
 function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.8:5.2)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
   g.save();g.translate(x+(hash(k*5+2)-.5)*14,y+4);if(q<.5)g.scale(-1,1);grassAt(grassPics[n],0,0,w);g.restore()}
+/** камешки на песке и сухой траве: размер и яркость у каждого свои; на широком экране и на боковых полях */
+const PEBBLE={2:['#9a8566','#f0e0b8'],3:['#86703c','#dcc890']};
+function pebbles(n,side,k,e,y){
+ const X=v=>side?W-v:v,h=(a,i)=>hash(n*a+i*7+side*29),
+  dot=(x,i)=>{const r=2+h(31,i)*5;g.globalAlpha=.65+h(37,i)*.35;oval(X(x),y+h(7,i)*44,r,r*(.62+h(41,i)*.2),PEBBLE[k][h(43,i)<.55?0:1]);g.globalAlpha=1};
+ const own=[];for(let i=0;i<4;i++){const x=Math.max(2,e-6)*h(13,i);dot(x,i);if(x<12)own.push([x,i])}
+ if(OX>1)EDGE.push(()=>{if((S.snow||0)>.5)return;own.forEach(([x,i])=>dot(x,i)); // у самой границы поля не обрезаем
+  for(let i=4;i<4+Math.min(5,Math.round(OX/45));i++)dot(-OX*h(17,i),i)})
+}
 /** зима на голом берегу: сугробы и кустики под снегом, понемногу везде; в городе только мелкие сугробы.
     step шаг вдоль берега, chance доля занятых мест, drift доля сугробов среди находок */
 const WINTER={step:200,chance:.52,city:.2,drift:.45,side:.34}; // side: доля мест на боковых полях широкого экрана
