@@ -33,25 +33,17 @@ const o=this;
 const o=this;
 // одно целое: островок чуть больше гнезда, пучок травы за ним и само гнездо
 const dir=o.side?-1:1;flatIsle(o,o.ir,dir);snowCap(o,o.ir);tuft(o.x-dir*o.ir*.72,o.y-o.ir*.42,13,1.1);
+// круги зовут подплыть, такие же, как у ждущих: жёлтые для утят, розовые для подруги
+if(!o.home)callRings(o.x,o.y,1.3,7,S.skin?CALL.duck:CALL.duckling);
 g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawArt();g.restore();
  label(S.skin?(o.home?'Home':'Nest · bring her here'):S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
   }
   drawArt(){
 const o=this,im=S.skin&&!o.home?eggs:nest,w=124; // селезню гнездо с яйцами, пока не привёл самку
  oval(o.x,o.y+14,58,36,'rgba(60,45,20,.3)');
- if(!o.home)this.bubble();
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
  if(!o.home)this.arrow();
-  }
-  /** тонкий «мыльный пузырь» вокруг гнезда: медленно шевелится, зовёт подплыть */
-  bubble(){
-const o=this,t=S.t,path=()=>{g.beginPath();for(let i=0;i<48;i++){const a=i/48*Math.PI*2,k=1+.022*Math.sin(3*a+t*.9)+.014*Math.sin(5*a-t*1.2);g.lineTo(o.x+Math.cos(a)*80*k,o.y+Math.sin(a)*68*k)}g.closePath()};
- path();g.fillStyle='rgba(210,240,255,.05)';g.fill();
- g.strokeStyle='rgba(50,120,165,.16)';g.lineWidth=3.5;g.stroke();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.4;g.stroke();
- // перелив и блик, как на настоящем пузыре
- g.lineCap='round';for(const[c,a0,r]of[['rgba(255,190,235,.3)',3.5,75],['rgba(170,255,235,.3)',.5,75]]){const b=a0+Math.sin(t*.5)*.4;g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();g.ellipse(o.x,o.y,r,r*.85,0,b,b+.9);g.stroke()}
- g.lineCap='butt';
   }
   /** тонкая стрелка сверху, медленно вверх-вниз */
   arrow(){
