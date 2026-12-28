@@ -35,8 +35,8 @@ o.wake??=new Wake(true);o.wake.update(dt,o.x,o.y+4,moving,18)
   drawPair(){
 const{x,y,dive,size,phase}=this;
 if(dive){ // как у утки игрока: хвост из воды, круги и пузырьки
- g.lineWidth=1.6;for(let i=0;i<3;i++){const k=(S.t*.6+i/3+phase)%1;g.strokeStyle='rgba(220,248,255,'+(.5*(1-k))+')';g.beginPath();g.ellipse(x,y+4,20+k*34,14+k*23,0,0,7);g.stroke()}
- g.save();g.translate(x,y);g.rotate(Math.sin(S.t*5+phase)*.09);const h=79*size/.8,w=h*butt.width/(butt.height||1);if(butt.width)g.drawImage(butt,-w/2,-h*.55,w,h);g.restore();
+ g.lineWidth=1.6;for(let i=0;i<3;i++){const k=(S.t*.6+i/3+phase)%1;g.strokeStyle='rgba(220,248,255,'+(.5*(1-k))+')';g.beginPath();g.ellipse(x,y+25*size/.8,20+k*34,10+k*17,0,0,7);g.stroke()}
+ diveArt(x,y,this.who==='drake',size/.8,phase);
  for(let i=0;i<4;i++){const k=(S.t*.7+i/4+phase)%1;g.strokeStyle='rgba(228,248,255,'+(1-k)+')';g.beginPath();g.arc(x+Math.sin(i*2.4+S.t*2)*(14+k*10),y-16-k*34,1.6+i%3*.8,0,7);g.stroke()}
  return}
 const bob=this.sit?0:Math.sin(S.t*2+phase)*2,low=this.sit?3:9;

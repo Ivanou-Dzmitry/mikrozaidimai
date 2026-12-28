@@ -38,8 +38,8 @@ function duck(){
  if(S.fed>.6){const k=(1.5-S.fed)/.9;oval(x+(kx-x)*k,y+(ky-y)*k-Math.sin(k*3.14)*18,4,4,'#f2d27a')}
   else if(S.fed>0&&n===0)label('Yum!',kx+34,ky-6-(.6-S.fed)*20)}
  if(S.dive>0){
-  g.lineWidth=2;for(let i=0;i<3;i++){const k=(S.t*.6+i/3)%1;g.strokeStyle='rgba(220,248,255,'+(.6*(1-k))+')';g.beginPath();g.ellipse(x,y+4,26+k*44,18+k*30,0,0,7);g.stroke()}
-  g.save();g.translate(x,y);g.rotate(Math.sin(S.t*5)*.09);const h=79,w=h*butt.width/(butt.height||1);if(butt.width)g.drawImage(butt,-w/2,-h*.55,w,h);g.restore();
+  g.lineWidth=2;for(let i=0;i<3;i++){const k=(S.t*.6+i/3)%1;g.strokeStyle='rgba(220,248,255,'+(.6*(1-k))+')';g.beginPath();g.ellipse(x,y+25,26+k*42,13+k*22,0,0,7);g.stroke()}
+  diveArt(x,y,S.skin,1,0);
   for(let i=0;i<7;i++){const k=(S.t*.7+i/7)%1;g.strokeStyle='rgba(228,248,255,'+(1-k)+')';g.beginPath();g.arc(x+Math.sin(i*2.4+S.t*2)*(20+k*14),y-20-k*46,2+i%3,0,7);g.stroke()}
   if(S.eat)for(let i=0;i<8;i++){const k=(S.t*1.3+i/8)%1;oval(x+Math.cos(i*2.4)*(16+k*26),y+6+Math.sin(i*2.4)*(12+k*18),3,3,'rgba(242,210,122,'+(1-k)+')')}
   return}
@@ -59,5 +59,16 @@ function duck(){
  if(Awards.on('wreath'))wreath(-40);
  // мокрые перья: с утки капает
  if(soaked())for(let i=0;i<6;i++){const k=(S.t*1.4+i/6)%1;oval((i%2?1:-1)*(14+i%3*5)*(1+k*.5),-22+i*11+k*14,2.6,4,'rgba(120,200,255,'+(1-k)+')')}
+ g.restore();
+}
+
+/** нырок: над водой верх тела, поверх него две лапы, которыми утка машет */
+function diveArt(x,y,drake,k,phase){
+ const pic=drake?buttDrake:butt,h=76,w=h*pic.width/(pic.height||1);
+ g.save();g.translate(x,y);g.scale(k*.8,k*.8); // над водой только верх - на 20% меньшеg.rotate(Math.sin(S.t*5+phase)*.09);
+ if(pic.width)g.drawImage(pic,-w/2,-h*.55,w,h);
+ if(footUp.width)for(const s of[-1,1]){const fw=21,fh=fw*footUp.height/footUp.width;
+  const w2=Math.sin(S.t*9+phase+(s>0?Math.PI:0)); // лапы шлёпают по очереди
+  g.save();g.translate(s*20,22+w2*2.5);g.rotate(-s*.38+w2*.36);g.scale(1,1+w2*.12);g.drawImage(footUp,-fw/2,0,fw,fh);g.restore()}
  g.restore();
 }

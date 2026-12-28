@@ -43,11 +43,18 @@ g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawA
  label(o.visited?'Home':S.skin?'Nest · bring her here':S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
   }
   drawArt(){
-const o=this,im=S.skin&&!o.home?eggs:nest,w=124; // селезню гнездо с яйцами, пока не привёл самку
+const o=this,im=S.skin?eggs:nest,w=136; // селезню гнездо с яйцами, бурой утке пустое
  oval(o.x,o.y+14,58,36,'rgba(60,45,20,.3)');
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
+ if(!S.skin||o.home)this.sitter(im,w); // у бурой утки гнездо занято всегда, у селезня - когда привёл самку
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
  if(!o.visited)this.arrow();
+  }
+  /** утка в гнезде: её низ в точке, которую отметил автор (70 из 133 по высоте картинки); смотрит на реку */
+  sitter(im,w){
+const o=this,d=104;if(!sitting.width||!im.width)return;
+const h=d*sitting.height/sitting.width,bottom=o.y+w*(70-im.height/2)/im.width;
+g.save();g.translate(o.x,bottom-h);if(!o.side)g.scale(-1,1);g.drawImage(sitting,-d/2,0,d,h);g.restore()
   }
   /** тонкая стрелка сверху, медленно вверх-вниз */
   arrow(){

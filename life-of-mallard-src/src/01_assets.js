@@ -9,9 +9,11 @@ const eggs=img('{{img:eggs}}'); // гнездо с яйцами
 const drake=img('{{img:drake}}'); // селезень
 const pic=img('{{img:duck_brown}}'); // бурая утка
 const kp=img('{{img:duckling}}'); // утёнок
-const butt=img('{{img:duck_dive}}'); // хвост при нырке
+const butt=img('{{img:duck_dive}}'),buttDrake=img('{{img:drake_dive}}'); // хвост при нырке: утка и селезень
+const footUp=img('{{img:feet_overwater}}'); // лапа над водой
 const footw=img('{{img:feet_underwater}}'); // лапа под водой
-const nest=img('{{img:nest}}'); // утка на гнезде
+const nest=img('{{img:nest}}'); // пустое гнездо (для бурой утки)
+const sitting=img('{{img:duck_brown_nested}}'); // утка, сидящая в гнезде
 const bread=img('{{img:bread}}');
 const bio=img('{{img:biohazard}}'); // знак опасности
 const boatPic=img('{{img:boat}}');
