@@ -5,7 +5,7 @@ const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:13
 const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
 /** лишнее сверх полной шкалы уходит в жир */
 function store(over){if(over<1)return;addFat(over);if(!S.fatSaid){S.fatSaid=1;S.fatNote=1}} // скажем после надписи о еде, отдельно
-const canHeal=()=>S.mode==='play'&&S.hp<FAT.low;
+const canHeal=()=>S.mode==='play'&&S.hp<FAT.low&&S.fat>0; // нет жира - нет и кнопки
 // тратится столько жира, сколько есть (но не больше полной порции): здоровье по доле
 const spend=max=>{const n=Math.min(S.fat||0,max);S.fat-=n;return n};
 function heal(){if(!canHeal()||!(S.fat>0))return;const n=spend(FAT.heal),before=S.hp;S.hp=Math.min(100,S.hp+FAT.healHp*n/FAT.heal);sfx('eat');sfx('happy');say('+'+Math.round(S.hp-before)+' health')}
@@ -22,7 +22,7 @@ const DUCK_SIDE='M325 163C325 130 347 106 372 106C397 106 416 125 415 148C415 16
 function duckSide(x,y,w=32,col=UI.ink){if(!globalThis.Path2D)return;const k=w/440;g.save();g.translate(x,y);g.scale(k,k);g.translate(-270,-212);g.fillStyle=col;g.fill(miPath.duck??=new Path2D(DUCK_SIDE));g.restore()}
 function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14,'#e39b12');ink('Fat: '+(S.fat||0),x+59,y+20,14,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
- button(r,n?'+ Health · '+n+' fat':'No fat yet',n?UI.mint:UI.track,19,n?UI.ink:UI.soft)}
+ button(r,'+ Health · '+n+' fat',UI.mint,19,UI.ink)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
  if(frozenPic.width){const w=273,h=w*frozenPic.height/frozenPic.width,full=390*frozenPic.height/frozenPic.width;g.drawImage(frozenPic,(W-w)/2,172+(full-h)/2,w,h)}

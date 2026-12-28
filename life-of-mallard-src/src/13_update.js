@@ -19,6 +19,7 @@ function update(dt){
  collide();
  if(S.dive>0){S.dive-=dt;if(S.dive<=0&&S.mode==='play')surface()}else S.air=Math.min(1,S.air+dt/1.5);
  updatePose(dt,step,v,px);
+ for(const o of S.list)o.idle?.(dt); // соседки по озеру живут и в меню
  if(S.mode!=='play')return;
  const y=dy(),walk=!S.fly&&!rapidsAt()&&(onIce(S.x,y)||onBank(S.x,y))?1:0;
  hazards(dt,y);

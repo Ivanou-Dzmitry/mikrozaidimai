@@ -58,5 +58,7 @@ const CURRENT={width:335,log:130,speed:.55,flow:150};
 // bonus: силы за дочиста почищенные перья; need: сколько капель должно было намокнуть, чтобы дали бонус
 // силы за то, что довела утят или подругу до гнезда
 const NESTBONUS=25;
+// утиное озеро на старте: edge берег на озере, neck берег в сужении, from и end: где (место на реке) начинается и кончается сужение
+const LAKE={edge:-34,neck:132,from:340,end:480};
 const WET={max:10,dry:3,cold:1.2,bonus:20,need:5};
 const soaked=()=>(S.wet||0)>=WET.max;

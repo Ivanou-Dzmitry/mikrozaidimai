@@ -98,8 +98,14 @@ function houses(){
    g.fillStyle=q;g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.fill()}
  }
 }
-const edgeL=w=>bank(bankL(w),w,0),edgeR=w=>bank(bankR(w),w,1);
-const water_=(x,y,m)=>Math.max(edgeL(S.d-y)+m,Math.min(W-edgeR(S.d-y)-m,x));
+/** старт игры: широкое озеро, вверху сужается и дальше идёт обычная река */
+function lakeBank(w,side,e){
+ if(w>=LAKE.end)return e;
+ const ease=k=>k<=0?0:k>=1?1:k*k*(3-2*k),neck=LAKE.neck,
+  open=LAKE.edge-OX; // берег озера за краем экрана, на широком тоже
+ return w>0?neck+(e-neck)*ease(w/LAKE.end):open+(LAKE.neck-open)*ease(1+w/LAKE.from)}
+const edgeL=w=>lakeBank(w,0,bank(bankL(w),w,0)),edgeR=w=>lakeBank(w,1,bank(bankR(w),w,1));
+const water_=(x,y,m)=>Math.max(Math.max(0,edgeL(S.d-y))+m,Math.min(W-Math.max(0,edgeR(S.d-y))-m,x));
 const onBank=(x,y)=>x<edgeL(S.d-y)-8||x>W-edgeR(S.d-y)+8;
 // 0 снег, 1 лёд, 2 пляжик, 3 сухая трава, 4 городская набережная
 const wildKind=(w,side)=>hash(Math.floor((w+side*237)/380)*3+side*17)*4|0;
@@ -112,7 +118,13 @@ function sideLand(){
   snowed=col.map((h,k)=>k===4?h:'#'+[1,3,5].map((i,c)=>Math.round(parseInt(h.substr(i,2),16)*(1-snow)+[247,251,253][c]*snow).toString(16).padStart(2,'0')).join('')),
   top=off-32-Math.ceil(OY/16)*16;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,x0=side?W-1:-OX-1;
-  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side);g.fillStyle=snowed[k];g.fillRect(x0,y,OX+2,17);
+  for(let y=top;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue;const k=kindAt(S.d-y,side),e=E(S.d-y);g.fillStyle=snowed[k];
+   if(S.d-y<LAKE.end){ // озеро: боковое поле режем по той же гладкой кромке
+    const cut=v=>X(Math.max(-OX-1,Math.min(2,v)));g.beginPath();g.moveTo(x0+(side?OX+2:0),y);g.lineTo(x0+(side?OX+2:0),y+17);
+    for(let i=4;i>=0;i--)g.lineTo(cut(E(S.d-y-i*4)),y+i*4+(i===4?1:0));g.fill();continue}
+   // берег отступил за край поля (озеро): на боковом поле земля только до кромки воды
+   if(e<0){const n=Math.max(0,OX+e);if(n>1){g.fillRect(side?W-e:-OX-1,y,n+1,17);oval(X(e),y+8,7+hash(Math.round((S.d-y)/16)*3+side)*5,13,snowed[k])}continue}
+   g.fillRect(x0,y,OX+2,17);
     // смена грунта: край неровный, а не прямой полосой
    if(kindAt(S.d-y+16,side)!==k)for(let i=0;i<6;i++)oval(X(-OX*(i+.3)/6),y+hash(i+side*3)*14-3,OX/11+9,9+hash(i*3)*9,snowed[k]);
   // берега в поле нет: кромка проходит по краю поля
@@ -127,6 +139,7 @@ function seams(side){
   for(let w=Math.ceil((S.d-H-OY-80)/16)*16;w<=S.d+OY+80;w+=16){const a=kindAt(w,side),b=kindAt(w+16,side);
    if(a===b||a===4||b===4||inSnow(w)||yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue;
    const e=E(w),y=S.d-w-8,snowy=a<2||b<2,set=SEAM[hash(w+side*13)*SEAM.length|0];
+   if(e<0||w<LAKE.end)continue;
    // первый у кромки, остальные дальше: на телефоне виден берег, на iPad и боковые поля
    const at=[e-34-hash(w)*14,OX>1?-OX*(.18+hash(w+1)*.15):e*.3,-OX*(.55+hash(w+2)*.2)];
    for(let i=0;i<set.length;i++){const x=at[i];if((i&&x>at[0]-60)||x<-OX-10)continue;
@@ -139,19 +152,29 @@ function stone(x,y,r,snowy){for(const[dx,dy0,k]of[[0,0,1],[r*1.25,r*.35,.5]]){co
 /** вокруг удилища берег чистый: ни кустов, ни рогоза, чтобы удочку было видно */
 const rodSpot=(w,side)=>S.list.some(o=>o.k==='rod'&&o.side===side&&S.d-w>o.y-o.len-70&&S.d-w<o.y-o.len+170);
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз
+/** кусок берега озера (16 px по высоте): мелкими шагами, чтобы линия была гладкой */
+function lakeShore(E,X,y,k,col,rim){
+ const n=4,pt=[];for(let i=0;i<=n;i++)pt.push([E(S.d-y-i*16/n),y+i*16/n]);
+ const band=(from,to,c)=>{g.fillStyle=c;g.beginPath();const low=i=>to===null&&i===n?1:0; // сплошная заливка с нахлёстом, чтобы не было щелей
+  pt.forEach(([a,py],i)=>g[i?'lineTo':'moveTo'](X(a+from),py+low(i)));
+  for(let i=n;i>=0;i--)g.lineTo(X(to===null?Math.min(0,pt[i][0]):pt[i][0]+to),pt[i][1]+low(i));g.fill()};
+ band(0,14,'rgba(2,40,70,.22)');band(0,null,col[k]);
+ g.strokeStyle=rim[k];g.lineWidth=7;g.lineCap='round';g.beginPath();pt.forEach(([a,py],i)=>g[i?'lineTo':'moveTo'](X(a),py));g.stroke();g.lineCap='butt';
+}
 function banks(){
  EDGE.length=0;
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();seams(0);seams(1);g.restore()}); // на боковых полях - первыми
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
- for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
+ for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(w>=LAKE.end&&kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
   const warm=S.list.find(q=>q.k==='toxic'&&q.side===side),kind=y=>{const k=kindAt(S.d-y,side);return k<2&&warm&&Math.abs(y-warm.y)<warm.ry+30?2:k};
   for(let y=off-32-Math.ceil(OY/16)*16;y<H+16+OY;y+=16){if(inSnow(S.d-y-8))continue; // на снежном поле берегов нет
    const k=kind(y),a=k===4?E0(S.d-y):E(S.d-y),b=k===4?E0(S.d-y-16):E(S.d-y-16);
+   if(S.d-y<LAKE.end){lakeShore(E0,X,y,kind(y),col,rim);continue} // берег озера - плавный, без зубцов
    g.fillStyle='rgba(2,40,70,.28)';g.beginPath();g.moveTo(X(a),y);g.lineTo(X(a+16),y+5);g.lineTo(X(b+16),y+22);g.lineTo(X(b),y+17);g.fill();
    if(k<2){g.fillStyle=k?'#86b8cf':'#c3d3dc';g.beginPath();g.moveTo(X(a-2),y);g.lineTo(X(a+9),y+3);g.lineTo(X(b+9),y+20);g.lineTo(X(b-2),y+17);g.fill()}
-   g.fillStyle=col[k];g.beginPath();g.moveTo(X(0),y);g.lineTo(X(a),y);g.lineTo(X(b),y+17);g.lineTo(X(0),y+17);g.fill();
-   const k2=kind(y-16);if(k2!==k)for(let i=0;i<6;i++)oval(X(a*i/6+6),y+hash(i+side*3)*14-3,a/11+5,9+hash(i*3)*9,col[k]);
+   const z=Math.min(0,a,b);g.fillStyle=col[k];g.beginPath();g.moveTo(X(z),y);g.lineTo(X(a),y);g.lineTo(X(b),y+17);g.lineTo(X(z),y+17);g.fill();
+   const k2=kind(y-16);if(k2!==k&&a>0)for(let i=0;i<6;i++)oval(X(a*i/6+6),y+hash(i+side*3)*14-3,a/11+5,9+hash(i*3)*9,col[k]);
    g.strokeStyle=rim[k];g.lineWidth=k===4?10:7;g.beginPath();g.moveTo(X(a),y);g.lineTo(X(b),y+17);g.stroke();
    // бетонная стенка канала
    if(k===4){g.strokeStyle='#6d7173';g.lineWidth=11;g.beginPath();g.moveTo(X(a+10),y);g.lineTo(X(b+10),y+17);g.stroke()}}
@@ -159,7 +182,7 @@ function banks(){
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
-   if((k===2||k===3)&&!inSnow(w))pebbles(n,side,k,e,y);
+   if((k===2||k===3)&&e>20&&!inSnow(w))pebbles(n,side,k,e,y);
    if(e<24||inSnow(w))continue; // в устье старицы берега нет
    if(yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue; // во дворе у дома и у удочки пусто
    if(k===4){ // город: только плиты со швами и точками
@@ -198,6 +221,7 @@ function winterBank(side,E,kind,list){
   const h=k=>hash(n*k+side*11),w=n*S0+(h(47)-.5)*80,y=S.d-w,k=kind(y);
   if(k<2||inSnow(w))continue;
   const e=E(w),size=h(59),flip=h(61)<.5?-1:1;
+  if(e<0)continue;
   // на широком экране (планшет, компьютер) немного и на боковых полях
   if(OX>40&&k!==4&&h(79)<WINTER.side){const x=X(-OX*(.2+.6*h(83))),yy=y+(h(89)-.5)*90,p=h(97)<.55?0:1;
    EDGE.push(h(101)<WINTER.drift?()=>snowLump(x,yy,14+h(103)*22,n*2+side+1,.5+h(71)*.2,flip):

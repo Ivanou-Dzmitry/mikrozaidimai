@@ -54,7 +54,7 @@ function blade(x,y,len,wd,ang,bend,ph,side){
  g.beginPath();g.moveTo(...A[0]);for(let m=1;m<10;m++)g.lineTo(...A[m]);for(let m=8;m>=0;m--)g.lineTo(...B[m]);g.fill()}
 function weeds(){
  for(let n=Math.floor((S.d-H-320)/WEED);n<=Math.floor((S.d+60)/WEED);n++)for(let j=0;j<2;j++){
-  const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5)continue; // в бетонном канале не растут
+  const k=n*7+j*3,w_=n*WEED+j*130+hash(k)*80,y0=S.d-w_;if(hash(k+1)<.15||townAt(w_)>.5||w_<LAKE.end+250)continue; // в канале не растут; у озера берег чистый
   const x0=j?W-edgeR(w_)-30-hash(k+2)*22:edgeL(w_)+30+hash(k+2)*22,slant=(hash(k+4)-.5)*.3,size=.7+hash(k+6)*.4; // j: левый или правый берег
   for(let tone=0;tone<BLADE.length;tone++){g.fillStyle=BLADE[tone];
    for(let i=tone;i<22;i+=BLADE.length){const r=hash(k*3+i*11),r2=hash(k*5+i*17),r3=hash(k+i*29);
@@ -108,8 +108,8 @@ function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY){
 const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<edgeL(w)||x-r*.75>W-edgeR(w))};
 function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
- for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
-  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();}
+ for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(-OX-60),-20);
+  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(-OX-60),H+32);g.fill();}
  lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
  // кусты после всего снега: порядок земля, снег, куст, утка
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v;
