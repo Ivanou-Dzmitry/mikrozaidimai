@@ -55,7 +55,7 @@ function tally(){const x=205,y=16;card(x,y,220,40,20);
  picture(S.skin?eggs:kp,x+152,y+20,S.skin?26:26);ink(S.skin?left+'m':S.home,x+190,y+27,S.skin?15:18,UI.ink,800);
  // у селезня рядом с жиром: сколько подруг он довёл домой (значок утки, чтобы было понятно)
  if(S.skin&&S.home){card(x+159,y+48,112,28,14);duckSide(x+183,y+62);ink('Home: '+S.home,x+234,y+68,14,UI.ink,800)}}
-function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
+function pill(t,x,y,col=UI.cream,px=17,tcol=UI.ink){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,tcol,800)}
 // корм прямо под уткой: можно нырять
 let hintFrom=0,hintSeen=-9;
 function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();

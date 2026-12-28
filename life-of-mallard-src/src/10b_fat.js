@@ -1,6 +1,6 @@
 // Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
 const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10,quiz:10};
-const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
+const HEALB={x:130,y:294,w:280,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
 // половинки не теряются, а ждут следующей порции
 const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
 /** лишнее сверх полной шкалы уходит в жир */
@@ -21,11 +21,16 @@ const DUCK_SIDE='M325 163C325 130 347 106 372 106C397 106 416 125 415 148C415 16
  'M51 209C71 232 94 244 124 254C104 268 91 283 84 302C57 281 47 245 51 209Z';
 function duckSide(x,y,w=32,col=UI.ink){if(!globalThis.Path2D)return;const k=w/440;g.save();g.translate(x,y);g.scale(k,k);g.translate(-270,-212);g.fillStyle=col;g.fill(miPath.duck??=new Path2D(DUCK_SIDE));g.restore()}
 function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14,'#e39b12');ink('Fat: '+(S.fat||0),x+59,y+20,14,UI.ink,800)}
+/** кнопка, которая тратит жир: капля рядом с надписью */
+function fatButton(r,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
+ const w=g.measureText(t)?.width??t.length*px*.56,k=px/17,x=r.x+(r.w-w-24*k)/2,y=r.y+r.h/2;
+ g.save();g.translate(x+8*k,y-2);g.scale(k,k);fatIcon(0,0,'#e39b12');g.restore();ink(t,x+24*k+w/2,y+px*.36,px,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
- button(r,'+ Health · '+n+' fat',UI.mint,19,UI.ink)}
+ fatButton(r,'+ Health · Use '+n+' fat',UI.mint,19)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
  if(frozenPic.width){const w=273,h=w*frozenPic.height/frozenPic.width,full=390*frozenPic.height/frozenPic.width;g.drawImage(frozenPic,(W-w)/2,172+(full-h)/2,w,h)}
- ink('The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
- button(REVIVE,ok?'Feed her · '+n+' fat':'No fat to feed her',ok?UI.mint:UI.track,ok?30:23,ok?UI.ink:UI.soft);
+ ink(S.skin?'The drake froze':'The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
+ const who=S.skin?'him':'her'; // игрок за селезня - «его», за утку - «её»
+ if(ok)fatButton(REVIVE,'Feed '+who+' · Use '+n+' fat',UI.mint,27);else button(REVIVE,'No fat to feed '+who,UI.track,23,UI.soft);
  button(AGAINB,'Start again',UI.sun,24)}

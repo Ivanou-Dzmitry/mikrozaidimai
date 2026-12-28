@@ -56,7 +56,7 @@ function ui(){
  if(!S.paused){
   if(news&&!urgent){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,MSG_Y,W-140,74,28);ink(m[0],W/2,MSG_Y+33,25,UI.ink,800);ink(m[1],W/2,MSG_Y+59,15,'#7d6453',600);g.globalAlpha=1}
   else if(Awards.queue[0]&&!urgent&&!tutOn())badgeToast();
-  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:'#ffe2c4')}
+  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:UI.alert,18,S.preen?UI.ink:'#fff')}
  g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку

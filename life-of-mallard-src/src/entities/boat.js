@@ -22,11 +22,18 @@ o.y+=75*dt;o.cd=Math.max(0,o.cd-dt);const dir=o.side?-1:1;
  for(const q of S.list)if((q.k==='floe'||q.k==='log'||(q.k==='kid'&&!q.ashore))&&boatHit(o,q.x,q.y,q.r||22))q.x+=dir*220*dt;
  if(S.dive<=0&&!S.fly&&!S.isle&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;if(!S.relax){damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}}S.x+=dir*260*dt;S.tx=S.x}
   }
-  drawWake(){
-const o=this;
-const stern=o.y-BH/2+14,bow=o.y+BH/2-40;g.lineCap='round';
- for(const s of[-1,1]){for(let i=0;i<9;i++){const k=(S.t*.9+i/9)%1;g.strokeStyle='rgba(235,250,255,'+(.75*(1-k))+')';g.lineWidth=3+7*k;g.beginPath();g.moveTo(o.x+s*(BW*.42+k*70),bow-k*330);g.lineTo(o.x+s*(BW*.42+k*70+12),bow-k*330-34);g.stroke()}}
- for(let i=0;i<22;i++){const k=(S.t*1.3+i/22)%1;oval(o.x+(hash(i*9)-.5)*(50+90*k),stern-k*190,5+12*k,4+9*k,'rgba(245,253,255,'+(.7*(1-k))+')')}
+  drawWake(){ // шлейф как у утки, только шире и длиннее: плавные линии и пузырьки за кормой
+const o=this,stern=o.y-BH/2+34,len=340;g.lineCap=g.lineJoin='round';
+const fade=al=>{const q=g.createLinearGradient(0,stern,0,stern-len);q.addColorStop(0,'rgba(235,250,255,'+al+')');q.addColorStop(.55,'rgba(235,250,255,'+al*.55+')');q.addColorStop(1,'rgba(235,250,255,0)');return q};
+// k: 0 у кормы, 1 в конце следа; волна бежит назад
+const side=(k,s,w)=>[o.x+s*(BW*.3+k*78)*w+Math.sin(k*11-S.t*3.2+s)*7*k,stern-k*len];
+const path=(s,w)=>{for(let i=0;i<=28;i++)g.lineTo(...side(i/28,s,w))};
+g.fillStyle=fade(.17);g.beginPath();path(-1,.75);for(let i=28;i>=0;i--)g.lineTo(...side(i/28,1,.75));g.fill();
+g.strokeStyle=fade(.6);for(const s of[-1,1]){g.lineWidth=5;g.beginPath();path(s,1);g.stroke();g.lineWidth=2;g.beginPath();path(s,1.34);g.stroke()}
+for(let i=0;i<34;i++){const run=S.t*(.45+hash(i*5)*.35)+hash(i*3),k=run%1,n=Math.floor(run)*34+i,
+  x=o.x+(hash(n*9)-.5)*BW*(.5+k*1.1),y=stern-6-k*len*(.45+hash(n+4)*.4),r=(2+hash(n*7)*5)*(1-k*.45),al=(1-k)*(.5+hash(n+8)*.4);
+  oval(x,y,r,r,'rgba(235,250,255,'+al*.35+')');g.strokeStyle='rgba(255,255,255,'+al+')';g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
+g.lineCap='butt';g.lineJoin='miter'
   }
   drawBoat(){
 const o=this;

@@ -31,21 +31,23 @@ const o=this;
   }
   /** радость от гнезда: небольшой прилив сил */
   cheer(){const n=Math.min(NESTBONUS,100-S.energy);if(n>=1){S.energy+=n;boost(n)}}
+  /** гнездо, куда уже приплыли (с утятами или с подругой): его больше не нужно показывать */
+  get visited(){return!!(this.home||this.kids)}
   drawNest(){
 const o=this;
 // одно целое: островок чуть больше гнезда, пучок травы за ним и само гнездо
 const dir=o.side?-1:1;flatIsle(o,o.ir,dir);snowCap(o,o.ir);tuft(o.x-dir*o.ir*.72,o.y-o.ir*.42,13,1.1);
 // круги зовут подплыть, такие же, как у ждущих: жёлтые для утят, розовые для подруги
-if(!o.home)callRings(o.x,o.y,1.3,7,S.skin?CALL.duck:CALL.duckling);
+if(!o.visited)callRings(o.x,o.y,1.3,7,S.skin?CALL.duck:CALL.duckling);
 g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawArt();g.restore();
- label(S.skin?(o.home?'Home':'Nest · bring her here'):S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
+ label(o.visited?'Home':S.skin?'Nest · bring her here':S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
   }
   drawArt(){
 const o=this,im=S.skin&&!o.home?eggs:nest,w=124; // селезню гнездо с яйцами, пока не привёл самку
  oval(o.x,o.y+14,58,36,'rgba(60,45,20,.3)');
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
- if(!o.home)this.arrow();
+ if(!o.visited)this.arrow();
   }
   /** тонкая стрелка сверху, медленно вверх-вниз */
   arrow(){

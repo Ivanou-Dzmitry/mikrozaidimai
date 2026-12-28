@@ -1277,21 +1277,23 @@ const o=this;
   }
   /** радость от гнезда: небольшой прилив сил */
   cheer(){const n=Math.min(NESTBONUS,100-S.energy);if(n>=1){S.energy+=n;boost(n)}}
+  /** гнездо, куда уже приплыли (с утятами или с подругой): его больше не нужно показывать */
+  get visited(){return!!(this.home||this.kids)}
   drawNest(){
 const o=this;
 // одно целое: островок чуть больше гнезда, пучок травы за ним и само гнездо
 const dir=o.side?-1:1;flatIsle(o,o.ir,dir);snowCap(o,o.ir);tuft(o.x-dir*o.ir*.72,o.y-o.ir*.42,13,1.1);
 // круги зовут подплыть, такие же, как у ждущих: жёлтые для утят, розовые для подруги
-if(!o.home)callRings(o.x,o.y,1.3,7,S.skin?CALL.duck:CALL.duckling);
+if(!o.visited)callRings(o.x,o.y,1.3,7,S.skin?CALL.duck:CALL.duckling);
 g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawArt();g.restore();
- label(S.skin?(o.home?'Home':'Nest · bring her here'):S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
+ label(o.visited?'Home':S.skin?'Nest · bring her here':S.kids?'Nest · bring ducklings here':'Nest',Math.max(112,Math.min(W-112,o.x)),o.y+66)
   }
   drawArt(){
 const o=this,im=S.skin&&!o.home?eggs:nest,w=124; // селезню гнездо с яйцами, пока не привёл самку
  oval(o.x,o.y+14,58,36,'rgba(60,45,20,.3)');
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
- if(!o.home)this.arrow();
+ if(!o.visited)this.arrow();
   }
   /** тонкая стрелка сверху, медленно вверх-вниз */
   arrow(){
@@ -1551,11 +1553,18 @@ o.y+=75*dt;o.cd=Math.max(0,o.cd-dt);const dir=o.side?-1:1;
  for(const q of S.list)if((q.k==='floe'||q.k==='log'||(q.k==='kid'&&!q.ashore))&&boatHit(o,q.x,q.y,q.r||22))q.x+=dir*220*dt;
  if(S.dive<=0&&!S.fly&&!S.isle&&boatHit(o,S.x,dy(),18)){if(!o.cd){o.cd=2.5;if(!S.relax){damage(DAMAGE.boat);hurt(1.5);say('The boat hit you!')}}S.x+=dir*260*dt;S.tx=S.x}
   }
-  drawWake(){
-const o=this;
-const stern=o.y-BH/2+14,bow=o.y+BH/2-40;g.lineCap='round';
- for(const s of[-1,1]){for(let i=0;i<9;i++){const k=(S.t*.9+i/9)%1;g.strokeStyle='rgba(235,250,255,'+(.75*(1-k))+')';g.lineWidth=3+7*k;g.beginPath();g.moveTo(o.x+s*(BW*.42+k*70),bow-k*330);g.lineTo(o.x+s*(BW*.42+k*70+12),bow-k*330-34);g.stroke()}}
- for(let i=0;i<22;i++){const k=(S.t*1.3+i/22)%1;oval(o.x+(hash(i*9)-.5)*(50+90*k),stern-k*190,5+12*k,4+9*k,'rgba(245,253,255,'+(.7*(1-k))+')')}
+  drawWake(){ // шлейф как у утки, только шире и длиннее: плавные линии и пузырьки за кормой
+const o=this,stern=o.y-BH/2+34,len=340;g.lineCap=g.lineJoin='round';
+const fade=al=>{const q=g.createLinearGradient(0,stern,0,stern-len);q.addColorStop(0,'rgba(235,250,255,'+al+')');q.addColorStop(.55,'rgba(235,250,255,'+al*.55+')');q.addColorStop(1,'rgba(235,250,255,0)');return q};
+// k: 0 у кормы, 1 в конце следа; волна бежит назад
+const side=(k,s,w)=>[o.x+s*(BW*.3+k*78)*w+Math.sin(k*11-S.t*3.2+s)*7*k,stern-k*len];
+const path=(s,w)=>{for(let i=0;i<=28;i++)g.lineTo(...side(i/28,s,w))};
+g.fillStyle=fade(.17);g.beginPath();path(-1,.75);for(let i=28;i>=0;i--)g.lineTo(...side(i/28,1,.75));g.fill();
+g.strokeStyle=fade(.6);for(const s of[-1,1]){g.lineWidth=5;g.beginPath();path(s,1);g.stroke();g.lineWidth=2;g.beginPath();path(s,1.34);g.stroke()}
+for(let i=0;i<34;i++){const run=S.t*(.45+hash(i*5)*.35)+hash(i*3),k=run%1,n=Math.floor(run)*34+i,
+  x=o.x+(hash(n*9)-.5)*BW*(.5+k*1.1),y=stern-6-k*len*(.45+hash(n+4)*.4),r=(2+hash(n*7)*5)*(1-k*.45),al=(1-k)*(.5+hash(n+8)*.4);
+  oval(x,y,r,r,'rgba(235,250,255,'+al*.35+')');g.strokeStyle='rgba(255,255,255,'+al+')';g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
+g.lineCap='butt';g.lineJoin='miter'
   }
   drawBoat(){
 const o=this;
@@ -3066,7 +3075,7 @@ const left=(here)=>S.dive>0&&S.eat&&here?Math.max(0,S.dive/S.dur):1;
 // ===== 10b_fat.js =====
 // Жир: запас из излишков еды и за утят дома. Меняется на здоровье.
 const FAT={rate:.5,food:2,kid:10,mate:25,heal:30,healHp:40,low:35,revive:40,reviveHp:60,reviveMin:10,quiz:10};
-const HEALB={x:163,y:294,w:214,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
+const HEALB={x:130,y:294,w:280,h:48},REVIVE={x:70,y:580,w:400,h:86},AGAINB={x:135,y:686,w:270,h:64};
 // половинки не теряются, а ждут следующей порции
 const addFat=n=>{const sum=(S.fatRest||0)+Math.round(n)*FAT.rate,k=Math.floor(sum);S.fatRest=sum-k;S.fat=(S.fat||0)+k};
 /** лишнее сверх полной шкалы уходит в жир */
@@ -3087,13 +3096,18 @@ const DUCK_SIDE='M325 163C325 130 347 106 372 106C397 106 416 125 415 148C415 16
  'M51 209C71 232 94 244 124 254C104 268 91 283 84 302C57 281 47 245 51 209Z';
 function duckSide(x,y,w=32,col=UI.ink){if(!globalThis.Path2D)return;const k=w/440;g.save();g.translate(x,y);g.scale(k,k);g.translate(-270,-212);g.fillStyle=col;g.fill(miPath.duck??=new Path2D(DUCK_SIDE));g.restore()}
 function fatCount(x,y){card(x,y,96,28,14);fatIcon(x+18,y+14,'#e39b12');ink('Fat: '+(S.fat||0),x+59,y+20,14,UI.ink,800)}
+/** кнопка, которая тратит жир: капля рядом с надписью */
+function fatButton(r,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
+ const w=g.measureText(t)?.width??t.length*px*.56,k=px/17,x=r.x+(r.w-w-24*k)/2,y=r.y+r.h/2;
+ g.save();g.translate(x+8*k,y-2);g.scale(k,k);fatIcon(0,0,'#e39b12');g.restore();ink(t,x+24*k+w/2,y+px*.36,px,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
- button(r,'+ Health · '+n+' fat',UI.mint,19,UI.ink)}
+ fatButton(r,'+ Health · Use '+n+' fat',UI.mint,19)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
  if(frozenPic.width){const w=273,h=w*frozenPic.height/frozenPic.width,full=390*frozenPic.height/frozenPic.width;g.drawImage(frozenPic,(W-w)/2,172+(full-h)/2,w,h)}
- ink('The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
- button(REVIVE,ok?'Feed her · '+n+' fat':'No fat to feed her',ok?UI.mint:UI.track,ok?30:23,ok?UI.ink:UI.soft);
+ ink(S.skin?'The drake froze':'The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
+ const who=S.skin?'him':'her'; // игрок за селезня - «его», за утку - «её»
+ if(ok)fatButton(REVIVE,'Feed '+who+' · Use '+n+' fat',UI.mint,27);else button(REVIVE,'No fat to feed '+who,UI.track,23,UI.soft);
  button(AGAINB,'Start again',UI.sun,24)}
 
 // ===== 11_followers.js =====
@@ -3591,8 +3605,8 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // ===== 15_ui.js =====
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
-const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.40';
+const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',alert:'#2476c4',pink:'#f599bd',track:'#eadfce'};
+const VERSION='v0.40.41';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
@@ -3807,7 +3821,7 @@ function tally(){const x=205,y=16;card(x,y,220,40,20);
  picture(S.skin?eggs:kp,x+152,y+20,S.skin?26:26);ink(S.skin?left+'m':S.home,x+190,y+27,S.skin?15:18,UI.ink,800);
  // у селезня рядом с жиром: сколько подруг он довёл домой (значок утки, чтобы было понятно)
  if(S.skin&&S.home){card(x+159,y+48,112,28,14);duckSide(x+183,y+62);ink('Home: '+S.home,x+234,y+68,14,UI.ink,800)}}
-function pill(t,x,y,col=UI.cream,px=17){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,UI.ink,800)}
+function pill(t,x,y,col=UI.cream,px=17,tcol=UI.ink){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,tcol,800)}
 // корм прямо под уткой: можно нырять
 let hintFrom=0,hintSeen=-9;
 function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
@@ -3886,7 +3900,7 @@ function ui(){
  if(!S.paused){
   if(news&&!urgent){const w=WX[S.wx],m=S.msg||[w.n,w.s];g.globalAlpha=Math.min(1,S.banner);card(70,MSG_Y,W-140,74,28);ink(m[0],W/2,MSG_Y+33,25,UI.ink,800);ink(m[1],W/2,MSG_Y+59,15,'#7d6453',600);g.globalAlpha=1}
   else if(Awards.queue[0]&&!urgent&&!tutOn())badgeToast();
-  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:'#ffe2c4')}
+  else if(warn&&!tutOn())pill(warn,W/2,MSG_Y,S.preen?UI.mint:UI.alert,18,S.preen?UI.ink:'#fff')}
  g.restore();
  const b=btn(),ready=S.air>=1&&!S.walk&&!S.isle&&!S.fly&&!S.ford,dry=S.walk||S.isle||S.ford;
  // джойстик едет за пальцем: лапка под пальцем, круг отстаёт на силу нажатия; выше H-200 не лезет, чтобы не закрыть утку
