@@ -61,6 +61,7 @@ class Snowfield extends Entity {
       band('#e3eff6',0,y-d*12);
       g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();edge(0);g.stroke()}
   }
+  drawAsk(){if(!this.askDone)askButton(this)}
   /** ледяная дорожка: картинка со снежными краями и следами, сверху бегущий блик и искры */
   drawPath(p){
     const base=this.y+this.h-p.from,L=p.len,R=SNOWMAP.half,mid=base-L/2;
@@ -79,7 +80,7 @@ class Snowfield extends Entity {
   drawLabels(){
     for(const q of this.holes)if(!q.got)foodLabel(FOOD[q.f],q.x,this.y+q.y+36);
     for(const p of SNOWMAP.paths){const y=this.y+this.h-p.from+60;if(y>0&&y<H)label('Ice slide',pathX(p,0),y)}
-    trail(W/2,this.askY,this.seed);if(!this.askDone)askButton(this);
+    trail(W/2,this.askY,this.seed);
     // полоски скорости за скользящей уткой
     if(S.glide>90){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;g.lineCap='round';
       for(const s of[-1,1])for(let i=0;i<2;i++){const k=(S.t*3+i*.5+s*.2)%1,x=S.x+s*(30+i*8),y=dy()+30+k*70;g.globalAlpha=1-k;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+26);g.stroke()}

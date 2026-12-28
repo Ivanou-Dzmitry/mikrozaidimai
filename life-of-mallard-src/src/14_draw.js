@@ -117,10 +117,12 @@ function draw(){
  sideLand();              // поля широкого экрана
  // боковые поля рисуются позже: стык снежного поля там нужно повторить
  if(OX>1){g.save();g.beginPath();g.rect(-OX-4,-OY-2,OX+4,H+2*OY+4);g.rect(W,-OY-2,OX+4,H+2*OY+4);g.clip();layer('drawCap');g.restore()}
- for(const p of EDGE)p();  // кусты на стыке с полями не обрезаны
+ // кусты на стыке с полями не обрезаны; только на самих полях, чтобы не закрыть еду и значки в игре
+ if(OX>1){g.save();g.beginPath();g.rect(-OX-90,-OY-90,OX+91,H+2*OY+180);g.rect(W-1,-OY-90,OX+91,H+2*OY+180);g.clip();for(const p of EDGE)p();g.restore()}
  layer('drawBridge');     // мост выше всего: под ним не видно
  mist();                  // туман: под ветвями, сова не просвечивает
  boughs(false);           // голые ветви над болотом
+ layer('drawAsk');        // кнопка «?» поверх берегов, кустов, веток и тумана
  weatherFx();
  drawOverlays();
 }

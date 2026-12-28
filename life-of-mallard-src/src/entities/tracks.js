@@ -1,14 +1,22 @@
 // «Чей след?»: цепочка следов и кнопка с вопросом. Ответил верно — получил жир.
-/** звери игры: добавить нового — картинка assets/trk_….webp и одна строка здесь (подсказка объясняет след) */
+/** звери игры: добавить нового — картинка assets/trk_….webp и одна строка здесь (подсказка объясняет след, fact: две строки про зиму после верного ответа) */
 const TRACKS=[
-  {name:'Fox',pic:img('{{img:trk_fox}}'),tip:'Four toes with sharp claws.'},
-  {name:'Cat',pic:img('{{img:trk_cat}}'),tip:'Four round toes, claws hidden.'},
-  {name:'Deer',pic:img('{{img:trk_deer}}'),tip:'A hoof split into two halves.'},
-  {name:'Duck',pic:img('{{img:trk_duckfoot}}'),tip:'Three toes joined by a web.'},
-  {name:'Bear',pic:img('{{img:trk_bear}}'),tip:'A huge foot with five round toes.'},
-  {name:'Raccoon',pic:img('{{img:trk_raccoon}}'),tip:'Five long fingers, like a tiny hand.'},
-  {name:'Hare',pic:img('{{img:trk_hare}}'),tip:'A long wide foot, a snowshoe.'},
-  {name:'Crow',pic:img('{{img:trk_crow}}'),tip:'Three toes forward, one back.'}];
+  {name:'Fox',pic:img('{{img:trk_fox}}'),tip:'Four toes with sharp claws.',
+    fact:['In winter it hears mice','under the snow and dives in.']},
+  {name:'Cat',pic:img('{{img:trk_cat}}'),tip:'Four round toes, claws hidden.',
+    fact:['It grows a thicker coat','to stay warm in winter.']},
+  {name:'Deer',pic:img('{{img:trk_deer}}'),tip:'A hoof split into two halves.',
+    fact:['Its winter hair is hollow','and keeps warm air inside.']},
+  {name:'Duck',pic:img('{{img:trk_duckfoot}}'),tip:'Three toes joined by a web.',
+    fact:['Its feet are cold in winter,','so it loses little heat on ice.']},
+  {name:'Bear',pic:img('{{img:trk_bear}}'),tip:'A huge foot with five round toes.',
+    fact:['It sleeps most of the winter','and lives off its fat.']},
+  {name:'Raccoon',pic:img('{{img:trk_raccoon}}'),tip:'Five long fingers, like a tiny hand.',
+    fact:['In hard frost it sleeps','in its den for days.']},
+  {name:'Hare',pic:img('{{img:trk_hare}}'),tip:'A long wide foot, a snowshoe.',
+    fact:['Some hares turn white','to hide in the snow.']},
+  {name:'Crow',pic:img('{{img:trk_crow}}'),tip:'Three toes forward, one back.',
+    fact:['On winter nights crows sleep','together in big flocks.']}];
 /** как часто следы на берегу: расстояние между ними, примерно четыре экрана */
 const TRACK_GAP=[2600,3400];
 /** цепочка неясных следов вверх от точки (x, y); каждый чуть разный, seed держит его неизменным */
@@ -31,7 +39,8 @@ class Tracks extends Entity {
   get dropBelow(){return 140}
   get askX(){return this.x}
   get askY(){return this.y}
-  drawLabels(){trail(this.x,this.y,this.seed,py=>this.bankX(py));if(!this.askDone)askButton(this)}
+  drawLabels(){trail(this.x,this.y,this.seed,py=>this.bankX(py))}
+  drawAsk(){if(!this.askDone)askButton(this)}
 }
 /** следы на берегу по своему расписанию: если место занято, ждём и пробуем дальше по реке */
 function spawnTracks(){
@@ -53,17 +62,26 @@ function openQuiz(o){
   if(!S.bag?.length)S.bag=shuffle(TRACKS.map((_,i)=>i));
   const a=S.bag.pop(),rest=shuffle(TRACKS.map((_,i)=>i).filter(i=>i!==a)).slice(0,3);
   S.quiz={a,opts:shuffle([a,...rest]),pick:null};main=null;jx=jy=0}
-const ANSWERS=[0,1,2,3].map(i=>({x:64+(i%2)*212,y:546+(i>>1)*88,w:200,h:76})),QUIZOK={x:150,y:760,w:240,h:62};
+const ANSWERS=[0,1,2,3].map(i=>({x:76+(i%2)*200,y:516+(i>>1)*60,w:188,h:48}));
+/** высота карточки растёт после ответа; верный ответ открывает факт */
+const quizH=q=>q.pick===null?500:q.pick===q.a?620:540;
+/** не хочется угадывать */
+const QUIZSKIP={x:195,y:644,w:150,h:42};
+const quizOk=q=>({x:180,y:200+quizH(q)-62,w:180,h:46});
 function quizTap(hit){const q=S.quiz;
-  if(q.pick===null){const i=ANSWERS.findIndex(hit);if(i<0)return;q.pick=q.opts[i];if(asked)asked.askDone=true;
+  if(q.pick===null){if(hit(QUIZSKIP)){if(asked)asked.askDone=true;S.quiz=null;return}
+    const i=ANSWERS.findIndex(hit);if(i<0)return;q.pick=q.opts[i];if(asked)asked.askDone=true;
     if(q.pick===q.a){S.fat=(S.fat||0)+FAT.quiz;sfx('happy')}else sfx('quack')}
-  else if(hit(QUIZOK))S.quiz=null}
-function quizScreen(){const q=S.quiz,t=TRACKS[q.a],done=q.pick!==null;
-  g.fillStyle='rgba(30,70,100,.75)';fillAll();card(40,150,W-80,690,34);
-  ink('Whose track?',W/2,212,34,UI.ink,800);
-  rr(130,238,280,260,28,'#eef6fa');
-  if(t.pic.width){const k=Math.min(180/t.pic.width,200/t.pic.height),w=t.pic.width*k,h=t.pic.height*k;g.drawImage(t.pic,(W-w)/2,368-h/2,w,h)}
-  if(done)ink(t.tip,W/2,532,18,UI.soft,700);
-  ANSWERS.forEach((r,i)=>{const n=q.opts[i];button(r,TRACKS[n].name,!done?UI.track:n===q.a?UI.mint:n===q.pick?UI.coral:UI.track,26)});
-  if(done){ink(q.pick===q.a?'Yes! +'+FAT.quiz+' fat':'It was a '+t.name.toLowerCase()+'.',W/2,742,22,q.pick===q.a?'#3f8f62':UI.ink,800);iconButton(QUIZOK,'check','OK',UI.mint,24)}
+  else if(hit(quizOk(q)))S.quiz=null}
+function quizScreen(){const q=S.quiz,t=TRACKS[q.a],done=q.pick!==null,right=q.pick===q.a;
+  g.fillStyle='rgba(30,70,100,.75)';fillAll();card(62,200,W-124,quizH(q),28);
+  ink('Whose track?',W/2,248,28,UI.ink,800);
+  rr(175,266,190,200,20,'#eef6fa');
+  if(t.pic.width){const k=Math.min(140/t.pic.width,158/t.pic.height),w=t.pic.width*k,h=t.pic.height*k;g.drawImage(t.pic,(W-w)/2,366-h/2,w,h)}
+  if(done)ink(t.tip,W/2,498,16,UI.soft,700);
+  ANSWERS.forEach((r,i)=>{const n=q.opts[i];button(r,TRACKS[n].name,!done?UI.track:n===q.a?UI.mint:n===q.pick?UI.coral:UI.track,21)});
+  if(!done){iconButton(QUIZSKIP,'close','Skip',UI.track,19);return}
+  ink(right?'Yes! +'+FAT.quiz+' fat':'It was a '+t.name.toLowerCase()+'.',W/2,656,20,right?'#3f8f62':UI.ink,800);
+  if(right){rr(84,672,372,74,16,'#eef6fa');t.fact.forEach((line,i)=>ink(line,W/2,702+i*27,19,UI.ink,700))}
+  iconButton(quizOk(q),'check','OK',UI.mint,20)
 }

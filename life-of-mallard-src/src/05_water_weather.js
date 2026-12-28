@@ -140,7 +140,12 @@ function raindrops(){const r=S.rain||0;if(r<.02)return;g.lineWidth=1.2;
   g.strokeStyle='rgba(215,244,255,'+(.5*(1-k)*r)+')';g.beginPath();g.ellipse(x,y,2+k*11,1.4+k*7,0,0,7);g.stroke()}}
 /** струи дождя: тонкие, чуть наискосок */
 function rainfall(){const r=S.rain||0;if(r<.02)return;g.fillStyle='rgba(60,84,104,'+(.14*r)+')';fillAll();
- g.lineCap='round';g.lineWidth=1.3;g.strokeStyle='rgba(215,238,255,'+(.45*r)+')';g.beginPath();
- const sw=W+2*RX+120;for(let i=0,n=Math.round(150*r*sw/(W+120));i<n;i++){const v=620+i%5*70,y=(hash(i)*(H+2*OY+60)+S.t*v)%(H+2*OY+60)-OY-30,x=((hash(i*3)*sw+S.t*v*.16)%sw)-RX-60,l=13+i%4*4;g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
- g.stroke();g.lineCap='butt'}
+ g.lineCap='round';g.lineWidth=1.3;
+ const sw=W+2*RX+120,n=Math.round(150*r*sw/(W+120));
+ // четыре яркости, до 25% прозрачнее прежней; длина у каждой капли своя, до 30% длиннее
+ for(let q=0;q<4;q++){g.strokeStyle='rgba(215,238,255,'+(.45*r*(1-.25*q/3))+')';g.beginPath();
+  for(let i=0;i<n;i++){if((hash(i*13+7)*4|0)!==q)continue;
+   const v=620+i%5*70,y=(hash(i)*(H+2*OY+60)+S.t*v)%(H+2*OY+60)-OY-30,x=((hash(i*3)*sw+S.t*v*.16)%sw)-RX-60,l=(13+i%4*4)*(1+.3*hash(i*17+3));g.moveTo(x,y);g.lineTo(x+l*.16,y+l)}
+  g.stroke()}
+ g.lineCap='butt'}
 const cold=()=>Math.max(0,Math.min(1,(-3-S.temp)/16));
