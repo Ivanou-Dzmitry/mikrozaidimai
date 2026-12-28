@@ -479,11 +479,13 @@ const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<e
 function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
-  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();
+  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();}
+ lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
+ // кусты после всего снега: порядок земля, снег, куст, утка
+ for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v;
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
    if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&!rodSpot(w,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
   }
- lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
  for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
   !sh.holes.some(h=>((x-h.x)/(h.rx*1.9+r*.6))**2+((y-sh.y-h.y)/(h.ry*1.9+r*.4))**2<1)&&x-r>edgeL(S.d-y)&&x+r<W-edgeR(S.d-y),0,W,sh.y,sh.y+sh.h);
  g.globalAlpha=1}
@@ -893,7 +895,7 @@ const logAhead=()=>S.list.find(o=>o.beam&&logCovers(o,S.x)&&logGap(o)>-12&&logGa
 class Log extends Entity {
   init(){
 const o=this;
-o.side=Math.random()<.5?0:1;o.part=rnd(.45,.6);o.beam=1;
+o.side=Math.random()<.5?0:1;o.part=rnd(.45,.6);o.beam=1;o.seed=rnd(0,999)|0;
   }
   place(w){
 const o=this,L=edgeL(w),R=edgeR(w),d=o.side?-1:1;
@@ -902,6 +904,7 @@ o.x0=o.side?W-R*.4:L*.4;o.x1=(o.side?W-R:L)+d*(W-L-R)*o.part;o.x=(o.x0+o.x1)/2;
   drawFloating(){
 const o=this,{y,x0,x1}=o,a=Math.min(x0,x1),b=Math.max(x0,x1),end=x1,d=o.side?-1:1;
 g.fillStyle='rgba(4,28,45,.3)';g.fillRect(a+6,y+8,b-a-6,18);
+this.drawFlow();
 if(!logPic.width)return;
 // рисунок автора: спил всегда на свободном конце, у левого берега как есть, у правого отражён
 const w=b-a,h=Math.max(52,Math.min(60,w*logPic.height/logPic.width));
@@ -909,6 +912,36 @@ g.save();g.translate(o.x,y);g.scale(d,1);g.drawImage(logPic,-w/2,-h*.65,w,h);g.r
 // вода плещет вдоль нижнего края
 g.strokeStyle='rgba(215,240,250,.45)';g.lineWidth=2;g.beginPath();
 for(let x=a;x<=b;x+=8){const wy=y+h*.35+1+Math.sin(x*.09-S.t*3)*1.5;x===a?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke();
+  }
+  /** струи у свободного конца: вода сверху подходит к бревну, плавно огибает конец и уходит в проход */
+  drawFlow(){
+const{x1,y,seed}=this,d=this.side?-1:1,w=S.d-y,free=this.side?x1-edgeL(w):W-edgeR(w)-x1;
+if(free<50||murkyAt(w))return;
+const wide=Math.min(free-24,60);
+g.save();g.lineCap='round';
+for(let i=0;i<3;i++){
+  const r=k=>hash(seed+i*13+k),k=i/2;
+  // чем дальше от конца бревна, тем положе изгиб
+  const out=10+k*(wide-10)+(r(1)-.5)*6,up=50+r(2)*60,dn=20+r(3)*55,top=y+4-up,end=y+4+dn; // длина у каждой струи своя
+  const sway=Math.sin(S.t*1.3+r(4)*6)*3,sx=x1-d*(56-k*36)*up/110,mx=x1+d*(out+sway);
+  const al=(.66-.2*k)*(.75+.25*r(5))*(.8+.2*Math.sin(S.t*1.8+i*2.1));
+  const gr=g.createLinearGradient(0,top,0,end);
+  gr.addColorStop(0,'rgba(228,248,255,0)');gr.addColorStop(.35,'rgba(228,248,255,'+al+')');
+  gr.addColorStop(.7,'rgba(228,248,255,'+al*.8+')');gr.addColorStop(1,'rgba(228,248,255,0)');
+  g.beginPath();g.moveTo(sx,top);
+  g.bezierCurveTo(sx+d*4,top+up*.45,mx,y+4-up*.45,mx,y+4);
+  g.bezierCurveTo(mx,y+4+dn*.4,mx-d*(10-k*8)*dn/110,end-dn*.35,mx-d*(14-k*12)*dn/110,end);
+  // тонкая струя целиком и бегущие по ней светлые штрихи
+  g.strokeStyle=gr;g.globalAlpha=.5;g.lineWidth=1.8+r(6)*1.4;g.setLineDash([]);g.stroke();
+  g.globalAlpha=1;g.lineWidth=2.8+r(7)*1.8;g.setLineDash([14+r(8)*26,30+r(9)*44]);
+  g.lineDashOffset=-(S.t*CURRENT.flow*(.55+.25*r(10))+r(11)*200);g.stroke()}
+// и четыре коротких штриха посередине прохода: плывут вниз, тают на концах
+g.setLineDash([]);
+for(let i=0;i<4&&free>110;i++){
+  const r=k=>hash(seed+i*29+k+50),len=18+r(1)*34,run=(r(2)*220+S.t*CURRENT.flow*(.45+.2*r(3)))%220,
+    sx=x1+d*(wide+22+(i+.2+.6*r(4))/4*Math.max(0,free-wide-46)),sy=y-110+run,al=(.3+.25*r(5))*Math.sin(run/220*Math.PI);
+  g.strokeStyle='rgba(228,248,255,'+al+')';g.lineWidth=2.2+r(6)*1.4;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+d*(r(7)-.5)*4,sy+len);g.stroke()}
+g.restore();
   }
 }
 
@@ -1919,10 +1952,10 @@ if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();fo
 if(o.look==='ice'){isleShape(o,r,1.06,13,'rgba(4,28,45,.3)');isleShape(o,r,1,9,'#4f93ad');isleShape(o,r,1,0,'#bfe0ee');isleShape(o,r,.82,-2,'#dcf0f8');isleShape(o,r,.45,-6,'#f7fbfd');
  g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
 earthIsle(o,r);
+// в снегопад островок припорашивает; снег лежит под кустиками
+snowCap(o,r);
 // один-два пучка по краям, середина свободна для утки
 for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
-// в снегопад островок припорашивает
-snowCap(o,r);
   }
 }
 /** Мостик над рекой. В городе это широкий дорожный мост с машинами: под ним плывёшь вслепую. */
@@ -3457,7 +3490,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.34';
+const VERSION='v0.40.35';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */

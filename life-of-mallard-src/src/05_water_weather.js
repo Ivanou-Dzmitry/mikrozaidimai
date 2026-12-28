@@ -109,11 +109,13 @@ const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<e
 function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(0),-20);
-  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();
+  for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(0),H+32);g.fill();}
+ lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
+ // кусты после всего снега: порядок земля, снег, куст, утка
+ for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v;
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
    if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&!rodSpot(w,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
   }
- lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
  for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
   !sh.holes.some(h=>((x-h.x)/(h.rx*1.9+r*.6))**2+((y-sh.y-h.y)/(h.ry*1.9+r*.4))**2<1)&&x-r>edgeL(S.d-y)&&x+r<W-edgeR(S.d-y),0,W,sh.y,sh.y+sh.h);
  g.globalAlpha=1}

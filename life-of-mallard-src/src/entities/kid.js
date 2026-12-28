@@ -76,10 +76,10 @@ if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();fo
 if(o.look==='ice'){isleShape(o,r,1.06,13,'rgba(4,28,45,.3)');isleShape(o,r,1,9,'#4f93ad');isleShape(o,r,1,0,'#bfe0ee');isleShape(o,r,.82,-2,'#dcf0f8');isleShape(o,r,.45,-6,'#f7fbfd');
  g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
 earthIsle(o,r);
+// в снегопад островок припорашивает; снег лежит под кустиками
+snowCap(o,r);
 // один-два пучка по краям, середина свободна для утки
 for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
-// в снегопад островок припорашивает
-snowCap(o,r);
   }
 }
 /** Мостик над рекой. В городе это широкий дорожный мост с машинами: под ним плывёшь вслепую. */
