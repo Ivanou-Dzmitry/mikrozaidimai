@@ -171,14 +171,14 @@ function add_(o){
  S.list.push(o)}
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
- spawnTracks();
+ spawnTracks();floeStream();
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
  ensureSnow();spawnPlan(step);
- for(const k in PREFABS)if((S.next[k]-=step)<=0){
+ for(const k in PREFABS)if(!PREFABS[k].stream&&(S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
   if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
   const z=zoneAt(S.d+300);

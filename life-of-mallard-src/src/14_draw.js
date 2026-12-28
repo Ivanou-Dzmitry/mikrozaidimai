@@ -71,9 +71,12 @@ function boughs(shadow){
   g.restore();
  }
 }
+/** цвет воды в городском канале: цвет и плотность серого слоя */
+const CITYWATER=['42,50,60',.82];
 function draw(){
  water();
  {const k=driftAt(S.d-H/2);if(k>0){g.fillStyle=`rgba(62,78,96,${.45*k})`;fillAll()}} // ледоход: вода серо-синяя
+ {const k=townAt(S.d-H/2);if(k>0){const[c,q]=CITYWATER;g.fillStyle=`rgba(${c},${q*k})`;fillAll()}} // город: зимняя тёмно-серая вода
  drawMurk();              // мутные участки: дна не видно
  layer('drawRiverbed');   // корм на дне
  layer('drawShoal');      // тени рыбок у удочек
@@ -87,6 +90,7 @@ function draw(){
  layer('drawWake');       // шлейф лодки
  banks();
  snowCover();
+ layer('drawCap');        // зубчатый край снежного поля: закрывает стыки берегов
  houses();                // дома поверх выпавшего снега
  layer('drawRocks');     // валуны поверх берега
  layer('drawMounds');     // корм под снегом
@@ -111,6 +115,8 @@ function draw(){
  if(S.dive>0&&S.under)for(const o of S.list)if(o.beam)o.drawFloating();
  layer('drawSteam');    // пар над стоками
  sideLand();              // поля широкого экрана
+ // боковые поля рисуются позже: стык снежного поля там нужно повторить
+ if(OX>1){g.save();g.beginPath();g.rect(-OX-4,-OY-2,OX+4,H+2*OY+4);g.rect(W,-OY-2,OX+4,H+2*OY+4);g.clip();layer('drawCap');g.restore()}
  for(const p of EDGE)p();  // кусты на стыке с полями не обрезаны
  layer('drawBridge');     // мост выше всего: под ним не видно
  mist();                  // туман: под ветвями, сова не просвечивает

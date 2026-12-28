@@ -16,8 +16,8 @@ const PREFABS={
   rock:   {type:Rock, zones:['wild','village'], first:450, gap:[520,900]},
   whirl:  {type:Whirl, zones:['wild'], first:1200, gap:[1600,2600], retry:true},
   boat:   {type:Boat, zones:['city'],   first:600, gap:[900,1600],  retry:true},
-  floe:   {type:Floe,   first:500, gap:[600,900],   city:2.4, country:.8, swamp:2, coldShrinks:true},
-  food:   {type:Food,   first:120, gap:[440,680],   village:1.3, city:2.2},
+  floe:   {type:Floe, stream:true}, // появляются сами, см. floeStream
+  food:   {type:Food,   first:120, gap:[440,680],   village:1.3, city:1.5},
   tuft:   {type:Tuft, zones:['wild','swamp','village'],   first:520, gap:[420,720],   city:1.6, swamp:.6},
   stump:  {type:Stump, zones:['swamp'],  first:300, gap:[230,420]},
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},

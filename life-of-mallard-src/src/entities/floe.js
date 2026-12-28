@@ -71,15 +71,44 @@ function drawPackFloe(o){
   g.fillStyle='rgba(150,175,198,.22)';g.beginPath();g.ellipse(px+2,py+2,r*o.r,r*o.r*.5,0,0,7);g.fill();
   g.fillStyle='#fdfeff';g.beginPath();g.ellipse(px,py-1,r*o.r,r*o.r*.5,0,0,7);g.fill()}
 }
+/** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
+const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200};
+/** доносит сверху новые льдины, пока на экране их меньше нормы (и когда утка стоит тоже) */
+function floeStream(){
+ const n=FLOES.count[zoneAt(S.d)];if(!n||tutOn())return;
+ const want=n[(S.d/FLOES.every|0)%2],have=S.list.filter(o=>o.k==='floe'&&!o.drift&&o.y>-FLOES.lakeEdge&&o.y<H+40);
+ // по одной и не кучей: следующая входит, когда прошлая отплыла от верхнего края
+ if(have.length>=want||have.some(o=>o.y<130))return;
+ const o=make('floe');o.y=-60;const w=S.d-o.y;o.x=rnd(edgeL(w)+o.r,W-edgeR(w)-o.r);add_(o)
+}
+/** городская «блинчатая» льдина: мутный тонкий лёд в середине и пушистый белый валик по краю */
+function drawPancake(o){
+ const r=o.r,sq=.72,at=(t,k)=>[o.x+Math.cos(o.a+t)*r*k,o.y+Math.sin(o.a+t)*r*k*sq];
+ const ring=(k,dx,dy)=>{g.beginPath();o.rim.forEach(q=>{const p=at(q.t,q.k*k);g.lineTo(p[0]+dx,p[1]+dy)});g.closePath()};
+ g.fillStyle='rgba(2,10,20,.3)';ring(1.05,3,8);g.fill();
+ g.fillStyle=`rgba(${o.ice},${o.clear})`;ring(.98,0,0);g.fill();
+ g.lineJoin='round';g.strokeStyle='rgba(205,222,234,.9)';g.lineWidth=r*.17;ring(.9,0,0);g.stroke(); // сплошной валик под комочками
+ for(const q of o.rim){const[x,y]=at(q.t,q.k*.9);oval(x,y+2,r*q.s,r*q.s*sq,'rgba(120,150,175,.75)');oval(x,y,r*q.s,r*q.s*sq*.85,`rgba(232,241,248,${q.al})`)}
+ for(const[t,k,s]of o.flecks){const[x,y]=at(t,k);oval(x,y,s,s*sq,'rgba(236,244,250,.55)')}
+}
 /** Отдельная льдина. */
 class Floe extends Entity {
   init(){
 const o=this;
 {o.r=rnd(26,48);o.jag=Math.random()<.5;o.p=[];for(let i=0;i<7;i++)o.p.push(rnd(.9,1.08));o.r*=1.15;o.a=rnd(0,6);o.dx=rnd(-6,6)}
+// вид городской льдины: у каждой свои размер валика, цвет середины и крошка
+o.ice=['104,122,134','120,130,124','140,150,158','116,116,102'][Math.random()*4|0];o.clear=rnd(.7,.92);
+o.rim=Array.from({length:22},(_,i)=>({t:(i+rnd(-.3,.3))/22*Math.PI*2,k:rnd(.9,1.08),s:rnd(.09,.18),al:rnd(.8,1)}));
+o.flecks=Array.from({length:3+(Math.random()*6|0)},()=>[rnd(0,6.28),rnd(.1,.65),rnd(1,3.5)]);
+o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   }
   /** льдины ледохода сами плывут навстречу, каждая со своей скоростью, и медленно кружатся */
   behave(dt){
-    const o=this;if(!o.drift)return;
+    const o=this;
+    if(!o.drift){ // медленно плывёт вниз и кружится; коряги, пни и сома обходит боком
+      o.y+=(o.sink??8)*dt;o.a+=(o.turn??.06)*dt;
+      for(const q of S.list)if((q.k==='stump'||q.k==='catfish'||q.k==='log')&&Math.abs(q.y-o.y)<o.r+50&&Math.abs(q.x-o.x)<o.r+60)o.x+=(o.x<q.x?-14:14)*dt;
+      return}
     o.vy+=(o.base-o.vy)*dt*.5;o.vx*=1-dt*.3;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.spin*dt;
     if(!o.solid)return;
     const L=edgeL(S.d-o.y)+o.r*.6,R=W-edgeR(S.d-o.y)-o.r*.6;
@@ -104,6 +133,6 @@ if(!S.dive&&near(o.r+22)||S.dive<=0&&near(o.r+22)){const e=o.x-S.x||1;o.x+=Math.
   }
   drawFloating(){
 const o=this;
-if(o.drift)drawPackFloe(o);else drawFloeShape(o)
+if(o.drift)drawPackFloe(o);else if(o.rim&&townAt(S.d-o.y)>.5)drawPancake(o);else drawFloeShape(o)
   }
 }

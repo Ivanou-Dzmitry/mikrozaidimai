@@ -19,7 +19,8 @@ class Snowfield extends Entity {
     // корм только в одной лунке из двух
     const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
-    const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
+    // зубцы всегда выступают за границу поля: ими закрыт ровный обрез берегов
+    const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(9,13):rnd(17,29));this.top=E();this.bottom=E();
     this.seed=rnd(1,900)|0; // на снегу между дорожками чьи-то следы
   }
   get dropBelow(){return OY+80}
@@ -49,6 +50,16 @@ class Snowfield extends Entity {
     // кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой
     for(const q of o.holes)if(seen(y0+q.y,q.rx*2.3))holeRing(q.x,y0+q.y,q.rx,q.ry);
     g.lineWidth=4;for(const[E,y,d]of[[o.top,y0,-1],[o.bottom,y1,1]]){g.beginPath();for(let i=0;i<=n;i++)g.lineTo(at(i),y+d*E[i]);g.stroke()}
+  }
+  /** стык с рекой: зубчатый край льда и снега поверх берегов */
+  drawCap(){
+    const x0=-OX-4,x1=W+OX+4,n=24,at=i=>x0+i*(x1-x0)/n;g.lineJoin='round';
+    for(const[E,y,d]of[[this.top,this.y,-1],[this.bottom,this.y+this.h,1]]){
+      if(y<-OY-60||y>H+OY+60)continue;
+      const edge=dy=>{for(let i=0;i<=n;i++)g.lineTo(at(i),y+d*E[i]+dy)},band=(col,dy,back)=>{g.fillStyle=col;g.beginPath();edge(dy);g.lineTo(x1,back);g.lineTo(x0,back);g.fill()};
+      if(d>0)band('#6fb4c9',9,y-12);
+      band('#e3eff6',0,y-d*12);
+      g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();edge(0);g.stroke()}
   }
   /** ледяная дорожка: картинка со снежными краями и следами, сверху бегущий блик и искры */
   drawPath(p){

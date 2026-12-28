@@ -203,7 +203,7 @@ const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
 const PLAN=[
  {from:9400, to:16000,start:500,step:820,list:['house','pier','nest','house','rod|cat|gull','isle','pike','bridge']},
- {from:16000,to:22600,start:300,step:720,list:['bridge','boat','cat','isle','rod','wreck','gull','oil','toxic']},
+ {from:16000,to:22600,start:300,step:560,list:['bridge','toxic','cat','isle','rod','wreck','gull','oil','toxic','boat','toxic|oil']},
  {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
 const planned=w=>phase(w)>=PLAN[0].from;
 /** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
@@ -313,12 +313,9 @@ function banks(){
   for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
    if(e<24||inSnow(w))continue; // в устье старицы берега нет
    if(yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue; // во дворе у дома и у удочки пусто
-   if(k===4){if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke();g.fillStyle='rgba(60,65,70,.14)';g.fillRect(side?W-e+14:e*.3,y+20,e*.4,40)}
-    for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)');
-    if(n%4===1){oval(X(e+10),y,5,7,'#33383b');g.fillStyle='rgba(70,60,40,.3)';g.fillRect(X(e+10)-3,y+5,6,22)}
-    g.strokeStyle='#2f3a44';g.lineWidth=3;g.beginPath();g.moveTo(X(e-10),y);g.lineTo(X(e-10),y+46);g.stroke();oval(X(e-10),y,4,4,'#2f3a44');
-    if(n%5===0){const lx=X(e-24);oval(lx,y,19,19,'rgba(255,214,110,.3)');oval(lx,y,8,8,'#2f3a44');oval(lx,y,5,5,'#ffe08a')}
-    else if(n%5===2){const bx=side?W-20:6;g.fillStyle='#7a4a2a';g.fillRect(bx,y,14,34);g.fillStyle='#5d3820';g.fillRect(bx+(side?10:0),y,4,34)}}
+   if(k===4){ // город: только плиты со швами и точками
+    if(n%3===0){g.strokeStyle='rgba(45,50,55,.45)';g.lineWidth=3;g.beginPath();g.moveTo(X(0),y);g.lineTo(X(e-5),y);g.stroke()}
+    for(let i=0;i<5;i++)oval(X(e*hash(n*31+i)*.9),y+hash(n*17+i)*46,1.5+i%2,1.5+i%2,'rgba(70,75,80,.35)')}
    else if(k===0){if(hash(n*7+side*5)<.16){const k=hash(n*17+side)<.5?0:1,sw=((k?104:82)+q2*18)*GRASS;const gx=X(Math.min(hash(n*11+side)*(e-26),e-sw*.4));grass.push([y+18,()=>grassAt(snowPics[k],gx,y+18,sw),gx])}}
    else if(k===1){g.strokeStyle='rgba(80,130,160,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+18,y+9);g.lineTo(x+24,y+26);g.stroke()}
    else if(k===2){for(let i=0;i<4;i++)oval(X(e*hash(n*13+i)),y+hash(n*7+i)*40,3+i%3*2,2+i%2*2,i%2?'#9a8566':'#f0e0b8')}
@@ -327,12 +324,33 @@ function banks(){
     if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
   }
   if(side)lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)<2&&!yard(S.d-y,x<W/2?0:1),0,W); // кочки вечного снега
+  winterBank(side,E,kind,grass);
   for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();houses();g.restore()});
 }
 function tuft(x,y,h,s=1){const k=Math.floor((x*7+(S.d-y)*3)/40),n=Math.abs(k)%2,q=hash(k*3+1),w=h*(n?3.8:5.2)*(.75+q*.5)*s; // разный размер и зеркало, чтоб не было «забора»
   g.save();g.translate(x+(hash(k*5+2)-.5)*14,y+4);if(q<.5)g.scale(-1,1);grassAt(grassPics[n],0,0,w);g.restore()}
+/** зима на голом берегу: сугробы и кустики под снегом, понемногу везде; в городе только мелкие сугробы.
+    step шаг вдоль берега, chance доля занятых мест, drift доля сугробов среди находок */
+const WINTER={step:200,chance:.52,city:.2,drift:.45,side:.34}; // side: доля мест на боковых полях широкого экрана
+function winterBank(side,E,kind,list){
+ const X=v=>side?W-v:v,S0=WINTER.step;
+ for(let n=Math.floor((S.d-H-120-OY)/S0);n<=(S.d+120+OY)/S0;n++){
+  const h=k=>hash(n*k+side*11),w=n*S0+(h(47)-.5)*80,y=S.d-w,k=kind(y);
+  if(k<2||inSnow(w))continue;
+  const e=E(w),size=h(59),flip=h(61)<.5?-1:1;
+  // на широком экране (планшет, компьютер) немного и на боковых полях
+  if(OX>40&&k!==4&&h(79)<WINTER.side){const x=X(-OX*(.2+.6*h(83))),yy=y+(h(89)-.5)*90,p=h(97)<.55?0:1;
+   EDGE.push(h(101)<WINTER.drift?()=>snowLump(x,yy,14+h(103)*22,n*2+side+1,.5+h(71)*.2,flip):
+    ()=>{g.save();g.translate(x,yy);g.scale(flip,1);grassAt(snowPics[p],0,0,(p?112:86)*(.75+h(103)*.5));g.restore()})}
+  if(h(43)>(k===4?WINTER.city:WINTER.chance)||e<30||yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue;
+  if(k===4||e<55||h(53)<WINTER.drift){const r=Math.min(e*.4,15+size*24),x=X(Math.max(8,h(67)*(e-r*1.3)));
+   list.push([y,()=>snowLump(x,y,r,n*2+side,.5+h(71)*.2,flip),x])}
+  else{const p=h(73)<.55?0:1,sw=Math.min((p?120:92)*(.75+size*.55),e*1.3),x=X(Math.max(sw*.2,h(67)*(e-sw*.45))),a=.85+h(71)*.15;
+   list.push([y+18,()=>{g.save();g.globalAlpha*=a;g.translate(x,0);g.scale(flip,1);grassAt(snowPics[p],0,y+18,sw);g.restore()},x])}
+ }
+}
 const GRASS=1.6; // во сколько раз крупнее кусты на берегах
 // рогоз: картинка, верхушки чуть качаются, низ стоит на месте
 function reed(x,y,n){const h=110+(Math.abs(Math.floor(n))%3)*11,w=h*cattail.width/cattail.height;if(!w)return;
@@ -771,15 +789,44 @@ function drawPackFloe(o){
   g.fillStyle='rgba(150,175,198,.22)';g.beginPath();g.ellipse(px+2,py+2,r*o.r,r*o.r*.5,0,0,7);g.fill();
   g.fillStyle='#fdfeff';g.beginPath();g.ellipse(px,py-1,r*o.r,r*o.r*.5,0,0,7);g.fill()}
 }
+/** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
+const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200};
+/** доносит сверху новые льдины, пока на экране их меньше нормы (и когда утка стоит тоже) */
+function floeStream(){
+ const n=FLOES.count[zoneAt(S.d)];if(!n||tutOn())return;
+ const want=n[(S.d/FLOES.every|0)%2],have=S.list.filter(o=>o.k==='floe'&&!o.drift&&o.y>-FLOES.lakeEdge&&o.y<H+40);
+ // по одной и не кучей: следующая входит, когда прошлая отплыла от верхнего края
+ if(have.length>=want||have.some(o=>o.y<130))return;
+ const o=make('floe');o.y=-60;const w=S.d-o.y;o.x=rnd(edgeL(w)+o.r,W-edgeR(w)-o.r);add_(o)
+}
+/** городская «блинчатая» льдина: мутный тонкий лёд в середине и пушистый белый валик по краю */
+function drawPancake(o){
+ const r=o.r,sq=.72,at=(t,k)=>[o.x+Math.cos(o.a+t)*r*k,o.y+Math.sin(o.a+t)*r*k*sq];
+ const ring=(k,dx,dy)=>{g.beginPath();o.rim.forEach(q=>{const p=at(q.t,q.k*k);g.lineTo(p[0]+dx,p[1]+dy)});g.closePath()};
+ g.fillStyle='rgba(2,10,20,.3)';ring(1.05,3,8);g.fill();
+ g.fillStyle=`rgba(${o.ice},${o.clear})`;ring(.98,0,0);g.fill();
+ g.lineJoin='round';g.strokeStyle='rgba(205,222,234,.9)';g.lineWidth=r*.17;ring(.9,0,0);g.stroke(); // сплошной валик под комочками
+ for(const q of o.rim){const[x,y]=at(q.t,q.k*.9);oval(x,y+2,r*q.s,r*q.s*sq,'rgba(120,150,175,.75)');oval(x,y,r*q.s,r*q.s*sq*.85,`rgba(232,241,248,${q.al})`)}
+ for(const[t,k,s]of o.flecks){const[x,y]=at(t,k);oval(x,y,s,s*sq,'rgba(236,244,250,.55)')}
+}
 /** Отдельная льдина. */
 class Floe extends Entity {
   init(){
 const o=this;
 {o.r=rnd(26,48);o.jag=Math.random()<.5;o.p=[];for(let i=0;i<7;i++)o.p.push(rnd(.9,1.08));o.r*=1.15;o.a=rnd(0,6);o.dx=rnd(-6,6)}
+// вид городской льдины: у каждой свои размер валика, цвет середины и крошка
+o.ice=['104,122,134','120,130,124','140,150,158','116,116,102'][Math.random()*4|0];o.clear=rnd(.7,.92);
+o.rim=Array.from({length:22},(_,i)=>({t:(i+rnd(-.3,.3))/22*Math.PI*2,k:rnd(.9,1.08),s:rnd(.09,.18),al:rnd(.8,1)}));
+o.flecks=Array.from({length:3+(Math.random()*6|0)},()=>[rnd(0,6.28),rnd(.1,.65),rnd(1,3.5)]);
+o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   }
   /** льдины ледохода сами плывут навстречу, каждая со своей скоростью, и медленно кружатся */
   behave(dt){
-    const o=this;if(!o.drift)return;
+    const o=this;
+    if(!o.drift){ // медленно плывёт вниз и кружится; коряги, пни и сома обходит боком
+      o.y+=(o.sink??8)*dt;o.a+=(o.turn??.06)*dt;
+      for(const q of S.list)if((q.k==='stump'||q.k==='catfish'||q.k==='log')&&Math.abs(q.y-o.y)<o.r+50&&Math.abs(q.x-o.x)<o.r+60)o.x+=(o.x<q.x?-14:14)*dt;
+      return}
     o.vy+=(o.base-o.vy)*dt*.5;o.vx*=1-dt*.3;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.spin*dt;
     if(!o.solid)return;
     const L=edgeL(S.d-o.y)+o.r*.6,R=W-edgeR(S.d-o.y)-o.r*.6;
@@ -804,7 +851,7 @@ if(!S.dive&&near(o.r+22)||S.dive<=0&&near(o.r+22)){const e=o.x-S.x||1;o.x+=Math.
   }
   drawFloating(){
 const o=this;
-if(o.drift)drawPackFloe(o);else drawFloeShape(o)
+if(o.drift)drawPackFloe(o);else if(o.rim&&townAt(S.d-o.y)>.5)drawPancake(o);else drawFloeShape(o)
   }
 }
 
@@ -2232,7 +2279,8 @@ class Snowfield extends Entity {
     // корм только в одной лунке из двух
     const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
     this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
-    const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(-8,6):rnd(8,26));this.top=E();this.bottom=E();
+    // зубцы всегда выступают за границу поля: ими закрыт ровный обрез берегов
+    const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(9,13):rnd(17,29));this.top=E();this.bottom=E();
     this.seed=rnd(1,900)|0; // на снегу между дорожками чьи-то следы
   }
   get dropBelow(){return OY+80}
@@ -2262,6 +2310,16 @@ class Snowfield extends Entity {
     // кольцо снега вокруг лунки: картинка, внутреннее окно которой радиусом 206 точек совпадает с лункой
     for(const q of o.holes)if(seen(y0+q.y,q.rx*2.3))holeRing(q.x,y0+q.y,q.rx,q.ry);
     g.lineWidth=4;for(const[E,y,d]of[[o.top,y0,-1],[o.bottom,y1,1]]){g.beginPath();for(let i=0;i<=n;i++)g.lineTo(at(i),y+d*E[i]);g.stroke()}
+  }
+  /** стык с рекой: зубчатый край льда и снега поверх берегов */
+  drawCap(){
+    const x0=-OX-4,x1=W+OX+4,n=24,at=i=>x0+i*(x1-x0)/n;g.lineJoin='round';
+    for(const[E,y,d]of[[this.top,this.y,-1],[this.bottom,this.y+this.h,1]]){
+      if(y<-OY-60||y>H+OY+60)continue;
+      const edge=dy=>{for(let i=0;i<=n;i++)g.lineTo(at(i),y+d*E[i]+dy)},band=(col,dy,back)=>{g.fillStyle=col;g.beginPath();edge(dy);g.lineTo(x1,back);g.lineTo(x0,back);g.fill()};
+      if(d>0)band('#6fb4c9',9,y-12);
+      band('#e3eff6',0,y-d*12);
+      g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();edge(0);g.stroke()}
   }
   /** ледяная дорожка: картинка со снежными краями и следами, сверху бегущий блик и искры */
   drawPath(p){
@@ -2552,8 +2610,8 @@ const PREFABS={
   rock:   {type:Rock, zones:['wild','village'], first:450, gap:[520,900]},
   whirl:  {type:Whirl, zones:['wild'], first:1200, gap:[1600,2600], retry:true},
   boat:   {type:Boat, zones:['city'],   first:600, gap:[900,1600],  retry:true},
-  floe:   {type:Floe,   first:500, gap:[600,900],   city:2.4, country:.8, swamp:2, coldShrinks:true},
-  food:   {type:Food,   first:120, gap:[440,680],   village:1.3, city:2.2},
+  floe:   {type:Floe, stream:true}, // появляются сами, см. floeStream
+  food:   {type:Food,   first:120, gap:[440,680],   village:1.3, city:1.5},
   tuft:   {type:Tuft, zones:['wild','swamp','village'],   first:520, gap:[420,720],   city:1.6, swamp:.6},
   stump:  {type:Stump, zones:['swamp'],  first:300, gap:[230,420]},
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
@@ -2751,14 +2809,14 @@ function add_(o){
  S.list.push(o)}
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
- spawnTracks();
+ spawnTracks();floeStream();
  // ледоход: крупные льдины рядами
  // следующая утка для селезня
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
  ensureSnow();spawnPlan(step);
- for(const k in PREFABS)if((S.next[k]-=step)<=0){
+ for(const k in PREFABS)if(!PREFABS[k].stream&&(S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
   if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
   const z=zoneAt(S.d+300);
@@ -3228,9 +3286,12 @@ function boughs(shadow){
   g.restore();
  }
 }
+/** цвет воды в городском канале: цвет и плотность серого слоя */
+const CITYWATER=['42,50,60',.82];
 function draw(){
  water();
  {const k=driftAt(S.d-H/2);if(k>0){g.fillStyle=`rgba(62,78,96,${.45*k})`;fillAll()}} // ледоход: вода серо-синяя
+ {const k=townAt(S.d-H/2);if(k>0){const[c,q]=CITYWATER;g.fillStyle=`rgba(${c},${q*k})`;fillAll()}} // город: зимняя тёмно-серая вода
  drawMurk();              // мутные участки: дна не видно
  layer('drawRiverbed');   // корм на дне
  layer('drawShoal');      // тени рыбок у удочек
@@ -3244,6 +3305,7 @@ function draw(){
  layer('drawWake');       // шлейф лодки
  banks();
  snowCover();
+ layer('drawCap');        // зубчатый край снежного поля: закрывает стыки берегов
  houses();                // дома поверх выпавшего снега
  layer('drawRocks');     // валуны поверх берега
  layer('drawMounds');     // корм под снегом
@@ -3268,6 +3330,8 @@ function draw(){
  if(S.dive>0&&S.under)for(const o of S.list)if(o.beam)o.drawFloating();
  layer('drawSteam');    // пар над стоками
  sideLand();              // поля широкого экрана
+ // боковые поля рисуются позже: стык снежного поля там нужно повторить
+ if(OX>1){g.save();g.beginPath();g.rect(-OX-4,-OY-2,OX+4,H+2*OY+4);g.rect(W,-OY-2,OX+4,H+2*OY+4);g.clip();layer('drawCap');g.restore()}
  for(const p of EDGE)p();  // кусты на стыке с полями не обрезаны
  layer('drawBridge');     // мост выше всего: под ним не видно
  mist();                  // туман: под ветвями, сова не просвечивает
@@ -3346,7 +3410,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.30';
+const VERSION='v0.40.31';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
