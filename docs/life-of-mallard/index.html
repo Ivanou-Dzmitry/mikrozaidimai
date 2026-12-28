@@ -133,6 +133,8 @@ const CURRENT={width:335,log:130,speed:.55,flow:150};
 
 // перья: после max нырков намокают, и здоровье уходит в cold раз быстрее; сохнут за dry секунд чистки на суше
 // bonus: силы за дочиста почищенные перья; need: сколько капель должно было намокнуть, чтобы дали бонус
+// силы за то, что довела утят или подругу до гнезда
+const NESTBONUS=25;
 const WET={max:10,dry:3,cold:1.2,bonus:20,need:5};
 const soaked=()=>(S.wet||0)>=WET.max;
 
@@ -1244,9 +1246,11 @@ for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet
   /** оставить утят или довести утку */
   visit(){
 const o=this;
- if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;addFat(FAT.mate);Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
- if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
+ if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;addFat(FAT.mate);this.cheer();Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
+ if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);this.cheer();Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
   }
+  /** радость от гнезда: небольшой прилив сил */
+  cheer(){const n=Math.min(NESTBONUS,100-S.energy);if(n>=1){S.energy+=n;boost(n)}}
   drawNest(){
 const o=this;
 // одно целое: островок чуть больше гнезда, пучок травы за ним и само гнездо
@@ -3508,7 +3512,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.38';
+const VERSION='v0.40.39';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
