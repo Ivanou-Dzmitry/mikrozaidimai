@@ -99,14 +99,22 @@ function drawFeathers(p){const k=p.t/1.2,out=1-(1-k)*(1-k);
   g.save();g.translate(x,y);g.rotate(a+p.t*(i%2?4:-4));g.globalAlpha=Math.min(1,(1-k)*1.8);
   oval(0,0,3,9,i%3?p.col:'#8a6a48');g.strokeStyle='rgba(90,66,40,.7)';g.lineWidth=1;g.beginPath();g.moveTo(0,-8);g.lineTo(0,11);g.stroke();g.restore()}
  g.globalAlpha=1}
-function drawSplashes(){for(const p of S.fx||[]){if(p.col){drawFeathers(p);continue}const k=p.t/.7,R=(18+55*k)*p.big;
+/** нежные сердечки, когда подобрали: n штук, у каждого свой размер, цвет, скорость и задержка */
+function hearts(x,y,n){(S.fx||(S.fx=[])).push({x,y,t:0,heart:n,seed:Math.random()*999|0})}
+function drawHearts(p){
+ for(let i=0;i<p.heart;i++){const r=j=>hash(p.seed+i*17+j),k=(p.t-r(1)*.5)/(1+r(2)*.4);if(k<=0||k>=1)continue;
+  const s=(4+r(3)*4)*(p.heart<5?.8:1)*Math.min(1,.4+k*3),hx=p.x+(r(4)-.5)*(p.heart<5?44:70)+Math.sin(k*5+r(5)*6)*5,hy=p.y-10-k*(45+r(6)*40);
+  g.globalAlpha=(.55+.35*r(7))*Math.min(1,(1-k)*2.2);g.fillStyle=['#ff8fa8','#ffa9bd','#f7768f'][r(8)*3|0];
+  g.beginPath();g.moveTo(hx,hy+s);g.bezierCurveTo(hx-s*1.6,hy,hx-s*.9,hy-s*1.15,hx,hy-s*.35);g.bezierCurveTo(hx+s*.9,hy-s*1.15,hx+s*1.6,hy,hx,hy+s);g.fill()}
+ g.globalAlpha=1}
+function drawSplashes(){for(const p of S.fx||[]){if(p.heart){drawHearts(p);continue}if(p.col){drawFeathers(p);continue}const k=p.t/.7,R=(18+55*k)*p.big;
   g.strokeStyle='rgba(225,245,255,'+(.8*(1-k))+')';g.lineWidth=2.5;g.beginPath();g.ellipse(p.x,p.y,R,R*.6,0,0,7);g.stroke();
   for(let i=0;i<9;i++){const a=p.seed+i*.7,r=(14+40*k)*p.big*(1+(i%3)*.25),up=Math.sin(Math.PI*Math.min(1,k*1.4))*(18+(i%4)*7)*p.big;
    if(k<.72)oval(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.6-up,3.2*p.big,3.2*p.big,'rgba(235,250,255,'+(1-k)+')')}}}
 /** то, что удобнее замечать по смене состояния, чем вызывать из разных мест */
 let was={fly:0,peep:3,crack:4};
 function soundTick(dt){
- if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
+ if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.heart?2:p.col?1.2:.7))}
  const on=S.mode==='play'&&!S.paused;
  if(water_amb){// в болоте вместо реки звучит озеро: река плавно уходит и возвращается
   const v=on&&(S.zone==='swamp'&&loops.lake||S.zone==='drift'&&loops.floes||S.zone==='snow'&&loops.blizzard)?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;ramp(water_amb.gain,v,FADE.zone)}}

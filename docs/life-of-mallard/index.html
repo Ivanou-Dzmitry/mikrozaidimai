@@ -692,14 +692,22 @@ function drawFeathers(p){const k=p.t/1.2,out=1-(1-k)*(1-k);
   g.save();g.translate(x,y);g.rotate(a+p.t*(i%2?4:-4));g.globalAlpha=Math.min(1,(1-k)*1.8);
   oval(0,0,3,9,i%3?p.col:'#8a6a48');g.strokeStyle='rgba(90,66,40,.7)';g.lineWidth=1;g.beginPath();g.moveTo(0,-8);g.lineTo(0,11);g.stroke();g.restore()}
  g.globalAlpha=1}
-function drawSplashes(){for(const p of S.fx||[]){if(p.col){drawFeathers(p);continue}const k=p.t/.7,R=(18+55*k)*p.big;
+/** нежные сердечки, когда подобрали: n штук, у каждого свой размер, цвет, скорость и задержка */
+function hearts(x,y,n){(S.fx||(S.fx=[])).push({x,y,t:0,heart:n,seed:Math.random()*999|0})}
+function drawHearts(p){
+ for(let i=0;i<p.heart;i++){const r=j=>hash(p.seed+i*17+j),k=(p.t-r(1)*.5)/(1+r(2)*.4);if(k<=0||k>=1)continue;
+  const s=(4+r(3)*4)*(p.heart<5?.8:1)*Math.min(1,.4+k*3),hx=p.x+(r(4)-.5)*(p.heart<5?44:70)+Math.sin(k*5+r(5)*6)*5,hy=p.y-10-k*(45+r(6)*40);
+  g.globalAlpha=(.55+.35*r(7))*Math.min(1,(1-k)*2.2);g.fillStyle=['#ff8fa8','#ffa9bd','#f7768f'][r(8)*3|0];
+  g.beginPath();g.moveTo(hx,hy+s);g.bezierCurveTo(hx-s*1.6,hy,hx-s*.9,hy-s*1.15,hx,hy-s*.35);g.bezierCurveTo(hx+s*.9,hy-s*1.15,hx+s*1.6,hy,hx,hy+s);g.fill()}
+ g.globalAlpha=1}
+function drawSplashes(){for(const p of S.fx||[]){if(p.heart){drawHearts(p);continue}if(p.col){drawFeathers(p);continue}const k=p.t/.7,R=(18+55*k)*p.big;
   g.strokeStyle='rgba(225,245,255,'+(.8*(1-k))+')';g.lineWidth=2.5;g.beginPath();g.ellipse(p.x,p.y,R,R*.6,0,0,7);g.stroke();
   for(let i=0;i<9;i++){const a=p.seed+i*.7,r=(14+40*k)*p.big*(1+(i%3)*.25),up=Math.sin(Math.PI*Math.min(1,k*1.4))*(18+(i%4)*7)*p.big;
    if(k<.72)oval(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r*.6-up,3.2*p.big,3.2*p.big,'rgba(235,250,255,'+(1-k)+')')}}}
 /** то, что удобнее замечать по смене состояния, чем вызывать из разных мест */
 let was={fly:0,peep:3,crack:4};
 function soundTick(dt){
- if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.col?1.2:.7))}
+ if(S.fx){for(const p of S.fx)p.t+=dt;S.fx=S.fx.filter(p=>p.t<(p.heart?2:p.col?1.2:.7))}
  const on=S.mode==='play'&&!S.paused;
  if(water_amb){// в болоте вместо реки звучит озеро: река плавно уходит и возвращается
   const v=on&&(S.zone==='swamp'&&loops.lake||S.zone==='drift'&&loops.floes||S.zone==='snow'&&loops.blizzard)?0:on||S.mode==='start'?.16:.05;if(water_amb.t!==v){water_amb.t=v;ramp(water_amb.gain,v,FADE.zone)}}
@@ -1891,14 +1899,27 @@ class Kid extends Entity {
 const o=this;
 // селезень проплыл мимо: она немного ждёт внизу экрана, потом уплывает и появляется снова впереди
 if(S.skin){o.y=Math.min(o.y,BY+100);o.late=o.y>=BY+100?(o.late||0)+dt:0;if(o.late>6){o.gone=1;return}}
-if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
+if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');hearts(o.x,o.y,S.skin?7:4);S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
   }
   /** свой слой над льдинами, чтобы их не прятало */
   drawKid(){
 const o=this;
 const {x,y}=o;
+callRings(x,y+Math.sin(S.t*2+x)*3,S.skin?1:.55,x,S.skin?CALL.duck:CALL.duckling); // чтобы было заметно, что ждёт
 g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.skin?.2:.5));follower(0,0,false,x,!o.ashore&&!onLand(x,y));g.restore();if(S.skin)label('She is waiting',x,y+56)
   }
+}
+/** цвет кругов: видны и на воде, и на снегу */
+const CALL={duck:'240,120,160',duckling:'240,200,55'};
+/** нежные круги вокруг того, кто ждёт: медленно расходятся и тают; k: размер, seed: чтобы у всех были свои */
+function callRings(x,y,k,seed,col){
+  for(let i=0;i<3;i++){const run=S.t*.28+i/3+hash(seed|0),p=run%1,n=Math.floor(run)*3+i,r=(30+p*(52+hash(n)*14))*k,al=Math.sin(Math.PI*p)*(1-p*.4)*(.75+.25*hash(n+5));
+    // не ровный круг, а мыльный пузырь: края у каждого свои и медленно колышутся
+    const t=S.t,q=hash(n+11)*6,w=hash(n+13)*6;
+    g.beginPath();for(let j=0;j<40;j++){const a=j/40*Math.PI*2,R=r*(1+.055*Math.sin(2*a+q+t*.8)+.04*Math.sin(3*a+w-t*1.1)+.022*Math.sin(5*a+q+t*1.4));
+      g.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R*.88)}g.closePath();
+    // тонкая линия в 1 пиксель
+    g.strokeStyle='rgba('+col+','+.55*al+')';g.lineWidth=1;g.stroke()}
 }
 /** неровный овал островка: o.p - зубцы контура, o.a - поворот, k - масштаб, dy0 - сдвиг вниз */
 function isleShape(o,r,k,dy0,col){const n=o.p.length,P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[o.x+Math.cos(a)*r*q*k,o.y+Math.sin(a)*r*q*k*.78+dy0]}),
@@ -3495,7 +3516,7 @@ function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.40.36';
+const VERSION='v0.40.37';
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
