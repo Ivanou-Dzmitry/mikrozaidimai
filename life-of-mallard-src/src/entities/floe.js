@@ -107,7 +107,7 @@ o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   /** льдины ледохода сами плывут навстречу, каждая со своей скоростью, и медленно кружатся */
   behave(dt){
     const o=this;
-    if(!o.drift){ // медленно плывёт вниз и кружится; коряги, пни и сома обходит боком
+    if(!o.drift){ // медленно плывёт вниз и кружится; пни и сома обходит боком, перед бревном встаёт
       let v=o.sink??8;o.a+=(o.turn??.06)*dt;
       for(const q of S.list){
         if(q.k==='fork'&&o.y>q.y-260&&o.y<q.y+q.h){ // на лёд не заплывает: уходит в водяной рукав и там несётся быстрее
@@ -115,9 +115,12 @@ o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
           if(side<min)o.x+=d*Math.min(min-side,90*dt);
           if(o.y>q.y){v*=FLOES.rapid;o.a+=(o.turn??.06)*2*dt;if(side<0&&o.y>q.y+40)o.gone=1}}
         // перед ледяным полем останавливается у кромки
-        if((q.k==='sheet'||q.k==='snowfield')&&o.y<q.y+q.h/2&&o.y+v*dt>q.y-o.r-30)v=Math.max(0,(q.y-o.r-30-o.y)/dt)}
+        if((q.k==='sheet'||q.k==='snowfield')&&o.y<q.y+q.h/2&&o.y+v*dt>q.y-o.r-30)v=Math.max(0,(q.y-o.r-30-o.y)/dt)
+        // на бревно не заплывает: упирается сверху и вдоль него уходит в проход у свободного конца
+        if(q.k==='log'){const d=q.side?-1:1,top=q.y-38-o.r*.78;
+          if(o.y<q.y&&o.y+v*dt>top&&(o.x-q.x1)*d<o.r){v=Math.max(-30,Math.min(0,(top-o.y)/dt));o.x+=d*34*dt}}}
       o.y+=v*dt;if(o.gone)o.y=H+400; // застрявшую на льду убираем за край
-      for(const q of S.list)if((q.k==='stump'||q.k==='catfish'||q.k==='log')&&Math.abs(q.y-o.y)<o.r+50&&Math.abs(q.x-o.x)<o.r+60)o.x+=(o.x<q.x?-14:14)*dt;
+      for(const q of S.list)if((q.k==='stump'||q.k==='catfish')&&Math.abs(q.y-o.y)<o.r+50&&Math.abs(q.x-o.x)<o.r+60)o.x+=(o.x<q.x?-14:14)*dt;
       return}
     o.vy+=(o.base-o.vy)*dt*.5;o.vx*=1-dt*.3;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.spin*dt;
     if(!o.solid)return;

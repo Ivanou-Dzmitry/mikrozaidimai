@@ -133,10 +133,11 @@ function add_(o){
  // пни только в болоте за городом и не впритык к другим объектам
  if(o.k==='stump'){o.place(S.d-o.y);if(!murkyAt(S.d-o.y)||townAt(S.d-o.y)>.1||S.list.some(q=>q.k!=='sheet'&&Math.hypot((q.x??o.x)-o.x,q.y-o.y)<95))return}
  place(o);if(FLOAT.includes(o.k)&&taken(o))return;
- // над сомом льдин не бывает: его должно быть видно
- const under=(f,q)=>Math.abs(q.y-f.y)<(q.r||30)+55&&(q.x-f.edge)*(f.side?-1:1)<f.span*.65+(q.r||30);
- if(o.k==='catfish')S.list=S.list.filter(q=>!((q.k==='floe'||q.k==='log')&&under(o,q)));
- else if((o.k==='floe'||o.k==='log')&&S.list.some(f=>f.k==='catfish'&&under(f,o)))return;
+ // над сомом и рядом с ним нет ни льдин, ни пней, ни травы, ни камней: его должно быть видно
+ const under=(f,q)=>Math.abs(q.y-f.y)<(q.r||30)+75&&(q.x-f.edge)*(f.side?-1:1)<f.span*.65+(q.r||30);
+ const HIDE=['floe','log','stump','tuft','rock'];
+ if(o.k==='catfish')S.list=S.list.filter(q=>!(HIDE.includes(q.k)&&under(o,q)));
+ else if(HIDE.includes(o.k)&&S.list.some(f=>f.k==='catfish'&&under(f,o)))return;
  // утята не появляются в стоках
  if(o.k==='kid'&&S.list.some(z=>z.k==='toxic'&&inZone(z,o.x,o.y,1.25)))return;
  {const near=(r,q)=>q.k==='sheet'?r.y>q.y-RAPIDS.apart&&r.y<q.y+q.h+RAPIDS.apart:Math.abs(q.y-r.y)<(['pike','catfish'].includes(q.k)?RAPIDS.fish:RAPIDS.apart)+(q.ry||0),LOOSE=['floe','food','snack','tuft','stump','hat'];
