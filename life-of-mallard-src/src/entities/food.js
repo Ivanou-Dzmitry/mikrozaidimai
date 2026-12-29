@@ -31,7 +31,7 @@ foodLabel(SNACK[c],x,y+34);g.save();g.translate(x,y);g.scale(1.35,1.35);g.transl
  else if(c===4)carrotArt(x,y);
  else if(c===5)lettuce(x,y);
  else if(c===6)seeds(x,y);
- else if(bread.width)g.drawImage(bread,x-14,y-17,28,32);g.restore()
+ else if(bread.width)g.drawImage(bread,x-14,y-17,28,28*bread.height/bread.width);g.restore()
 }
 /** Донный корм: f = 0 водоросли, 1 улитка, 2 семена. */
 class Food extends Entity {

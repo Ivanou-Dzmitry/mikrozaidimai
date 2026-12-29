@@ -41,6 +41,6 @@ if(dive){ // как у утки игрока: хвост из воды, круг
  return}
 const bob=this.sit?0:Math.sin(S.t*2+phase)*2,low=this.sit?3:9;
 g.save();g.translate(x+low*.8,y+low);g.rotate(this.a);oval(0,0,17,37,'rgba(4,28,45,.28)');g.restore();
-g.save();g.translate(x,y+bob);g.rotate(this.a+Math.sin(S.t*.9+phase)*.06);g.scale(size,size);creatureArt(this.who,{},phase);g.restore()
+g.save();g.translate(x,y+bob);g.rotate(this.a+Math.sin(S.t*.9+phase)*.06);g.scale(size,size);creatureArt(this.who,{land:!!this.sit},phase);g.restore()
   }
 }
