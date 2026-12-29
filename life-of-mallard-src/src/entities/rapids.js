@@ -29,8 +29,7 @@ class Rapids extends Entity {
   /** мокрые серые валуны: у берегов и пара в струе */
   drawRocks(){
     const{y}=this,w=S.d-y,L=edgeL(w),R=W-edgeR(w);
-    const rock=(x,yy,r,i)=>{oval(x+3,yy+r*.4,r*1.15,r*.7,'rgba(4,28,45,.3)');oval(x,yy,r,r*.72,'#6d7780');oval(x-r*.15,yy-r*.2,r*.62,r*.36,'#8f999f');
-      g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2.5;g.beginPath();g.ellipse(x,yy+r*.25,r*1.15+Math.sin(S.t*5+i)*2,r*.72,0,.2,2.9);g.stroke()};
+    const rock=(x,yy,r,i)=>{oval(x+3,yy+r*.4,r*1.15,r*.7,'rgba(4,28,45,.3)');rockArt(x,yy,r);};
     for(let i=0;i<9;i++){const side=i%2,x=side?R+4+hash(i)*(W-R-12):L-4-hash(i)*(L-12);rock(x,y+(hash(i*3+1)-.5)*RAPIDS.h*.9,15+hash(i*7)*12,i)}
     for(let i=0;i<3;i++)rock(L+(R-L)*(.2+i*.3+hash(i+w)*.08),y-RAPIDS.h*.42+hash(i*13)*14,9+hash(i*5)*5,i+9);
     label('Rapids',Math.max(40,Math.min(W-40,this.x)),y+RAPIDS.h/2+22)}

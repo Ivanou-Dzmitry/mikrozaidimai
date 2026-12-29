@@ -2,27 +2,31 @@
 // w: координата вдоль реки = пройденный путь минус экранный y.
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
-// по пути по кругу: дикая природа 0–4900 (ледоход 1500–2900, льдины появляются до 3100), снежное поле 4900–5800, природа до 6900, болото 6900–9400, деревня 9400–12350, город 12350–15450, снова природа
-const CYCLE=25600,phase=w=>w<0?0:w%CYCLE;
-const townAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-15850)/300,(22750-p)/300))};
+// порядок локаций по пути лежит в assets/levels.json (его правит редактор dist/levels.html): [вид, длина в px], дальше по кругу
+const SEGS=(()=>{let w=0;return {{levels}}.map(([id,len])=>({id,from:w,to:w+=len}))})();
+const seg=id=>SEGS.find(s=>s.id===id);
+const CYCLE=SEGS.at(-1).to,phase=w=>w<0?0:w%CYCLE;
+/** вид участка в точке реки w */
+const segAt=w=>{const p=phase(w);return (SEGS.find(s=>p>=s.from&&p<s.to)||SEGS[0]).id};
+const townAt=w=>{const p=phase(w),c=seg('city');return Math.max(0,Math.min(1,(p-c.from+150)/300,(c.to+150-p)/300))};
 /** ледоход: участок дикой реки, где идут только крупные льдины */
 /** to - где кончается разлив (берега возвращаются к to+200); floes - до какой точки реки появляются льдины.
     Дальше to+400 их нет: до болота остаётся чистая дикая река */
-const DRIFT={from:1500,to:2900,floes:3100};
+const DRIFT={from:seg('drift').from+150,to:seg('drift').to-400,floes:seg('drift').to-200};
 const floesAt=w=>{const p=phase(w);return p>=DRIFT.from&&p<DRIFT.floes};
 /** задевает ли отрезок реки lo..hi (с запасом) участок, где бывают льдины ледохода */
 const iceTouch=(lo,hi,pad=250)=>{for(let w=lo-pad;;w+=100){const p=phase(Math.min(w,hi+pad));if(p>=DRIFT.from-150&&p<DRIFT.floes+150)return true;if(w>=hi+pad)return false}};
 /** снежное поле: сплошной лёд и снег от берега до берега, открытой воды нет (только лунки) */
-const SNOW={from:4900,to:5800};
+const SNOW={from:seg('snow').from+200,to:seg('snow').from+1100};
 const inSnow=w=>{const p=phase(w);return p>=SNOW.from&&p<=SNOW.to};
 /** 0..1: берега расступаются перед полем и сходятся за ним */
 const snowAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-SNOW.from+200)/200,(SNOW.to+200-p)/200))};
 /** задевает ли отрезок реки lo..hi снежное поле (с запасом) */
 const snowTouch=(lo,hi,pad=150)=>{for(let w=lo-pad;;w+=100){const q=Math.min(w,hi+pad),p=phase(q);if(p>=SNOW.from-50&&p<SNOW.to+50)return true;if(w>=hi+pad)return false}};
 /** 'wild' | 'drift' | 'snow' | 'swamp' | 'village' | 'city' */
-const zoneAt=w=>{const p=phase(w);return townAt(w)>.5?'city':p>=9400&&p<16000?'village':p>=6900&&p<9400?'swamp':p>=SNOW.from&&p<SNOW.to?'snow':p>=DRIFT.from&&p<DRIFT.to?'drift':'wild'};
+const zoneAt=w=>{const p=phase(w);if(townAt(w)>.5)return'city';if(p>=SNOW.from&&p<SNOW.to)return'snow';if(p>=DRIFT.from&&p<DRIFT.to)return'drift';const s=segAt(w);return s==='swamp'||s==='village'?s:'wild'};
 /** 1 в болоте, с мягким переходом по краям */
-const swampAt=w=>{const p=phase(w);return Math.max(0,Math.min(1,(p-6900)/200,(9400-p)/200))};
+const swampAt=w=>{const p=phase(w),s=seg('swamp');return Math.max(0,Math.min(1,(p-s.from)/200,(s.to-p)/200))};
 const wildL=w=>Math.max(16,Math.min(155,76+42*Math.sin(w/175)+24*Math.sin(w/71+2)+10*Math.sin(w/31)));
 const wildR=w=>Math.max(16,Math.min(155,74+40*Math.sin(w/215+3.4)+25*Math.sin(w/83+.7)+10*Math.sin(w/37+1)));
 /** 0..1: насколько берега раздвинуты развилкой в точке реки w */
@@ -47,19 +51,18 @@ const openNear=(side,w)=>[-220,0,220].some(k=>openAt(side,w+k)>.02);
 const rough=w=>{const t=w/900,n=Math.floor(t),v=m=>hash(m*7+5)<.55?1:0,k=Math.min(1,(t-n)*6);return v(n-1)+(v(n)-v(n-1))*k};
 const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)*(5*Math.sin(w/14+side*3)+3*Math.sin(w/6.5+side)))*(1-townAt(w));
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
-// Сценарий деревни, города и дикой реки после города: крупное идёт по очереди, один экран — одно событие,
+// Сценарий деревни и города: крупное идёт по очереди, один экран — одно событие,
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
 const PLAN=[
- {from:9400, to:16000,start:500,step:820,list:['house','pier','nest','house','rod|cat|gull','isle','pike','bridge']},
- {from:16000,to:22600,start:300,step:560,list:['bridge','toxic','cat','isle','rod','wreck','gull','oil','toxic','boat','toxic|oil']},
- {from:22600,to:25600,start:600,step:750,list:['whirl','nest','isle|rapids|catfish','fox|gull']}];
-const planned=w=>phase(w)>=PLAN[0].from;
+ {...seg('village'),start:500,step:820,list:['house','pier','nest','house','rod|cat|gull','isle','pike','bridge']},
+ {...seg('city'),start:300,step:560,list:['bridge','toxic','cat','isle','rod','wreck','gull','oil','toxic','boat','toxic|oil']}];
+const planned=w=>['village','city'].includes(segAt(w));
 /** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
-const FIXED=[[1100,'nest'],[2200,'isle'],[8100,'catfish']];
+const FIXED=[[1100,'nest'],[seg('drift').from+850,'isle'],[seg('swamp').from+1200,'catfish']];
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
-  const w=lap*CYCLE+z.from+z.start+i*z.step;if(w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
+  const w=lap*CYCLE+z.from+z.start+i*z.step;if(w<lap*CYCLE+z.to&&w>lo&&w<=hi){const v=e.split('|');out.push({w,kind:v[lap%v.length],lap,i})}});
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const [p,kind] of FIXED){const w=lap*CYCLE+p;if(w>lo&&w<=hi)out.push({w,kind,lap,i:0})}
  return out}
 // деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
@@ -147,8 +150,13 @@ function seams(side){
     if(kind==='B'){const k=q<.5?0:1;grassAt(snowy?snowPics[k]:grassPics[k],X(x),yy+20,(k?84:66)*(snowy?1.2:1.4)+q*22)}
     else if(kind==='S')stone(X(x),yy+4,14+q*9,snowy);
     else snowLump(X(x),yy,24+q*14,undefined,.62,q<.5?-1:1)}}}}
+/** камень из двух картинок автора: середина в (x, y), ширина около 2r; каждый чуть своей ширины и высоты */
+function rockArt(x,y,r){
+ const n=Math.round(r*37),pic=hash(n+9)<.5?rockPic:rockPic2;if(!pic.width)return;const w=r*2.15*(.94+hash(n)*.14),h=r*1.47*(.9+hash(n+5)*.2);
+ g.drawImage(pic,x-w/2,y-h/2,w,h)
+}
 /** камень на берегу, рядом мелкий */
-function stone(x,y,r,snowy){for(const[dx,dy0,k]of[[0,0,1],[r*1.25,r*.35,.5]]){const a=x+dx,b=y+dy0,q=r*k;oval(a+3,b+q*.4,q*1.15,q*.7,'rgba(4,28,45,.25)');oval(a,b,q,q*.72,'#8a9399');oval(a-q*.15,b-q*.2,q*.62,q*.36,snowy?'#f7fbfd':'#aab3b8')}}
+function stone(x,y,r,snowy){for(const[dx,dy0,k]of[[0,0,1],[r*1.25,r*.35,.5]]){const a=x+dx,b=y+dy0,q=r*k;oval(a+3,b+q*.4,q*1.15,q*.7,'rgba(4,28,45,.25)');rockArt(a,b,q);if(snowy)oval(a-q*.1,b-q*.45,q*.55,q*.24,'#f7fbfd')}}
 /** вокруг удилища берег чистый: ни кустов, ни рогоза, чтобы удочку было видно */
 const rodSpot=(w,side)=>S.list.some(o=>o.k==='rod'&&o.side===side&&S.d-w>o.y-o.len-70&&S.d-w<o.y-o.len+170);
 const EDGE=[]; // растения у края поля: после заливки боковых полей рисуются ещё раз

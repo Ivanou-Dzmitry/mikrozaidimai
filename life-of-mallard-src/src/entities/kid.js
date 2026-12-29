@@ -26,14 +26,15 @@ g.save();g.translate(x,y+Math.sin(S.t*2+x)*3);g.rotate(Math.sin(S.t*1.3+x)*(S.sk
 /** цвет кругов: видны и на воде, и на снегу */
 const CALL={duck:'240,120,160',duckling:'240,200,55'};
 /** нежные круги вокруг того, кто ждёт: медленно расходятся и тают; k: размер, seed: чтобы у всех были свои */
-function callRings(x,y,k,seed,col){
-  for(let i=0;i<3;i++){const run=S.t*.28+i/3+hash(seed|0),p=run%1,n=Math.floor(run)*3+i,r=(30+p*(52+hash(n)*14))*k,al=Math.sin(Math.PI*p)*(1-p*.4)*(.75+.25*hash(n+5));
+function callRings(x,y,k,seed,col,strong=.55,line=1,fill=0,count=3){
+  for(let i=0;i<count;i++){const run=S.t*.28+i/3+hash(seed|0),p=run%1,n=Math.floor(run)*3+i,r=(30+p*(52+hash(n)*14))*k,al=Math.sin(Math.PI*p)*(1-p*.4)*(.75+.25*hash(n+5));
     // не ровный круг, а мыльный пузырь: края у каждого свои и медленно колышутся
     const t=S.t,q=hash(n+11)*6,w=hash(n+13)*6;
     g.beginPath();for(let j=0;j<40;j++){const a=j/40*Math.PI*2,R=r*(1+.055*Math.sin(2*a+q+t*.8)+.04*Math.sin(3*a+w-t*1.1)+.022*Math.sin(5*a+q+t*1.4));
       g.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R*.88)}g.closePath();
-    // тонкая линия в 1 пиксель
-    g.strokeStyle='rgba('+col+','+.55*al+')';g.lineWidth=1;g.stroke()}
+    // тонкая линия; у кругов над кормом толще и с лёгкой заливкой
+    if(fill){g.fillStyle='rgba('+col+','+fill*al+')';g.fill()}
+    g.strokeStyle='rgba('+col+','+strong*al+')';g.lineWidth=line;g.stroke()}
 }
 /** неровный овал островка: o.p - зубцы контура, o.a - поворот, k - масштаб, dy0 - сдвиг вниз */
 function isleShape(o,r,k,dy0,col){const n=o.p.length,P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[o.x+Math.cos(a)*r*q*k,o.y+Math.sin(a)*r*q*k*.78+dy0]}),

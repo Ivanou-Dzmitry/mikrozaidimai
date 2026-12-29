@@ -22,7 +22,7 @@ function settingsScreen(){g.fillStyle='rgba(30,70,100,.8)';fillAll();
  if(performance.now()-fbSoon<2500)pill('Feedback form is coming soon',W/2,704,UI.mint,15)}
 /** отладка: кнопки прыжка по локациям в паузе. Спрятаны (DEBUG=0); чтобы вернуть, поставить DEBUG=1 */
 const DEBUG=0;
-const WARPS=[['River',600],['Ice drift',2050],['Ice holes',150],['Snowfield',5150],['Swamp',7600],['Village',10500],['City',17500]]
+const WARPS=[['River',seg('river').from+200],['Ice drift',DRIFT.from+400],['Ice holes',seg('icefields').from+200],['Snowfield',SNOW.from+250],['Swamp',seg('swamp').from+700],['Village',seg('village').from+1100],['City',seg('city').from+1500]]
  .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:136+Math.floor(i/3)*48,w:132,h:42}));
 function warp(q){
  const w0=Math.max(0,S.d-dy());S.d=w0-phase(w0)+q.p+dy();

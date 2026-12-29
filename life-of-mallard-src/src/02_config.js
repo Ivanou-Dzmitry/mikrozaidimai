@@ -17,11 +17,13 @@ const CHANNEL={width:170,vary:38,amp:60,half:320}; // проход в ледян
 const FLY={cost:40,overLog:6,time:1.2,speed:420};
 /** Урон по здоровью. toxic: в секунду. */
 const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
-/** Время нырка за донным кормом по видам (водоросли, улитка, семена) и без корма, с */
-const DIVE_TIME={food:[1,.5,.75,.8],empty:.5};
+/** Время нырка за донным кормом по видам (водоросли, улитка, семена, червяк; последнее: «может быть еда») и без корма, с */
+const DIVE_TIME={food:[1,.5,.75,.6,.8],empty:.5};
 /** Шанс найти еду в пучке травы */
 const TUFT_CHANCE=.25;
-const FOOD=['Algae','Snail','Seeds'],BOTTOM_EN=[16,17,16],BOTTOM_HP=8; // энергия и здоровье за нырок по видам корма
+const FOOD=['Algae','Snail','Seeds','Worm'],BOTTOM_EN=[16,17,16,18],BOTTOM_HP=8; // энергия и здоровье за нырок по видам корма
+/** ответ foodBelow «может быть еда» (в мути); виды корма идут как номер + 1 */
+const MAYBE=5;
 const SNACK=['Peas','Corn','Oats','Bread','Carrot','Salad','Seeds']; // на берегу и льду; вреден только хлеб (номер 3)
 /** польза берегового корма: [здоровье, энергия] */
 const VALUE=[[9,9],[7,11],[4,16],null,[11,8],[13,5],[9,9]];
@@ -34,7 +36,7 @@ const spendE=()=>S.relax?RELAX.energy:1,spendB=()=>S.relax?RELAX.body:1;
 const GLIDE={start:120,push:260,max:300,stop:2.6};
 const ICEWAY={speed:.6,effort:1.4};
 const ZONES={
- drift:  {warm:-3,snow:.8,msg:['Ice fields','Big floes ahead. Weave between them'],soon:[]},
+ drift:  {warm:-3,snow:.8,msg:['Ice drift','Big floes ahead. Weave between them'],soon:[]},
  snow:   {warm:-4,snow:1, msg:['Snowfield','Food in ice holes. Slide on clear ice'],soon:[]},
  wild:   {warm:-2,snow:1, msg:['Wild river','Natural food under water. Fox and catfish'],soon:['fox','catfish']},
  swamp:  {warm:0, snow:.9,msg:['Swamp','Murky water. Stumps, catfish and gulls'],soon:['stump','tuft','catfish','gull']},

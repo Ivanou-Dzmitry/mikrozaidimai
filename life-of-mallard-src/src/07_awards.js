@@ -40,7 +40,7 @@ const Awards={
   const d=S.d-(S.odo??S.d);S.odo=S.d;if(d>0)this.add('dist',d/40);
   if(!this.has('nb')&&S.d-(S.breadAt||0)>=12000)this.add('nobread');
   if(S.zone!==S.wasZone){
-   if(S.wasZone==='swamp'&&S.zone==='village'&&S.swampOk)this.add('swamp');
+   if(S.wasZone==='swamp'&&S.zone!=='swamp'&&S.swampOk)this.add('swamp');
    S.swampOk=S.zone==='swamp'&&S.wasZone==='wild';S.wasZone=S.zone}
   if((this.save_in-=dt)<=0){this.save_in=3;this.save()}}};
 Awards.load();

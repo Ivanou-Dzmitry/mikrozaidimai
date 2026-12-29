@@ -4,6 +4,7 @@
  * first   путь до первого появления, px
  * gap     путь между появлениями [от, до], px
  * zones   где вообще появляется (нет поля — везде): wild, village, city
+ * seg     только на этих участках из assets/levels.json (forks, icefields)
  * swamp / village / city / country  множитель паузы в деревне, городе и на природе (меньше 1 = чаще)
  * retry   если место занято, повторить через 350 px
  * coldShrinks     в мороз появляется чаще
@@ -11,7 +12,7 @@
  */
 const PREFABS={
   rapids: {type:Rapids, zones:['wild'], first:2600, gap:[3000,4400], retry:true},
-  fork:   {type:Fork, zones:['wild'], first:1500, gap:[3600,5200], retry:true},
+  fork:   {type:Fork, seg:['forks'], first:1500, gap:[1100,1600], retry:true},
   inflow: {type:Inflow, zones:['wild'], first:2100, gap:[2600,4000], retry:true},
   rock:   {type:Rock, zones:['wild','village'], first:450, gap:[520,900]},
   whirl:  {type:Whirl, zones:['wild'], first:1200, gap:[1600,2600], retry:true},
@@ -21,7 +22,7 @@ const PREFABS={
   tuft:   {type:Tuft, zones:['wild','swamp','village'],   first:520, gap:[420,720],   city:1.6, swamp:.6},
   stump:  {type:Stump, zones:['swamp'],  first:300, gap:[230,420]},
   shallow:{type:Shallow, zones:['wild','swamp'],first:1250,gap:[1400,2200], city:3, retry:true},
-  sheet:  {type:Sheet, zones:['wild','village'],  first:900, gap:[1100,1600], country:.85, retry:true},
+  sheet:  {type:Sheet, seg:['icefields'],  first:900, gap:[700,1100], retry:true},
   isle:   {type:Isle,   first:1600,gap:[1300,1900], retry:true},
   bridge: {type:Bridge, zones:['village','city'], first:2200,gap:[1300,1800], city:1.8, retry:true},
   kid:    {type:Kid,    first:350, gap:[700,1100]},

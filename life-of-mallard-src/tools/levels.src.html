@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mallard: порядок локаций</title>
+<style>
+body{margin:0;background:#1d4f70;color:#4a382c;font:16px system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:16px}
+h1{color:#fff;font-size:20px;margin:4px 0}p{color:#d5e8f4;margin:4px 0 12px}
+li{list-style:none;background:#fdf5e8;border-radius:14px;padding:8px 10px;margin:8px 0;display:flex;align-items:center;gap:8px}
+ul{padding:0;margin:0}
+.n{flex:1}.n b{display:block}.n small{color:#8d7560}
+button{border:0;border-radius:10px;background:#a9e3bd;color:#4a382c;font:700 18px system-ui;min-width:40px;height:40px}
+button.l{background:#eadfce}button:disabled{opacity:.35}
+.act{display:flex;gap:8px;margin-top:12px}.act button{flex:1;font-size:16px}
+textarea{width:100%;box-sizing:border-box;margin-top:10px;border-radius:10px;border:0;padding:8px;font:13px monospace;height:70px}
+</style></head><body><main>
+<h1>Порядок локаций</h1>
+<p>Сверху начало игры. После последней всё идёт по кругу. Озеро всегда первое, его участок — это озеро и чистая река за ним.</p>
+<ul id="list"></ul>
+<p id="total"></p>
+<div class="act"><button id="copy">Скопировать</button><button id="save">Скачать levels.json</button><button class="l" id="reset">Сбросить</button></div>
+<textarea id="out" readonly></textarea>
+<p>Пришли мне эту строку в чат или положи скачанный levels.json в папку assets и напиши «обнови».</p>
+</main><script>
+const NOW={{levels}};
+const NAMES={lake:['Озеро','старт, обучение, гнездо'],swamp:['Болото','мутная вода, пни, сом'],river:['Река','камни, водовороты, пороги'],forks:['Рукава','развилки реки'],village:['Деревня','дома, мостки, кот, рыбаки'],city:['Город','лодки, мосты, слив'],drift:['Ледоход','крупные льдины'],icefields:['Ледяные поля','лёд с лунками и проходом'],snow:['Снежное поле','сплошной снег']};
+let L;const KEY='mallard-levels';
+const copy=()=>NOW.map(a=>[...a]);
+try{L=JSON.parse(localStorage.getItem(KEY));if(!L||L.length!==NOW.length)L=copy()}catch(e){L=copy()}
+function draw(){
+ const ul=document.getElementById('list');ul.textContent='';
+ L.forEach(([id,len],i)=>{const li=document.createElement('li'),fixed=id==='lake',b=(t,cls,off,f)=>{const e=document.createElement('button');e.textContent=t;e.className=cls;e.disabled=off;e.onclick=()=>{f();draw()};li.appendChild(e)};
+  const d=document.createElement('div');d.className='n';d.innerHTML='<b>'+(i+1)+'. '+NAMES[id][0]+'</b><small>'+NAMES[id][1]+' · '+Math.round(len/40)+' м</small>';li.appendChild(d);
+  const noLen=id==='lake'||id==='snow';
+  b('−','l',noLen||len<=1200,()=>L[i][1]-=400);b('+','l',noLen||len>=9000,()=>L[i][1]+=400);
+  b('▲','',fixed||i<2,()=>[L[i-1],L[i]]=[L[i],L[i-1]]);b('▼','',fixed||i>=L.length-1,()=>[L[i+1],L[i]]=[L[i],L[i+1]]);
+  ul.appendChild(li)});
+ const sum=L.reduce((a,q)=>a+q[1],0);document.getElementById('total').textContent='Весь круг: '+Math.round(sum/40)+' м';
+ document.getElementById('out').value=JSON.stringify(L);
+ try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}
+}
+document.getElementById('reset').onclick=()=>{L=copy();draw()};
+document.getElementById('copy').onclick=()=>{const t=document.getElementById('out');t.select();try{navigator.clipboard.writeText(t.value).catch(()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}};
+document.getElementById('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(L)+'\n'],{type:'application/json'}));a.download='levels.json';a.click()};
+draw();
+</script></body></html>

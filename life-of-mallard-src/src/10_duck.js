@@ -36,8 +36,8 @@ function dive(){if(S.mode==='play'&&!S.paused&&S.dive<=0&&S.air>=1&&!S.walk&&!S.
   S.dive=S.dur;S.air=0;splash(S.x,dy(),1);sfx('dive');
   // сколько энергии даст этот нырок (для растущего числа и шкалы)
   let light=0;for(const o of S.list)for(const q of o.light||[])if(!q.got&&Math.hypot(q.x-S.x,o.y+q.y-dy())<55)light=q.en||8;
-  S.gain=f&&f<4?Math.min(100-S.energy+5,energyGain(light||BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
-  S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===4)lose('energy',S.cost)}}
+  S.gain=f&&f<MAYBE?Math.min(100-S.energy+5,energyGain(light||BOTTOM_EN[f-1])):undefined;// на экране только итог: за кормом цена нырка вычитается из прибавки, пустой нырок показывает минус
+  S.cost=Math.min(5*spendE(),S.energy);S.energy-=S.cost;if(!f||f===MAYBE)lose('energy',S.cost)}}
 /** что лежит на дне под уткой: 0 ничего, иначе вид корма + 1 */
 function foodHere(){const y=dy();for(const o of S.list){const f=o.foodBelow?.(y);if(f)return f}return 0}
 /** ближайший полезный корм притягивает утку, когда палец отпущен */
@@ -53,7 +53,7 @@ function surface(){S.hold=S.oy;S.vy=0;
   if(S.lightFood){feed(5,S.lightFood);S.lightFood=0;say('Snail: a light snack')}
   else{learnFood(FOOD[found-1]);feed(BOTTOM_HP,BOTTOM_EN[found-1]);say(FOOD[found-1]+': lots of energy!')}
   S.boost.n=Math.max(0,Math.round(S.boost.n-S.cost));if(S.loss)delete S.loss.energy}
- else if(S.eat&&S.eat<4)lose('energy',S.cost); // корм ушёл из-под клюва
+ else if(S.eat&&S.eat<MAYBE)lose('energy',S.cost); // корм ушёл из-под клюва
 }
 // сколько ещё осталось от корма под уткой: 1 целый, 0 съеден
 const left=(here)=>S.dive>0&&S.eat&&here?Math.max(0,S.dive/S.dur):1;

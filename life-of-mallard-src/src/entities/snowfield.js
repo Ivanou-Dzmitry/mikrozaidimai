@@ -18,7 +18,7 @@ class Snowfield extends Entity {
     this.h=SNOW.to-SNOW.from;this.x=W/2;this.y=-this.h;
     // корм только в одной лунке из двух
     const empty=new Set();while(empty.size<1)empty.add(rnd(0,SNOWMAP.holes.length)|0);
-    this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,3)|0,got:empty.has(i)?1:0}});
+    this.holes=SNOWMAP.holes.map((q,i)=>{const r=rnd(46,52);return{x:q.x,y:this.h-q.at,rx:r,ry:r,f:rnd(0,FOOD.length)|0,got:empty.has(i)?1:0}});
     // зубцы всегда выступают за границу поля: ими закрыт ровный обрез берегов
     const E=()=>Array.from({length:25},(_,i)=>i%2?rnd(9,13):rnd(17,29));this.top=E();this.bottom=E();
     this.seed=rnd(1,900)|0; // на снегу между дорожками чьи-то следы

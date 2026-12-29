@@ -50,9 +50,9 @@ function meters(){
 /** сверху по центру: метры и утята дома (у селезня — путь до гнезда) */
 function tally(){const x=205,y=16;card(x,y,220,40,20);
  ink(Math.floor(S.d/40)+' m',x+40,y+27,18,UI.ink,800);
- picture(cornPic,x+92,y+20,26);ink(S.food,x+115,y+27,18,UI.ink,800);
+ grains(cornGrain,x+92,y+20,9,0,0);ink(S.food,x+115,y+27,18,UI.ink,800);
  const nst=S.list.find(o=>o.k==='nest'&&o.y<dy()+80),left=Math.max(0,Math.floor((nst?dy()-nst.y:S.next.nest+dy()+130)/40));
- picture(S.skin?eggs:kp,x+152,y+20,S.skin?26:26);ink(S.skin?left+'m':S.home,x+190,y+27,S.skin?15:18,UI.ink,800);
+ picture(S.skin?nestIcon:kp,x+152,y+20,S.skin?20:26);ink(S.skin?left+'m':S.home,x+(S.skin?194:190),y+27,S.skin?15:18,UI.ink,800);
  // у селезня рядом с жиром: сколько подруг он довёл домой (значок утки, чтобы было понятно)
  if(S.skin&&S.home){card(x+159,y+48,112,28,14);duckSide(x+183,y+62);ink('Home: '+S.home,x+234,y+68,14,UI.ink,800)}}
 function pill(t,x,y,col=UI.cream,px=17,tcol=UI.ink){g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';const w=(g.measureText(t)?.width??t.length*px*.56)+32;card(x-w/2,y,w,px+17,(px+17)/2,col);ink(t,x,y+px+5,px,tcol,800)}
@@ -63,7 +63,7 @@ function hint(f,b){const p=.5+.5*Math.sin(S.t*2.2),x=S.x,y=dy();
  g.lineWidth=1.8;g.strokeStyle='rgba(190,242,208,'+(.85*a)+')';g.beginPath();g.ellipse(x,y,40+p*2.5,56+p*2.5,0,0,7);g.stroke();
  g.lineWidth=1;g.strokeStyle='rgba(190,242,208,'+(.35*a*(1-p*.5))+')';g.beginPath();g.ellipse(x,y,45+p*5,61+p*5,0,0,7);g.stroke();
  g.lineWidth=2;g.strokeStyle='rgba(152,220,174,'+(a*(1-p*.6))+')';g.beginPath();g.arc(b.x,b.y,63+p*4,0,7);g.stroke();
- const t=f===4?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
+ const t=f===MAYBE?'Maybe food here':f?FOOD[f-1]+' below':'Log! Dive under';
  pill(t,Math.max(110,Math.min(W-110,x)),y-116-p*4,UI.mint)}
 function iconButton(r,icon,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';
  const tw=g.measureText(t)?.width??t.length*px*.56,x=r.x+(r.w-tw-30)/2,y=r.y+r.h/2;

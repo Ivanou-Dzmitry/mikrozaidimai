@@ -49,11 +49,11 @@ const o=this,im=S.skin?eggs:nest,w=136; // селезню гнездо с яйц
  if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
  if(!o.visited)this.arrow();
   }
-  /** утка в гнезде: её низ в точке, которую отметил автор (чуть ниже неё, чтобы не было щели: 80 из 133 по высоте картинки); смотрит на реку */
+  /** утка в гнезде: её низ в точке, которую отметил автор (чуть ниже неё, чтобы не было щели: 87 из 133 по высоте картинки); смотрит на реку и сдвинута к хвосту, чтобы не было щели */
   sitter(im,w){
 const o=this,d=114;if(!sitting.width||!im.width)return;
-const h=d*sitting.height/sitting.width,bottom=o.y+w*(80-im.height/2)/im.width;
-g.save();g.translate(o.x,bottom-h);if(!o.side)g.scale(-1,1);g.drawImage(sitting,-d/2,0,d,h);g.restore()
+const h=d*sitting.height/sitting.width,bottom=o.y+w*(87-im.height/2)/im.width;
+g.save();g.translate(o.x,bottom-h);if(!o.side)g.scale(-1,1);g.drawImage(sitting,8-d/2,0,d,h);g.restore()
   }
   /** тонкая стрелка сверху, медленно вверх-вниз */
   arrow(){

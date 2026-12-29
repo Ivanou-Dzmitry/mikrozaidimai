@@ -22,6 +22,19 @@ function coldRings(x,y){for(let i=0;i<3;i++){const k=(S.t*.3+i/3)%1,a=Math.min(1
   sx=x+Math.cos(an)*(40+q(4)*22),sy=y+2+Math.sin(an)*(54+q(5)*22),spin=S.t*(q(6)-.5)*1.6,col=['255,255,255','205,236,255','165,214,250'][q(7)*3|0];
   g.strokeStyle='rgba('+col+','+(.4+q(8)*.35)+')';g.lineWidth=.8+r*.18;g.beginPath();for(let j=0;j<3;j++){const b=spin+j*Math.PI/3,dx=Math.cos(b)*r,dy0=Math.sin(b)*r;g.moveTo(sx-dx,sy-dy0);g.lineTo(sx+dx,sy+dy0)}g.stroke()}
  g.lineCap='butt'}
+/** живая утка: голова смотрит туда, куда ведут; в покое иногда дёргает хвостом и поглядывает по сторонам. Градусы для частей префаба */
+let headA=0,headT=0,calmFrom=0;
+function duckLife(moving){
+ const t=S.t,dt=Math.max(0,Math.min(.05,t-headT));headT=t;if(moving||t<calmFrom)calmFrom=t;
+ const calm=t-calmFrom>.6;
+ // взгляд в покое: раз в несколько секунд в случайную сторону
+ const n=Math.floor(t/2.6),glance=calm&&hash(n+31)<.55?(hash(n+57)-.5)*44*Math.sin(Math.PI*(t/2.6-n)):0;
+ const aim=moving?Math.max(-28,Math.min(28,(S.tx-S.x)*.45)):glance;
+ headA+=(aim-headA)*Math.min(1,dt*7);
+ // хвост: короткая частая дрожь раз в пару секунд
+ const k=Math.floor(t/1.9),u=(t/1.9-k)*1.9,flick=calm&&hash(k+91)<.7&&u<.55?Math.sin(u*34)*16*Math.sin(Math.PI*u/.55):0;
+ return{head:headA,tail:flick-headA*.25}
+}
 function duck(){
  const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||Math.abs(S.walkV||0)>8||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
  // утята вертят головой; пока мама под водой, ищут её
@@ -55,7 +68,7 @@ function duck(){
  if(walk&&!h)oval(6,8,24,48,'rgba(40,90,115,.25)');
  // настоящие лапы: перепонка выглядывает из-под хвоста
  if(footw.width&&S.ford){g.globalAlpha=.8;for(const k of[-1,1]){const f=moving?Math.sin(S.t*7+(k>0?Math.PI:0)):0;g.drawImage(footw,k*13-9,20+f*11,18,24)}g.globalAlpha=1}
- creatureArt(S.skin?'drake':'duck',{action:!!h,walk:walk&&moving&&!S.glide,land:walk||S.fly||S.ford});
+ creatureArt(S.skin?'drake':'duck',{turn:duckLife(moving||!!h),action:!!h,walk:walk&&moving&&!S.glide,land:walk||S.fly||S.ford});
  if(Awards.on('wreath'))wreath(-40);
  // мокрые перья: с утки капает
  if(soaked())for(let i=0;i<6;i++){const k=(S.t*1.4+i/6)%1;oval((i%2?1:-1)*(14+i%3*5)*(1+k*.5),-22+i*11+k*14,2.6,4,'rgba(120,200,255,'+(1-k)+')')}

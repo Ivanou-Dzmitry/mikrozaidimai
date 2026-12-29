@@ -77,7 +77,7 @@ const EASY={to:1500,no:['sheet','fox','gull','cat','pike','catfish','whirl','rap
 function add_(o){
  if(EASY.no.includes(o.k)&&S.d-o.y<EASY.to)return;
  // у каждой зоны реки свои обитатели и предметы
- {const z=PREFABS[o.k].zones;if(z&&!z.includes(zoneAt(S.d-o.y)))return}
+ {const z=PREFABS[o.k].zones,sg=PREFABS[o.k].seg;if(z&&!z.includes(zoneAt(S.d-o.y))||sg&&!sg.includes(segAt(S.d-o.y)))return}
  // поле не заезжает в город ни одним краем
  if(o.k==='sheet'&&(townAt(S.d-o.y)>0||townAt(S.d-o.y-o.h)>0))return;
  if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>BIG.includes(q.k)&&o.y>q.y-750&&o.y<q.y+(q.k==='sheet'?q.h:0)+750)))return;
