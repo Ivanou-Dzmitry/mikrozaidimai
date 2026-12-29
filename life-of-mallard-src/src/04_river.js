@@ -2,8 +2,8 @@
 // w: координата вдоль реки = пройденный путь минус экранный y.
 // извилистые берега: ширина суши зависит от места на реке (w = пройдено - y)
 // 0 за городом, 1 город, с плавным переходом
-// порядок локаций по пути лежит в assets/levels.json (его правит редактор dist/levels.html): [вид, длина в px], дальше по кругу
-const SEGS=(()=>{let w=0;return {{levels}}.map(([id,len])=>({id,from:w,to:w+=len}))})();
+// порядок локаций по пути лежит в assets/levels.json (его правит редактор dist/levels.html): [вид, длина в px, сколько каких врагов и препятствий], дальше по кругу
+const SEGS=(()=>{let w=0;return {{levels}}.map(([id,len,foes])=>({id,len,foes:foes||{},from:w,to:w+=len}))})();
 const seg=id=>SEGS.find(s=>s.id===id);
 const CYCLE=SEGS.at(-1).to,phase=w=>w<0?0:w%CYCLE;
 /** вид участка в точке реки w */
@@ -53,12 +53,26 @@ const ripple=(w,side)=>(7*Math.sin(w/52+side*2.1)+2*Math.sin(w/29+side)+rough(w)
 /** кромка берега: там, где берег «открыт», остаётся узкая извилистая полоска; в старице берега нет */
 // Сценарий деревни и города: крупное идёт по очереди, один экран — одно событие,
 // чтобы на экране не было всего сразу. В списке через | — меняется от круга к кругу.
-const PLAN=[
- {...seg('village'),start:500,step:820,list:['house','pier','nest','house','rod|cat|gull','isle','pike','bridge']},
- {...seg('city'),start:300,step:560,list:['bridge','toxic','cat','isle','rod','wreck','gull','oil','toxic','boat','toxic|oil']}];
-const planned=w=>['village','city'].includes(segAt(w));
-/** гарантированное там, где сценария нет: гнездо в начале реки, ледяной островок посреди ледохода и сом в болоте */
-const FIXED=[[1100,'nest'],[seg('drift').from+850,'isle'],[seg('swamp').from+1200,'catfish']];
+/** враги и препятствия, число которых на участке задаёт levels.json: сами по себе (по паузам PREFABS) они не появляются */
+const MANAGED=['stump','rock','log','shallow','whirl','rapids','inflow','fork','sheet','fox','gull','cat','pike','catfish','rod','pair','boat','toxic','oil','wreck','bridge','pier'];
+/** крупное в деревне и городе идёт по очереди; остальное там и всё на природе расставляется свободно */
+const SCRIPTED=['village','city'],BIGS=['pier','bridge','pike','rod','cat','gull','toxic','oil','wreck','boat','log','catfish','whirl','rapids','inflow','fork','sheet','shallow','fox'];
+/** сценарий участка: постоянное (дома, гнездо, островок) вперемежку с тем, что задано числом; один экран - одно событие */
+function script(id,start,fixed){const s=seg(id),left=Object.entries(s.foes).filter(([k])=>BIGS.includes(k)),items=[],list=[];
+ for(let i=0;left.some(([,n])=>n>i);i++)for(const [k,n] of left)if(n>i)items.push(k);
+ while(fixed.length||items.length){if(fixed.length)list.push(fixed.shift());if(items.length)list.push(items.shift())}
+ return{...s,start,step:(s.len-start)/Math.max(1,list.length),list}}
+const PLAN=[script('village',500,['house','nest','house','isle']),script('city',300,['isle'])];
+const planned=w=>SCRIPTED.includes(segAt(w));
+/** гарантированное там, где сценария нет: гнездо в начале реки и ледяной островок посреди ледохода */
+const FIXED=[[1100,'nest'],[seg('drift').from+850,'isle']];
+/** свободная расстановка в полосе реки (lo, hi]: заданное число на участок, равномерно с разбросом; until - докуда ещё можно пробовать */
+function freeSlots(lo,hi){const out=[];
+ for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)SEGS.forEach((s,j)=>Object.entries(s.foes).forEach(([k,n],t)=>{
+  if(!MANAGED.includes(k)||SCRIPTED.includes(s.id)&&BIGS.includes(k))return;
+  for(let i=0;i<n;i++){const w=lap*CYCLE+s.from+s.len*(i+.5+(hash(lap*97+j*31+t*13+i)-.5)*.7)/n;
+   if(w>lo&&w<=hi)out.push({w,k,until:lap*CYCLE+s.to})}}));
+ return out}
 /** пункты сценария в полосе реки (lo, hi] */
 function planSlots(lo,hi){const out=[];
  for(let lap=Math.max(0,Math.floor(lo/CYCLE));lap<=Math.floor(hi/CYCLE);lap++)for(const z of PLAN)z.list.forEach((e,i)=>{
@@ -68,7 +82,7 @@ function planSlots(lo,hi){const out=[];
 // деревенские дома стоят по пунктам сценария, по очереди на левом и правом берегу; под домом берег расширяется во двор
 // если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
 const houseShift=(w,side)=>[0,-100,100,-200,200].map(d=>w+d).find(q=>houseOk({w:q,side}))??w;
-const houseList=(lo,hi)=>planSlots(lo-200,hi+200).filter(s=>s.kind==='house').map(s=>{const side=(s.lap+(s.i>0)+(s.i>3))&1;return{w:houseShift(s.w,side),side,n:s.i}}).filter(h=>h.w>lo&&h.w<=hi);
+const houseList=(lo,hi)=>planSlots(lo-200,hi+200).filter(s=>s.kind==='house').map(s=>{const side=(s.lap+(s.i>0))&1;return{w:houseShift(s.w,side),side,n:s.i}}).filter(h=>h.w>lo&&h.w<=hi);
 const HOUSE={w:160,yard:128,chim:[.24,.03]};
 const houseOk=h=>!openNear(h.side,h.w)&&!widen(h.w);
 /** ширина двора у дома в точке w (0 вдали от домов) */

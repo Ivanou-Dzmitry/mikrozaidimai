@@ -80,7 +80,8 @@ function add_(o){
  {const z=PREFABS[o.k].zones,sg=PREFABS[o.k].seg;if(z&&!z.includes(zoneAt(S.d-o.y))||sg&&!sg.includes(segAt(S.d-o.y)))return}
  // поле не заезжает в город ни одним краем
  if(o.k==='sheet'&&(townAt(S.d-o.y)>0||townAt(S.d-o.y-o.h)>0))return;
- if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>BIG.includes(q.k)&&o.y>q.y-750&&o.y<q.y+(q.k==='sheet'?q.h:0)+750)))return;
+ if(BIG.includes(o.k)&&(planned(S.d-o.y)||S.list.some(q=>{const gap=o.counted?420:750; // заданному в levels.json хватает половины экрана
+  return BIG.includes(q.k)&&o.y>q.y-gap&&o.y<q.y+(q.k==='sheet'?q.h:0)+gap})))return;
  // тому, что стоит на берегу, нужен берег: переносим на другую сторону или не ставим
  if(BANKED.includes(o.k)){const w=S.d-o.y;if(openNear(o.side??0,w)){o.side=1-(o.side??0);if(openNear(o.side,w))return}}
  // еда не лежит на крыше: сдвигаем за дом
@@ -96,7 +97,7 @@ function add_(o){
  // бревно лежит поперёк реки: вокруг него должно быть свободно, чтобы обплыть или нырнуть
  if(o.k==='log'||o.k==='pier'){o.place(S.d-o.y);
   // мосткам мелочь не помеха (убираем её), иначе они почти не появляются
-  const small=o.k==='pier'?['food','floe','snack','kid','tuft','rock','stump','hat']:[];
+  const small=o.k==='pier'?['food','floe','snack','kid','tuft','rock','stump','hat']:['food','tuft','stump','hat'];
   if(S.list.some(q=>!small.includes(q.k)&&nearLog(o,q)))return;S.list=S.list.filter(q=>!(small.includes(q.k)&&nearLog(o,q)))}
  else if(S.list.some(q=>q.beam&&nearLog(q,(place(o),o))))return;
  // островок ни с чем не пересекается, и на него ничего не появляется
@@ -169,6 +170,15 @@ function add_(o){
  if(LAIR.includes(o.k)){const inside=S.list.filter(q=>PREY.includes(q.k)&&inLair(o,q.x,q.y));
   if(inside.some(q=>q.y>-30||q.k==='nest'))return;S.list=S.list.filter(q=>!inside.includes(q))}
  S.list.push(o)}
+/** враги и препятствия по числу из levels.json: не нашлось места - пробуем ещё, пока не кончится их отрезок */
+function spawnCounted(step){
+ const P=S.pend??=[];for(const q of freeSlots(S.d+300-step,S.d+300))P.push({k:q.k,until:q.until,at:S.d});
+ S.pend=P.filter(q=>{if(S.d+300>q.until+150)return false;if(S.d<q.at)return true;
+  const o=make(q.k);o.counted=1;add_(o);if(!S.list.includes(o)){q.at=S.d+150;return true}
+  // у рыбака всегда есть чем угостить: хлеб или кукуруза на берегу рядом с удочкой
+  if(q.k==='rod'){const t=make('snack');t.side=o.side;t.y=o.y+55;t.c=Math.random()<.5?1:3;place(t);if(!S.list.some(h=>LAIR.includes(h.k)&&inLair(h,t.x,t.y)))S.list.push(t)}
+  return false})
+}
 /** Появление новых объектов по мере продвижения вперёд на step пикселей. */
 function spawnAhead(step){
  spawnTracks();floeStream();
@@ -177,13 +187,11 @@ function spawnAhead(step){
  // страховка: утки нет ни за спиной, ни на реке (щука, лиса, отстала и уплыла), значит скоро появится снова
  if(S.skin&&!S.kids&&!(S.mateIn>0)&&!S.list.some(q=>q.k==='kid'))S.mateIn=600;
  if(S.skin&&S.mateIn>0&&(S.mateIn-=step)<=0){S.mateIn=0;if(snowTouch(S.d,S.d+100)||S.list.some(q=>(q.k==='sheet'&&q.y<0&&q.y+q.h>-160)||(q.k==='toxic'&&q.y<150)))S.mateIn=200;else{spawnMate(-60);S.next.nest=3200}}
- ensureSnow();spawnPlan(step);
- for(const k in PREFABS)if(!PREFABS[k].stream&&(S.next[k]-=step)<=0){
+ ensureSnow();spawnPlan(step);spawnCounted(step);
+ for(const k in PREFABS)if(!PREFABS[k].stream&&!MANAGED.includes(k)&&(S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
   if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
   const z=zoneAt(S.d+300);
   S.next[k]=rnd(...P.gap)*(P.coldShrinks?1-.7*cold():1)*((z==='city'?P.city:z==='village'?P.village??P.country:z==='swamp'?P.swamp??P.country:P.country)||1)
-  // у рыбака всегда есть чем угостить: хлеб или кукуруза на берегу рядом с удочкой
-  if(k==='rod'&&S.list.includes(o)){const s=make('snack');s.side=o.side;s.y=o.y+55;s.c=Math.random()<.5?1:3;place(s);if(!S.list.some(h=>LAIR.includes(h.k)&&inLair(h,s.x,s.y)))S.list.push(s)}
  }
 }

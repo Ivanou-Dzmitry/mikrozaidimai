@@ -26,7 +26,7 @@ const WARPS=[['River',seg('river').from+200],['Ice drift',DRIFT.from+400],['Ice 
  .map(([name,p],i)=>({name,p,x:62+(i%3)*142,y:136+Math.floor(i/3)*48,w:132,h:42}));
 function warp(q){
  const w0=Math.max(0,S.d-dy());S.d=w0-phase(w0)+q.p+dy();
- S.list=[];S.walk=0;S.dive=0;S.fly=0;
+ S.list=[];S.pend=[];S.walk=0;S.dive=0;S.fly=0;
  if(q.name==='Ice drift')for(let y=H+40;y>-200;y-=ICEDRIFT.row)iceRow(y);
  if(q.name==='Ice holes'){let o;for(let t=0;t<60;t++){o=make('sheet');if(o.ch)break}o.y=-60;o.place(S.d-o.y);S.list.push(o)}
 }

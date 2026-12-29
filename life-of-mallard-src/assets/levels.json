@@ -1,1 +1,9 @@
-[["lake",1500],["swamp",2500],["river",3000],["forks",2800],["village",6600],["city",6600],["drift",2200],["icefields",3000],["snow",1300]]
+[["lake",1500],
+["swamp",2500,{"stump":5,"catfish":1,"log":1,"pike":1,"gull":1}],
+["river",3000,{"rock":2,"rapids":1,"whirl":1,"inflow":1,"fox":1,"pair":1}],
+["forks",2800,{"fork":2,"rock":1,"pair":1}],
+["village",6600,{"rock":4,"pier":1,"bridge":1,"pike":1,"rod":1,"cat":1}],
+["city",6600,{"bridge":1,"toxic":2,"oil":2,"wreck":1,"boat":1,"cat":1,"gull":1,"rod":1}],
+["drift",2200],
+["icefields",3000,{"sheet":2,"pair":1}],
+["snow",1300]]

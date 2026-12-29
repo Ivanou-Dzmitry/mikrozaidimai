@@ -23,8 +23,8 @@ const lettuce=(x,y)=>{oval(x,y,19,17,'#7fbf5a');oval(x-5,y-3,11,10,'#9ed474');g.
  *  size: размер зерна, wob: покачивание под водой, spin: скорость кружения (0 для значков) */
 function grains(pic,x,y,size,wob=0,spin=.35){
  if(!pic.width)return;const n=Math.round(x),m=5+(hash(n+2)<.5?1:0),turn=S.t*spin*(hash(n+4)<.5?-1:1);
- for(let i=0;i<m;i++){const q=k=>hash(n+i*23+k),an=i/(m-1)*Math.PI*2+turn+q(5)*.7,r=i?size*(.95+q(6)*.45):0,
-  a=x+Math.cos(an)*r+wob*(i%2?1:-1),b=y+Math.sin(an)*r*.8,s=size*(.8+q(1)*.4),h=s*pic.height/pic.width;
+ for(let i=0;i<m;i++){const q=k=>hash(n+i*23+k),an=i/(m-1)*Math.PI*2+turn+q(5)*.7,r=i?size*(1+q(6)*.4):0,
+  a=x+Math.cos(an)*r+wob*(i%2?1:-1),b=y+Math.sin(an)*r*.8,s=size*(spin?.75*(.7+q(1)*.6):.8+q(1)*.4),h=s*pic.height/pic.width;
   g.save();g.translate(a,b);g.rotate((q(2)-.5)*1.6+Math.sin(S.t*spin*2+i*1.7)*(spin?.35:0));g.globalAlpha*=.82+q(3)*.18;g.drawImage(pic,-s/2,-h/2,s,h);g.restore()}
 }
 const seeds=(x,y,wob=0,spin=.35)=>grains(seedPic,x,y,12,wob,spin);
