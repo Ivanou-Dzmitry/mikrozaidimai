@@ -37,7 +37,7 @@ const stumpPic=img('{{img:stump}}'); // гнилой пень в болоте (�
 const flyPic=img('{{img:flyicon}}');   // значок «взлететь» (картинка игрока)
 const frozenPic=img('{{img:frozen}}'); // замёрзший селезень на экране конца (картинка игрока)
 const frozenDuck=img('{{img:duck_brown_frozen}}'); // замёрзшая бурая утка
-const logPic=img('{{img:log}}');     // бревно со снегом (картинка игрока)
+const logPic=img('{{img:log}}');     // бревно (картинка игрока)
 const printPic=img('{{img:print}}'); // след утиной лапки
 const housePic=img('{{img:house}}'); // деревенский дом, вид сверху
 /** куст сухой травы: (x,y) — низ середины, w — ширина */
