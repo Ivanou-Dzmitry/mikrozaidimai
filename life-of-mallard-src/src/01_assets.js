@@ -30,7 +30,7 @@ const oatGrain=img('{{img:oat_grain}}');
 // сухая трава на берегах: цвета чуть приглушены, это не еда
 const grassPic=img('{{img:grass_bank}}'),grassPics=[grassPic,grassPic]; // сухая трава на берегу (картинка игрока), в два размера
 const snowPics=[img('{{img:grass_snow}}'),img('{{img:cattail_snow}}')]; // трава и рогоз под снегом
-const tuftPic=img('{{img:tuft_water}}'); // пучок в воде: здесь ищут корм
+const tuftPic=img('{{img:tuft_water}}'),tuftSmall=img('{{img:tuft_water_small}}'); // пучок в воде: здесь ищут корм; маленький - уже обысканный
 const cattail=img('{{img:cattail}}'); // рогоз
 const pierPic=img('{{img:pier}}'); // деревенские мостки, вид сверху
 const stumpPic=img('{{img:stump}}'); // гнилой пень в болоте (картинка игрока)

@@ -20,7 +20,7 @@ const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
 /** Время нырка за донным кормом по видам (водоросли, улитка, семена, червяк; последнее: «может быть еда») и без корма, с */
 const DIVE_TIME={food:[1,.5,.75,.6,.8],empty:.5};
 /** Шанс найти еду в пучке травы */
-const TUFT_CHANCE=.25;
+const TUFT_CHANCE=.75;
 const FOOD=['Algae','Snail','Seeds','Worm'],BOTTOM_EN=[16,17,16,18],BOTTOM_HP=8; // энергия и здоровье за нырок по видам корма
 /** ответ foodBelow «может быть еда» (в мути); виды корма идут как номер + 1 */
 const MAYBE=5;

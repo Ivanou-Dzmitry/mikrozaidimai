@@ -19,12 +19,23 @@ function mateHurt(n,msg){if(S.relax)return;sfxOnce('alarm',1.5);lose('mate',Math
  if(S.mhp<=0){S.kids=0;S.mateIn=800;say('She did not make it. Another one waits upstream')}}
 function wakeUpdate(dt,step,v){const A=S.wake||(S.wake=[]),B=S.wake2||(S.wake2=[]);
  for(const W_ of[A,B,...(S.kwake||[]).filter(Boolean)]){for(const p of W_){p.y+=step+(70+v*.3)*dt;p.t+=dt}while(W_.length&&W_[0].t>1.7)W_.shift()}
+ bubblesUpdate(dt,step,v);
  S.wkT=(S.wkT||0)+dt;if(S.wkT<.06)return;S.wkT=0;
  const add=(W_,x,y,ok)=>W_.push({x,y,t:0,wet:ok&&!onLand(x,y)});
  add(A,S.x,dy()+4,S.dive<=0&&!S.fly);const m=mateHead();add(B,m?m.x:0,m?m.y:0,!!m);
  // у каждого утёнка свой короткий след
  const K_=S.kwake||(S.kwake=[]);K_.length=S.skin?0:S.kids;
  for(let n=0;n<K_.length;n++){const p=kidPos(n,S.x,dy());add(K_[n]||(K_[n]=[]),p.x,p.y,S.dive<=0&&!S.fly)}}
+/** пузырьки за утками: появляются в шлейфе и лопаются через полторы-две секунды; у каждого свои размер, яркость и срок */
+function bubblesUpdate(dt,step,v){const B=S.bubbles??=[];
+ for(const b of B){b.y+=step+(70+v*.3)*dt;b.t+=dt}
+ S.bubbles=B.filter(b=>b.t<b.life);
+ const emit=(x,y,rate,spread,size)=>{if(Math.random()<rate*dt&&!onLand(x,y))S.bubbles.push({x:x+(Math.random()-.5)*spread,y:y+Math.random()*12,t:0,life:1.4+Math.random()*.6,r:size*(.6+Math.random()*.8),al:.45+Math.random()*.4,ph:Math.random()*6})};
+ if(S.dive>0||S.fly)return;
+ emit(S.x,dy()+30,6,34,2.1);const m=mateHead();if(m)emit(m.x,m.y+26,4.5,28,1.9);
+ if(!S.skin)for(let n=0;n<S.kids;n++){const p=kidPos(n,S.x,dy());emit(p.x,p.y+10,2,16,1.3)}}
+function drawBubbles(){for(const b of S.bubbles||[]){const k=b.t/b.life,a=b.al*Math.min(1,b.t*5)*Math.min(1,(1-k)*3),x=b.x+Math.sin(S.t*3+b.ph)*1.5,r=b.r*(.8+.4*k);
+  g.strokeStyle='rgba(225,246,255,'+a+')';g.lineWidth=1.2;g.beginPath();g.arc(x,b.y,r,0,7);g.stroke();oval(x-r*.35,b.y-r*.35,r*.28,r*.28,'rgba(255,255,255,'+a+')')}}
 /** пенный след; base и grow задают ширину (у утят он маленький) */
 function duckWake(W_,head,base=10,grow=30,thick=3,rgb='235,250,255'){W_=W_||[];g.lineCap='round';g.lineJoin='round';
  // сплошные плавные линии с одним градиентом: без бусин и мигания

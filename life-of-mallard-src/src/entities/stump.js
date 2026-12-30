@@ -1,4 +1,5 @@
 // Гнилой пень торчит из болотной воды. Урона нет, но сквозь него не проплыть: надо обогнуть, нырнуть или перелететь.
+const STUMP_RING='188,208,206'; // круги у пня темнее, чем у камыша
 class Stump extends Entity {
   init(){this.r=rnd(17,27);this.a=rnd(0,6)}
   place(w){this.x=water_(this.x,this.y,this.r+55)}
@@ -12,14 +13,10 @@ class Stump extends Entity {
   drawFloating(){
     const{x,y,r,a}=this;
     if(!stumpPic.width)return;
-    // рисунок автора: вода доходит до тёмного пояска (WET высоты), корни ниже просвечивают из-под воды
-    const WET=.66,w=r*4.2,h=w*stumpPic.height/stumpPic.width,wl=y+r*.45,top=wl-h*WET,rx=w*.38,ry=r*.32,cy=wl-ry,
-     pic=()=>g.drawImage(stumpPic,x-w*.5,top,w,h);
-    oval(x+4,wl+r*.1,w*.42,r*.55,'rgba(20,24,12,.35)');
-    waterRings(x,cy,rx,ry,r*1.7,a,0);
-    g.save();g.globalAlpha*=.3;pic();g.restore(); // под водой
-    g.save();g.beginPath();g.moveTo(x-w,top-4);g.lineTo(x+w,top-4);g.lineTo(x+w,cy);g.lineTo(x+rx,cy);g.ellipse(x,cy,rx,ry,0,0,Math.PI);g.lineTo(x-w,cy);g.closePath();g.clip();pic();g.restore();
-    g.strokeStyle='rgba(215,225,180,.65)';g.lineWidth=2.5;g.beginPath();g.ellipse(x,cy,rx+1,ry+1,0,.05,Math.PI-.05);g.stroke(); // вода у ствола
-    waterRings(x,cy,rx,ry,r*1.7,a,1)
+    // картинка автора целиком, как нарисована (тень уже на ней); круги расходятся по тёмному пояску (WET высоты)
+    const WET=.66,w=r*4.2,h=w*stumpPic.height/stumpPic.width,wl=y+r*.45,top=wl-h*WET,rx=w*.38,ry=r*.32,cy=wl-ry;
+    waterRings(x,cy,rx,ry,r*1.7,a,0,STUMP_RING);
+    g.drawImage(stumpPic,x-w*.5,top,w,h);
+    waterRings(x,cy,rx,ry,r*1.7,a,1,STUMP_RING)
   }
 }

@@ -37,6 +37,7 @@ function duckLife(moving){
 }
 function duck(){
  const x=S.x,walk=S.walk||S.isle,moving=Math.abs(S.tx-S.x)>2||Math.abs(S.walkV||0)>8||S.moving||Math.abs(S.vy)>8,y=dy()+Math.sin(S.t*(walk?7:2))*(walk?(moving?3:0):2);
+ paddleTick(S.t,moving);
  // утята вертят головой; пока мама под водой, ищут её
  if(S.dive<=0)kidWakes(x,y);
  familyTie(x,y);
@@ -59,6 +60,7 @@ function duck(){
  const h=lift();
  if(S.ford){g.strokeStyle='rgba(235,250,255,.6)';g.lineWidth=2.2;const k=moving?(S.t*1.8)%1:0;g.beginPath();g.ellipse(x,y+8,30+k*16,24+k*12,0,0,7);g.stroke()}
  if(!walk&&!S.fly&&!S.ford)duckWake(S.wake,{x:S.x,y:dy()+4},10,30,3,Awards.on('gold')?'255,190,40':undefined);
+ drawBubbles();
  // тень на воде: сдвинута вбок и вниз, поворачивается вместе с уткой
  if(!h&&!walk&&!S.ford){g.save();g.translate(x+8,y+11);g.rotate(S.tilt);oval(0,0,20,43,'rgba(4,28,45,.32)');g.restore()}
  if(h){airShadow(x,y,24,46,h);

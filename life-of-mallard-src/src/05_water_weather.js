@@ -69,9 +69,9 @@ function ripples(){
  g.lineCap='butt'}
 /** круги у того, что стоит в воде: медленно расходятся от кромки (эллипс rx на ry) и тают.
     part: 0 дальняя половина (рисуется до предмета), 1 ближняя (после него); grow - как далеко уходят */
-function waterRings(x,y,rx,ry,grow,seed,part){g.lineWidth=2;
+function waterRings(x,y,rx,ry,grow,seed,part,col='215,238,235'){g.lineWidth=2;
  for(let i=0;i<3;i++){const k=(S.t*.2+i/3+seed)%1,a=.6*(1-k)*Math.min(1,k*6);if(a<.02)continue;
-  g.strokeStyle='rgba(215,238,235,'+a+')';g.beginPath();g.ellipse(x,y,rx+grow*k,ry+grow*.36*k,0,part?0:Math.PI,part?Math.PI:Math.PI*2);g.stroke()}}
+  g.strokeStyle='rgba('+col+','+a+')';g.beginPath();g.ellipse(x,y,rx+grow*k,ry+grow*.36*k,0,part?0:Math.PI,part?Math.PI:Math.PI*2);g.stroke()}}
 // участки мутной воды: дна не видно. 0 прозрачная, 1 мутная, между ними мягкая кромка
 // мутная вода — только в болоте
 const murk=swampAt;

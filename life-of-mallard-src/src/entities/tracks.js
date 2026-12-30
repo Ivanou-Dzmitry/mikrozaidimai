@@ -26,9 +26,11 @@ function trail(x,y,seed,xAt){ // xAt: если следы идут вдоль и
   g.globalAlpha=1}
 /** где сейчас кнопка «?» у объекта o */
 const askSpot=o=>({x:Math.max(44,Math.min(W-44,o.askX)),y:o.askY-86});
+/** значок лапы: «Pets» из Google Material Icons (поле 24 на 24) */
+const PETS_ICON=typeof Path2D==='function'&&new Path2D('M2 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6.5 5.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12.5 5.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M17 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M17.34 14.86c-.87-1.02-1.6-1.89-2.48-2.91-.46-.54-1.05-1.08-1.75-1.32-.11-.04-.22-.07-.33-.09-.25-.04-.52-.04-.78-.04s-.53 0-.79.05c-.11.02-.22.05-.33.09-.7.24-1.28.78-1.75 1.32-.87 1.02-1.6 1.89-2.48 2.91-1.31 1.31-2.92 2.76-2.62 4.79.29 1.02 1.02 2.03 2.33 2.32.73.15 3.06-.44 5.54-.44h.18c2.48 0 4.81.58 5.54.44 1.31-.29 2.04-1.31 2.33-2.32.31-2.04-1.3-3.49-2.61-4.8z');
 /** сама кнопка: чуть дышит, чтобы заметили */
 function askButton(o){const{x,y}=askSpot(o),r=23+Math.sin(S.t*4)*1.6;
-  oval(x,y+4,r,r,'rgba(20,50,70,.22)');oval(x,y,r,r,UI.sun);ink('?',x,y+11,30,UI.ink,800)}
+  oval(x,y+4,r,r,'rgba(20,50,70,.22)');oval(x,y,r,r,UI.sun);g.save();g.translate(x,y);g.scale(1.3,1.3);g.translate(-12,-12);g.fillStyle=UI.ink;PETS_ICON&&g.fill(PETS_ICON);g.restore()}
 /** объект, по чьей кнопке попали (askDone: уже отгадано) */
 const askAt=(x,y)=>S.list.find(o=>o.askY!==undefined&&!o.askDone&&Math.hypot(x-askSpot(o).x,y-askSpot(o).y)<38);
 class Tracks extends Entity {

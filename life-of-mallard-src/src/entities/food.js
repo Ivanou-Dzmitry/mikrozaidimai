@@ -131,9 +131,10 @@ class Tuft extends Entity {
     oval(x,y+6,20,7,'rgba(10,45,55,.45)');
     g.restore();
     waterRings(x,y+8,26,7,34,x*.01,0);
-    // пучок из картинки; обысканный примят и бледный
-    if(tuftPic.width){const h=108,w=h*tuftPic.width/tuftPic.height;g.save();g.translate(x,y+10);
-      g.transform(this.side?-1:1,0,Math.sin(S.t*1.6+x)*.06,done?.45:1,0,0);if(done)g.globalAlpha=.55;g.drawImage(tuftPic,-w/2,-h,w,h);g.restore()}
+    // пучок из картинки; обысканный - свой маленький рисунок в том же масштабе
+    const pic=done?tuftSmall:tuftPic;
+    if(pic.width&&tuftPic.width){const k=108/tuftPic.height,w=pic.width*k,h=pic.height*k;g.save();g.translate(x,y+10);
+      g.transform(this.side?-1:1,0,Math.sin(S.t*1.6+x)*.06,1,0,0);g.drawImage(pic,-w/2,-h,w,h);g.restore()}
     waterRings(x,y+8,26,7,34,x*.01,1); // круги от основания
     if(!done){const seen=this.food>=0&&!this.murky;foodLabel(seen?'Grass · '+FOOD[this.food]:'Grass',x,y+42,seen?FOOD[this.food]:'Grass')}
   }

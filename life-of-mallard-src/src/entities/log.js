@@ -18,15 +18,17 @@ o.x0=o.side?W-R*.4:L*.4;o.x1=(o.side?W-R:L)+d*(W-L-R)*o.part;o.x=(o.x0+o.x1)/2;
   }
   drawFloating(){
 const o=this,{y,x0,x1}=o,a=Math.min(x0,x1),b=Math.max(x0,x1),end=x1,d=o.side?-1:1;
-g.fillStyle='rgba(4,28,45,.3)';g.fillRect(a+6,y+8,b-a-6,18);
 this.drawFlow();
 if(!logPic.width)return;
 // рисунок автора: спил всегда на свободном конце, у левого берега как есть, у правого отражён
 const w=b-a,h=Math.max(52,Math.min(60,w*logPic.height/logPic.width));
 g.save();g.translate(o.x,y);g.scale(d,1);g.drawImage(logPic,-w/2,-h*.65,w,h);g.restore();
-// вода плещет вдоль нижнего края
-g.strokeStyle='rgba(215,240,250,.45)';g.lineWidth=2;g.beginPath();
-for(let x=a;x<=b;x+=8){const wy=y+h*.35+1+Math.sin(x*.09-S.t*3)*1.5;x===a?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke();
+// бревно наполовину в воде: волна колышется посередине ствола и чуть выходит за спил
+const lo=Math.min(a,a+d*10),hi=Math.max(b,b+d*10);
+for(const [dy,al,lw,sp] of [[0,.7,2.4,3],[5,.3,1.6,2.2]]){
+  g.strokeStyle='rgba(215,240,250,'+al+')';g.lineWidth=lw;g.lineCap='round';g.beginPath();
+  for(let x=lo;x<=hi;x+=6){const wy=y-h*.04+dy+Math.sin(x*.07-S.t*sp+dy)*2.2+Math.sin(x*.023+S.t*1.3)*1.2;x===lo?g.moveTo(x,wy):g.lineTo(x,wy)}g.stroke()}
+g.lineCap='butt';
   }
   /** струи у свободного конца: вода сверху подходит к бревну, плавно огибает конец и уходит в проход */
   drawFlow(lift=0){
