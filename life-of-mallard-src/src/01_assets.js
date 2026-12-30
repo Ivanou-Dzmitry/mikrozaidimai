@@ -37,8 +37,7 @@ const cattail=img('{{img:cattail}}'); // рогоз
 const pierPic=img('{{img:pier}}'); // деревенские мостки, вид сверху
 const stumpPic=img('{{img:stump}}'),stumpSnowPic=img('{{img:stump_snow}}'); // гнилые пни в болоте (картинки игрока), второй под снегом
 const flyPic=img('{{img:flyicon}}');   // значок «взлететь» (картинка игрока)
-const frozenPic=img('{{img:frozen}}'); // замёрзший селезень на экране конца (картинка игрока)
-const frozenDuck=img('{{img:duck_brown_frozen}}'); // замёрзшая бурая утка
+const frozenDrake=img('{{img:drake_frozen}}'),frozenDuck=img('{{img:duck_brown_frozen}}'); // замёрзшие селезень и утка на экране конца (картинки игрока)
 const logPic=img('{{img:log}}');     // бревно (картинка игрока)
 const printPic=img('{{img:print}}'); // след утиной лапки
 const housePic=img('{{img:house}}'); // деревенский дом, вид сверху

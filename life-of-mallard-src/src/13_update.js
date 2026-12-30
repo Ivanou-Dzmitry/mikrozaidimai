@@ -36,6 +36,16 @@ function update(dt){
    const n=S.wetTop>=WET.need?Math.min(WET.bonus,100-S.energy):0;S.wetTop=0;
    if(n>=1){S.energy+=n;boost(n);sfx('happy')}say(n>=1?'Dry and rested! More energy':'Feathers are dry')}}
 }
+/** обмен теплом: у игрока здоровья на донышке - самка (или утята) понемногу отдают своё, пока игрок не поднимется до SHARE.to или у них не останется SHARE.keep */
+const SHARE={at:10,to:30,keep:10,speed:4};
+function shareWarmth(dt){
+ const her=S.skin,have=her?S.mhp:S.kfed; // у утят вместо здоровья сытость
+ if(!S.kids||have<=SHARE.keep){S.share=0;return}
+ if(!S.share){if(S.hp>SHARE.at)return;S.share=1;S.shareT=0;say(her?'She shares her warmth':'Ducklings share their warmth')}
+ const n=Math.min(SHARE.speed*dt,have-SHARE.keep,SHARE.to-S.hp);if(n<=0){S.share=0;return}
+ S.hp+=n;if(her)S.mhp-=n;else S.kfed-=n;
+ if((S.shareT-=dt)<=0){S.shareT=.7;const p=kidPos(0,S.x,dy());hearts(p.x,p.y-10,2)}
+}
 /** погода, расход здоровья и сытости. false — партия окончена */
 function updateVitals(dt){
  if(S.mode==='play'){weather(dt);
@@ -44,6 +54,7 @@ function updateVitals(dt){
   // утята тоже голодают; голодный отстаёт по одному
   if(S.kids){S.kfed=Math.max(0,S.kfed-(.7+.2*S.kids)*(1+.6*cold())*spendB()*dt);
    if(S.kfed>0)S.leave=0;else if((S.leave+=dt)>7){S.leave=0;S.kids--;const o=make('kid');o.x=water_(S.x+(Math.random()<.5?-60:60),dy()+110,22);o.y=dy()+110;o.cd=S.t+6;S.list.push(o);say(S.skin?'She is hungry and fell behind':'A hungry duckling fell behind')}}
+  shareWarmth(dt);
   if(S.hp<=0){S.hp=0;S.mode='over';S.overAt=S.t;S.dive=0;main=null;jx=jy=0;return false}}
  return true
 }

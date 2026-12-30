@@ -170,7 +170,7 @@ function seams(side,put){
 function rockArt(x,y,r,kind){
  const n=Math.round(r*37),pic=kind==='snow'?rockSnowPic:kind==='water'?rockWaterPic:hash(n+9)<.5?rockPic:rockPic2;if(!pic.width)return;
  const w=r*2.17*(.94+hash(n)*.14),h=w*.75*(.92+hash(n+5)*.16);
- g.drawImage(pic,x-w/2,y+r*.74-h,w,h)
+ g.save();g.translate(x,0);if(hash(n+3)<.5)g.scale(-1,1);g.drawImage(pic,-w/2,y+r*.74-h,w,h);g.restore() // половина зеркально, чтобы не повторялись
 }
 /** камень в воде: на картинке отмечен уровень воды (WET высоты кадра), по нему расходятся круги */
 function waterStone(x,y,r,ring=true){ // у мелких камней рядом кругов нет, чтобы не рябило
@@ -229,10 +229,12 @@ function banks(){
   const far=[-OY-260,H+OY+260];
   lumps((x,y,r)=>(x<W/2?0:1)===side&&onShore(x,y,r)&&kindAt(S.d-y,side)<2&&!yard(S.d-y,side),0,W,...far,put.grid(2)); // кочки вечного снега
   if(S.snow>.02)snowfall(side,E,put);
-  for(const p of apart(items).sort((a,b)=>a.b-b.b)){if(p.b-p.h>H+OY+10||p.b<-OY-10)continue;p.draw();PLANTS.push(p.draw);if(OX>1&&(p.x-p.w*.6<0||p.x+p.w*.6>W))EDGE.push(p.draw)}
+  for(const p of apart(items).filter(p=>!onRapids(p)).sort((a,b)=>a.b-b.b)){if(p.b-p.h>H+OY+10||p.b<-OY-10)continue;p.draw();PLANTS.push(p.draw);if(OX>1&&(p.x-p.w*.6<0||p.x+p.w*.6>W))EDGE.push(p.draw)}
  }
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();houses();g.restore()});
 }
+/** у порога свои валуны: береговые предметы туда не ставим */
+const onRapids=p=>p.x>0&&p.x<W&&S.list.some(o=>o.k==='rapids'&&p.b>o.y-RAPIDS.h*.7&&p.b-p.h<o.y+RAPIDS.h*.7);
 /** кустики не растут друг в друге, камни и сугробы тоже: из двух наложившихся остаётся тот, у кого больше очередь pr.
     Предмет: x середина, b низ, w ширина, h высота. Решает только соседство, поэтому при прокрутке ничего не мигает */
 const overlap=(a,c)=>Math.abs(a.x-c.x)<(a.w+c.w)*.42&&Math.min(a.b,c.b)-Math.max(a.b-a.h,c.b-c.h)>6;
@@ -253,12 +255,12 @@ function bankPut(list,side){
    if(snowy&&k){const w=200+q*48,v=d<0?d:fitShore(d,w,e,.52);if(v!==null){sprite(snowPics[1],X(v),b,w,rank??5,flip,a);return}}
    const w=128+q*40,v=d<0?d:fitShore(d,w,e,.4);if(v===null)return;
    sprite(snowy?snowPics[0]:grassPics[k],X(v),b,w,rank??(snowy?4.5:3),flip,a)},
-  stone(_,b,d,e,q,snowy){const w=128+q*32,r=w/2.17,v=d<0?d:fitShore(d,w,e,.5);if(v===null)return;const x=X(v);
+  stone(_,b,d,e,q,snowy){const w=84+q*30,r=w/2.17,v=d<0?d:fitShore(d,w,e,.5);if(v===null)return;const x=X(v);
    add(x,b+r*.74,w,w*.75,4,()=>rockArt(x,b,r,snowy||S.snow>.5?'snow':undefined))},
   lump(_,y,d,e,q,rank=2,seed,al=one){const r=9+q*39,w=lumpW(r),v=d<0?d:fitShore(d,w,e,.44);if(v===null)return;const x=X(v),h=w*.36;
    add(x,y+h*.5,w,h,rank,()=>{const was=g.globalAlpha;g.globalAlpha*=al();snowLump(x,y,r,seed,.55,q<.5?-1:1);g.globalAlpha=was})},
   /** для сетки кочек lumps(): предмет уже с местом, остаётся записать */
-  grid(rank,al=one){return(x,y,r,n,sq,flip,turn)=>{const w=lumpW(r),h=w*.36;add(x,y+h*.5,w,h,rank,()=>{const was=g.globalAlpha;g.globalAlpha*=al();snowLump(x,y,r,n,sq,flip,turn);g.globalAlpha=was})}}}}
+  grid(rank,al=one){return(x,y,r,n,sq,flip)=>{const w=lumpW(r),h=w*.36;add(x,y+h*.5,w,h,rank,()=>{const was=g.globalAlpha;g.globalAlpha*=al();snowLump(x,y,r,n,sq,flip);g.globalAlpha=was})}}}}
 /** что появляется на берегу только в снегопад: сугробы и кустики; очередь ниже постоянных предметов */
 function snowfall(side,E,put){
  const al=()=>Math.min(1,S.snow*.92),far=[-OY-260,H+OY+260];

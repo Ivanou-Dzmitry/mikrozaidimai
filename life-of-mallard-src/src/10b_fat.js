@@ -29,7 +29,7 @@ function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,F
  fatButton(r,'+ Health · Use '+n+' fat',UI.mint,19)}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
- const pic=S.skin?frozenPic:frozenDuck;
+ const pic=S.skin?frozenDrake:frozenDuck;
  if(pic.width){const w=273,h=w*pic.height/pic.width,full=390*pic.height/pic.width;g.drawImage(pic,(W-w)/2,172+(full-h)/2,w,h)}
  ink(S.skin?'The drake froze':'The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
  const who=S.skin?'him':'her'; // игрок за селезня - «его», за утку - «её»

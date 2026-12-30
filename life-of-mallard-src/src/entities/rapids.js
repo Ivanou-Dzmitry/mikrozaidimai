@@ -30,7 +30,13 @@ class Rapids extends Entity {
   drawRocks(){
     const{y}=this,w=S.d-y,L=edgeL(w),R=W-edgeR(w);
     const snow=S.snow>.5?'snow':undefined;
-    for(let i=0;i<9;i++){const side=i%2,x=side?R+4+hash(i)*(W-R-12):L-4-hash(i)*(L-12);rockArt(x,y+(hash(i*3+1)-.5)*RAPIDS.h*.9,15+hash(i*7)*12,snow)}
-    for(let i=0;i<3;i++)waterStone(L+(R-L)*(.2+i*.3+hash(i+w)*.08),y-RAPIDS.h*.42+hash(i*13)*14,9+hash(i*5)*5);
+    // на берегу по два-три валуна разного размера, целиком внутри поля: край их не режет
+    for(const side of[0,1]){const e=side?W-R:L;
+      [20,34,26].forEach((base,i)=>{const h=k=>hash(Math.round(w)+i*17+side*5+k),r=base*(.85+h(1)*.3),min=r*1.2,max=e-r*.7;if(max<min)return;
+        const x=min+h(2)*(max-min);rockArt(side?W-x:x,y+(i-1)*44+(h(3)-.5)*12,r,snow)})}
+    // в струе камни разные и стоят неровно
+    const turn=Math.floor(hash(Math.round(w))*3);
+    for(let i=0;i<3;i++){const h=k=>hash(Math.round(w)*3+i*13+k);
+      waterStone(L+(R-L)*([.12,.4,.74][i]+h(1)*.14),y-RAPIDS.h*.4+(h(2)-.5)*36,[15,27,20][(i+turn)%3]*(.9+h(3)*.2))}
     label('Rapids',Math.max(40,Math.min(W-40,this.x)),y+RAPIDS.h/2+22)}
 }

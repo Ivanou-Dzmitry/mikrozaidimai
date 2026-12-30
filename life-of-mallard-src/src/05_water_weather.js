@@ -95,9 +95,10 @@ const buried=()=>S.snow>.5;
 /** ширина кочки на экране: мелких не бывает, от 128 до 200; rx задаёт только разброс */
 const lumpW=rx=>128+72*Math.max(0,Math.min(1,(rx-9)/39));
 /** снежная кочка шириной lumpW(rx) с серединой в (x, y); seed - у какой из них торчит колосок (без seed - ни у какой) */
-function snowLump(x,y,rx,seed,squash=.55,flip=1,turn=0){const im=seed!==undefined&&hash(seed*31+7)<.16?snowMoundGrass:snowMound;if(!im.width)return;
+function snowLump(x,y,rx,seed,squash=.55,flip=1){ // кочка всегда стоит ровно, без поворота
+ const im=seed!==undefined&&hash(seed*31+7)<.16?snowMoundGrass:snowMound;if(!im.width)return;
   const w=lumpW(rx),h=im.height*w/im.width*Math.max(.8,Math.min(1.15,squash/.55)); // картинка автора вид сбоку: сплющивать сильно нельзя, тень у неё своя
-  g.save();g.translate(x,y+h*.5);g.rotate(turn);g.scale(flip,1);g.drawImage(im,-w/2,-h,w,h);g.restore()}
+  g.save();g.translate(x,y+h*.5);g.scale(flip,1);g.drawImage(im,-w/2,-h,w,h);g.restore()}
 /** все кочки на снегу стоят в узлах одной сетки, привязанной к реке, поэтому не наезжают друг на друга.
     ok(x, y, r) говорит, есть ли в этом месте место для кочки с полушириной r; кто бы ни рисовал, кочка в узле одна и та же */
 const LUMP={w:260,h:190,chance:.6}; // кочки крупные и редкие
@@ -107,7 +108,7 @@ function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY,put){ // put: не рисова�
   // разная ширина и пухлость; R полуширина на экране
   const q=hash(n+1),r=9+q*39,sq=.45+hash(n+8)*.18,R=lumpW(r)/2,gx=LUMP.w-R*2-4,gy=LUMP.h-R*.85,x=(i+.5)*LUMP.w+(hash(n+2)-.5)*Math.max(0,gx),y=S.d-(j+.5)*LUMP.h+(hash(n+3)-.5)*Math.max(0,gy);
   if(!ok(x,y,R))continue;
-  const flip=hash(n+9)<.5?-1:1;(put||snowLump)(x,y,r,n,sq,flip,(hash(n+4)-.5)*.3)}}
+  const flip=hash(n+9)<.5?-1:1;(put||snowLump)(x,y,r,n,sq,flip)}}
 /** кочка помещается на берегу (сторона любая) целиком, вне воды */
 const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.85<edgeL(w)||x-r*.85>W-edgeR(w))};
 function mound(x,y){snowLump(x,y+1,9)}
