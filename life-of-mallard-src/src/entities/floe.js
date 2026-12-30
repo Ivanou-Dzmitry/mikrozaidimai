@@ -5,11 +5,9 @@ const ICEDRIFT={speed:[10,32],row:105,r:[24,92]};
 function packFloe(x,y,r){
  const o=make('floe');o.x=x;o.y=y;o.r=r;o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
  o.spin=rnd(.015,.07)*(Math.random()<.5?-1:1);
- const n=5+Math.floor(rnd(0,5));o.v=[];for(let i=0;i<n;i++)o.v.push([(i+rnd(-.36,.36))/n*Math.PI*2,rnd(.78,1.14)]);
- o.snow=[];for(let i=0;i<(r>30?3:1);i++)o.snow.push([rnd(-.5,.5),rnd(-.5,.5),rnd(.12,.32)]);
  S.list.push(o);return o
 }
-/** ряд льдин от берега до берега, потом льдины поменьше в просветах и крошка */
+/** ряд льдин от берега до берега, потом льдины поменьше в просветах; мелкой крошки нет */
 function iceRow(y){
  const L=edgeL(S.d-y),R=W-edgeR(S.d-y),big=S.list.filter(q=>q.k==='floe'&&q.solid),[r0,r1]=ICEDRIFT.r;
  // совсем маленькие не ставим: их много, и телефон тормозит
@@ -17,7 +15,6 @@ function iceRow(y){
   if(r<r0*1.15)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
  for(let x=L-20;x<R+10;){const r=rnd(42,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
  for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(34,52));
- for(let i=0;i<4;i++)packFloe(rnd(L+12,R-12),y+rnd(-60,60),rnd(5,12));
 }
 /** движение и столкновения ледохода; новые ряды подходят сверху, даже когда утка стоит */
 function iceStep(dt){
@@ -43,34 +40,11 @@ function iceStep(dt){
   // упёрлась сверху: уходит вбок, а не копится перед островком
   if(dy<0)a.vx+=Math.sign(dx)*30*dt}
 }
-/** Рисует льдину по описанию {x,y,r,a,jag,p}. Используется и для кусков ледяного поля. */
-function drawFloeShape(o){
- const n=o.p.length,pts=k=>o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[o.x+Math.cos(a)*o.r*q*k,o.y+Math.sin(a)*o.r*q*k*.78]});
- const path=(P,dy)=>{g.beginPath();if(o.jag)P.forEach(p=>g.lineTo(p[0],p[1]+dy));else{const m=(i)=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2+dy];g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(P[i][0],P[i][1]+dy,...m(i))}g.closePath()};
- const P=pts(1);
- g.fillStyle='rgba(4,28,45,.25)';path(P,11);g.fill();
- g.fillStyle='#6fb4c9';for(let d=7;d>0;d-=1.5){path(P,d);g.fill()}
- g.fillStyle='#bfe6f1';path(P,0);g.fill();
- g.fillStyle='#d6f0f8';path(pts(.76),-1);g.fill();
- g.fillStyle='#e9f8fc';path(pts(.5),-2);g.fill();
-}
-/** Льдина ледохода: плоская, угловатая, в снегу, с голубоватым краем. */
-function drawPackFloe(o){
- const P=k=>o.v.map(([t,q])=>[o.x+Math.cos(o.a+t)*o.r*q*k,o.y+Math.sin(o.a+t)*o.r*q*k*.78]);
- const path=(p,dy)=>{g.beginPath();p.forEach(v=>g.lineTo(v[0],v[1]+dy));g.closePath()};
- const top=P(1),th=Math.min(10,2+o.r*.11);
- g.lineJoin='round';
- g.fillStyle='rgba(150,200,215,.16)';path(P(1.12),th*.6);g.fill();
- g.fillStyle='#7f9db4';path(top,th);g.fill();
- g.fillStyle='#b9cfdd';path(top,th*.5);g.fill();
- g.fillStyle='#e7eef4';path(top,0);g.fill();g.strokeStyle='#f8fbfd';g.lineWidth=1.5;g.stroke();
- if(o.r<18)return;
- g.fillStyle='#f4f8fb';path(P(.78),-1.5);g.fill();
- const c=Math.cos(o.a),n=Math.sin(o.a);
- for(const[x,y,r]of o.snow){const px=o.x+(x*c-y*n)*o.r,py=o.y+(x*n+y*c)*o.r*.78;
-  g.fillStyle='rgba(150,175,198,.22)';g.beginPath();g.ellipse(px+2,py+2,r*o.r,r*o.r*.5,0,0,7);g.fill();
-  g.fillStyle='#fdfeff';g.beginPath();g.ellipse(px,py-1,r*o.r,r*o.r*.5,0,0,7);g.fill()}
-}
+/** Льдина из картинки игрока: верх кадра ложится на овал r × .78r, толщина свисает ниже. Крутить нельзя (толщина всегда снизу),
+    поэтому только покачивается; у каждой свои зеркало, размер, высота и прозрачность */
+function floeArt({x,y,r,a}){if(!floePic.width)return;
+ const n=Math.round(r*997),k=2*r/242*(.98+hash(n)*.1),ky=k*(.92+hash(n+3)*.16);
+ g.save();g.translate(x,y);g.rotate(Math.sin(a)*.12);g.scale(hash(n+1)<.5?-k:k,ky);g.globalAlpha*=.9+hash(n+2)*.1;g.drawImage(floePic,-127.5,-116);g.restore()}
 /** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
 const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200,rapid:3}; // rapid: во сколько раз быстрее в водяном рукаве развилки
 /** доносит сверху новые льдины, пока на экране их меньше нормы (и когда утка стоит тоже) */
@@ -83,25 +57,11 @@ function floeStream(){
  const f=S.list.find(q=>q.k==='fork'&&o.y>q.y&&o.y<q.y+q.h); // у развилки льдина входит сразу в водяной рукав
  if(f){o.x=f.arm(1-f.ice)+rnd(-30,30);S.list.push(o)}else add_(o)
 }
-/** городская «блинчатая» льдина: мутный тонкий лёд в середине и пушистый белый валик по краю */
-function drawPancake(o){
- const r=o.r,sq=.72,at=(t,k)=>[o.x+Math.cos(o.a+t)*r*k,o.y+Math.sin(o.a+t)*r*k*sq];
- const ring=(k,dx,dy)=>{g.beginPath();o.rim.forEach(q=>{const p=at(q.t,q.k*k);g.lineTo(p[0]+dx,p[1]+dy)});g.closePath()};
- g.fillStyle='rgba(2,10,20,.3)';ring(1.05,3,8);g.fill();
- g.fillStyle=`rgba(${o.ice},${o.clear})`;ring(.98,0,0);g.fill();
- g.lineJoin='round';g.strokeStyle='rgba(205,222,234,.9)';g.lineWidth=r*.17;ring(.9,0,0);g.stroke(); // сплошной валик под комочками
- for(const q of o.rim){const[x,y]=at(q.t,q.k*.9);oval(x,y+2,r*q.s,r*q.s*sq,'rgba(120,150,175,.75)');oval(x,y,r*q.s,r*q.s*sq*.85,`rgba(232,241,248,${q.al})`)}
- for(const[t,k,s]of o.flecks){const[x,y]=at(t,k);oval(x,y,s,s*sq,'rgba(236,244,250,.55)')}
-}
 /** Отдельная льдина. */
 class Floe extends Entity {
   init(){
 const o=this;
-{o.r=rnd(26,48);o.jag=Math.random()<.5;o.p=[];for(let i=0;i<7;i++)o.p.push(rnd(.9,1.08));o.r*=1.15;o.a=rnd(0,6);o.dx=rnd(-6,6)}
-// вид городской льдины: у каждой свои размер валика, цвет середины и крошка
-o.ice=['104,122,134','120,130,124','140,150,158','116,116,102'][Math.random()*4|0];o.clear=rnd(.7,.92);
-o.rim=Array.from({length:22},(_,i)=>({t:(i+rnd(-.3,.3))/22*Math.PI*2,k:rnd(.9,1.08),s:rnd(.09,.18),al:rnd(.8,1)}));
-o.flecks=Array.from({length:3+(Math.random()*6|0)},()=>[rnd(0,6.28),rnd(.1,.65),rnd(1,3.5)]);
+{o.r=rnd(26,48)*1.15;o.a=rnd(0,6);o.dx=rnd(-6,6)}
 o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   }
   /** льдины ледохода сами плывут навстречу, каждая со своей скоростью, и медленно кружатся */
@@ -146,6 +106,6 @@ if(!S.dive&&near(o.r+22)||S.dive<=0&&near(o.r+22)){const e=o.x-S.x||1;o.x+=Math.
   }
   drawFloating(){
 const o=this;
-if(o.drift)drawPackFloe(o);else if(o.rim&&townAt(S.d-o.y)>.5)drawPancake(o);else drawFloeShape(o)
+floeArt(o)
   }
 }

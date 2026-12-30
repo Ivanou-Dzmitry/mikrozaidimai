@@ -40,8 +40,6 @@ function callRings(x,y,k,seed,col,strong=.55,line=1,fill=0,count=3){
 function isleShape(o,r,k,dy0,col){const n=o.p.length,P=o.p.map((q,i)=>{const a=o.a+i/n*Math.PI*2;return[o.x+Math.cos(a)*r*q*k,o.y+Math.sin(a)*r*q*k*.78+dy0]}),
  m=i=>[(P[i][0]+P[(i+1)%n][0])/2,(P[i][1]+P[(i+1)%n][1])/2];
  g.fillStyle=col;g.beginPath();g.moveTo(...m(n-1));for(let i=0;i<n;i++)g.quadraticCurveTo(...P[i],...m(i));g.closePath();g.fill()}
-/** земляной островок с травой: тот же неровный контур, что у льдины */
-function earthIsle(o,r){isleShape(o,r,1.04,11,'rgba(4,28,45,.28)');isleShape(o,r,1,6,'#5c4a2e');isleShape(o,r,1,0,'#8a9a52');isleShape(o,r,.82,-2,'#6f9450');isleShape(o,r,.5,-3,'#7ea65a')}
 /** контур островка гнезда в долях r: левый край прямой и уходит в берег, со стороны реки круглый */
 const DOCK=[[-.3,-.78],[.0,-.78],[.45,-.62,.2,-.76],[.75,-.55],[1.06,0,1.02,-.3],[1,.3],[.62,.68,.9,.46],[.2,.74],[-.45,.8],[-1,.56,-.92,.82]];
 function dockShape(o,r,dir,k,dy0,col){const X=v=>o.x+dir*v*r*k,Y=v=>o.y+v*r*k+dy0,bank=o.x-dir*(r+90);
@@ -69,7 +67,7 @@ const onLand=(x,y)=>onIce(x,y)||onBank(x,y)||onIsle(x,y);
 class Isle extends Entity {
   init(){
 const o=this;
-o.r=rnd(54,66);o.a=rnd(0,6);o.jag=false;o.p=[];for(let i=0;i<9;i++)o.p.push(rnd(.84,1.12));
+o.r=rnd(54,66);o.a=rnd(0,6);o.p=[];for(let i=0;i<9;i++)o.p.push(rnd(.84,1.12));
   }
   place(w){
 const o=this;
@@ -80,20 +78,10 @@ const o=this;
 if(inIsle(o,S.x,y))S.isle=1;
   }
   drawIsland(){
-const o=this,{x,y,r}=o,n=o.p.length;
-// городской: бетонная тумба с ровными гранями и болтами
-if(o.look==='concrete'){const oct=(k,dy0,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;g.lineTo(x+Math.cos(a)*r*k*1.06,y+Math.sin(a)*r*k*.8+dy0)}g.closePath();g.fill()};
- oct(1.05,13,'rgba(4,28,45,.3)');oct(1,8,'#5d636a');oct(1,0,'#b9bcc0');oct(.8,-1,'#a4a7ab');
- for(const s of[-1,1])for(const t of[-1,1])oval(x+s*r*.66,y+t*r*.46,4,3.4,'#5d636a');
- if(S.snow>.02){g.globalAlpha=S.snow*.8;oct(.6,-2,'#f7fbfd');g.globalAlpha=1}return}
-// на ледоходе: толстая вмёрзшая льдина с сугробом, стоит на месте
-if(o.look==='ice'){isleShape(o,r,1.06,13,'rgba(4,28,45,.3)');isleShape(o,r,1,9,'#4f93ad');isleShape(o,r,1,0,'#bfe0ee');isleShape(o,r,.82,-2,'#dcf0f8');isleShape(o,r,.45,-6,'#f7fbfd');
- g.strokeStyle='rgba(79,147,173,.6)';g.lineWidth=2;g.beginPath();g.moveTo(x-r*.7,y+r*.1);g.lineTo(x-r*.3,y+r*.28);g.lineTo(x-r*.05,y+r*.55);g.stroke();return}
-earthIsle(o,r);
-// в снегопад островок припорашивает; снег лежит под кустиками
-snowCap(o,r);
-// один-два пучка по краям, середина свободна для утки
-for(const [dx,dy0,h] of [[-.5,-.15,12],[.5,.25,11]].slice(0,1+Math.floor(o.a)%2))tuft(x+dx*r,y+dy0*r*.78,h,1.1);
+const o=this,{x,y,r}=o;
+// картинка игрока под вид островка: город, ледоход или земля; (cx, cy) середина верхней площадки в кадре 256x256
+const[pic,cx,cy]=o.look==='concrete'?[isleConcretePic,128,118]:o.look==='ice'?[isleIcePic,127,125]:[isleEarthPic,127,144];if(!pic.width)return;
+const k=2*r*1.08/250;g.save();g.translate(x,y);g.scale(o.a<3&&o.look!=='concrete'?-k:k,k);g.drawImage(pic,-cx,-cy);g.restore()
   }
 }
 /** Мостик над рекой. В городе это широкий дорожный мост с машинами: под ним плывёшь вслепую. */

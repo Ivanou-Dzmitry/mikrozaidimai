@@ -111,8 +111,8 @@ const s=this;
  g.restore();
  // кромки прохода
  if(cut)for(const k of[-1,1])for(const [col,w,off] of[['#6fb4c9',9,0],['#f4fbff',5,k*3]]){g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.beginPath();for(const [x,y] of cut)g.lineTo(x+k*CHANNEL.width/2+off,y);g.stroke()}
- for(const q of s.loose){g.globalAlpha=Math.min(1,(190-q.dy)/50);drawFloeShape({...q,y:s.y+s.h+22+q.dy});g.globalAlpha=1}
- for(const q of s.pile)drawFloeShape({...q,y:s.y+q.dy});
+ for(const q of s.loose){g.globalAlpha=Math.min(1,(190-q.dy)/50);floeArt({...q,y:s.y+s.h+22+q.dy});g.globalAlpha=1}
+ for(const q of s.pile)floeArt({...q,y:s.y+q.dy});
   }
   drawMounds(){
 const o=this;

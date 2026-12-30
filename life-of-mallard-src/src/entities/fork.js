@@ -6,7 +6,7 @@ class Rock extends Stump {
   drawFloating(){
     const{x,y,r,a}=this,d=this.side?1:-1;
     for(const[dx,dy_,k]of[[0,0,1],[d*.95,.45,.62],[-d*.7,.6,.45]]){const cx=x+dx*r,cy=y+dy_*r,q=r*k;
-      oval(cx+3,cy+q*.35,q*1.1,q*.7,'rgba(4,28,45,.3)');rockArt(cx,cy,q)}
+      waterStone(cx,cy,q,k===1)}
   }
 }
 /** h: длина развилки, half: полуширина острова; рукав с водой быстрее (speed), по льду дольше (walk), зато там корм сытнее */
@@ -106,8 +106,8 @@ class Fork extends Entity {
 }
 /** камень в струе, рядом два мелких; (ux) с какой стороны мелкий. Пены нет: обтекание показывают струи */
 function boulder({x,y:cy,r},n,ux,uy){
-  oval(x+3,cy+r*.24,r*1.02,r*.72,'rgba(4,28,45,.35)');rockArt(x,cy,r);
-  for(const[sx,sy,k]of[[.8,.42,.42],[-.45,.56,.3]]){const px=x+sx*r*(ux||1),py=cy+sy*r,q=r*k;oval(px,py+q*.2,q,q*.7,'rgba(4,28,45,.35)');rockArt(px,py,q)}
+  waterStone(x,cy,r);
+  for(const[sx,sy,k]of[[.8,.42,.42],[-.45,.56,.3]]){const px=x+sx*r*(ux||1),py=cy+sy*r,q=r*k;waterStone(px,py,q,false)}
 }
 /** размеры рыбок: от мальков до крупных */
 const FISH=[1.25,.6,.95,.5,1.1,.75,.55];

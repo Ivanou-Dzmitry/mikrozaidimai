@@ -16,14 +16,17 @@ const TRACKS=[
   {name:'Hare',pic:img('{{img:trk_hare}}'),tip:'A long wide foot, a snowshoe.',
     fact:['Some hares turn white','to hide in the snow.']},
   {name:'Crow',pic:img('{{img:trk_crow}}'),tip:'Three toes forward, one back.',
-    fact:['On winter nights crows sleep','together in big flocks.']}];
+    fact:['On winter nights crows sleep','together in big flocks.']},
+  {name:'Human',pic:img('{{img:trk_human}}'),tip:'Five toes and a round heel.',
+    fact:['Some brave people swim','in ice holes in winter.']},
+  {name:'Boot',pic:img('{{img:trk_boot}}'),tip:'A smooth sole and a heel.',
+    fact:['People wear warm boots','to walk on the snow.']}];
 /** как часто следы на берегу: расстояние между ними, примерно четыре экрана */
 const TRACK_GAP=[2600,3400];
-/** цепочка неясных следов вверх от точки (x, y); каждый чуть разный, seed держит его неизменным */
+/** цепочка следов вверх от точки (x, y): та же лапа, что на значке; левые и правые чуть развёрнуты наружу, каждый по-своему, seed держит его неизменным */
 function trail(x,y,seed,xAt){ // xAt: если следы идут вдоль изгиба берега
-  for(let i=0;i<7;i++){const h=k=>hash(seed+i*13+k),py=y+54-i*18+(h(2)-.5)*5,px=(xAt?xAt(py):x)+(i%2?9:-9)+(h(1)-.5)*6,r=5+h(3)*1.8;
-    g.globalAlpha=.65+h(4)*.3;oval(px,py,r*.85,r,'#6f869d');for(const s of[-1,0,1])oval(px+s*r*.8,py-r*1.15-(s?0:2),r*.32,r*.36,'#6f869d')}
-  g.globalAlpha=1}
+  for(let i=0;i<7;i++){const h=k=>hash(seed+i*13+k),py=y+54-i*18+(h(2)-.5)*5,side=i%2?1:-1,px=(xAt?xAt(py):x)+side*9+(h(1)-.5)*6,s=.8+h(3)*.18;
+    g.save();g.globalAlpha=.65+h(4)*.3;g.translate(px,py);g.rotate((side*25+(h(5)-.5)*10)*Math.PI/180);g.scale(s,s);g.translate(-12,-12);g.fillStyle='#6f869d';PETS_ICON&&g.fill(PETS_ICON);g.restore()}}
 /** где сейчас кнопка «?» у объекта o */
 const askSpot=o=>({x:Math.max(44,Math.min(W-44,o.askX)),y:o.askY-86});
 /** значок лапы: «Pets» из Google Material Icons (поле 24 на 24) */
@@ -77,12 +80,13 @@ function quizTap(hit){const q=S.quiz;
   else if(hit(quizOk(q)))S.quiz=null}
 function quizScreen(){const q=S.quiz,t=TRACKS[q.a],done=q.pick!==null,right=q.pick===q.a;
   g.fillStyle='rgba(30,70,100,.75)';fillAll();card(62,200,W-124,quizH(q),28);
-  ink('Whose track?',W/2,248,28,UI.ink,800);
-  rr(175,266,190,200,20,'#eef6fa');
-  if(t.pic.width){const k=Math.min(140/t.pic.width,158/t.pic.height),w=t.pic.width*k,h=t.pic.height*k;g.drawImage(t.pic,(W-w)/2,366-h/2,w,h)}
+  ink('Whose track?',W/2,244,28,UI.ink,800);
+  if(!done)ink('Guess it and get +'+FAT.quiz+' fat!',W/2,272,17,UI.soft,700);
+  rr(175,284,190,190,20,'#eef6fa');
+  if(t.pic.width){const k=Math.min(140/t.pic.width,154/t.pic.height),w=t.pic.width*k,h=t.pic.height*k;g.drawImage(t.pic,(W-w)/2,379-h/2,w,h)}
   if(done)ink(t.tip,W/2,498,16,UI.soft,700);
   ANSWERS.forEach((r,i)=>{const n=q.opts[i];button(r,TRACKS[n].name,!done?UI.track:n===q.a?UI.mint:n===q.pick?UI.coral:UI.track,21)});
-  if(!done){iconButton(QUIZSKIP,'close','Skip',UI.track,19);return}
+  if(!done){iconButton(QUIZSKIP,'close','Skip',UI.coral,19);return}
   ink(right?'Yes! +'+FAT.quiz+' fat':'It was a '+t.name.toLowerCase()+'.',W/2,656,20,right?'#3f8f62':UI.ink,800);
   if(right){rr(84,672,372,74,16,'#eef6fa');t.fact.forEach((line,i)=>ink(line,W/2,702+i*27,19,UI.ink,700))}
   iconButton(quizOk(q),'check','OK',UI.mint,20)

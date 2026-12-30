@@ -142,7 +142,7 @@ function updatePose(dt,step,v,px){
  const side=(S.x-px)/(dt||.016),still=Math.abs(side)<12&&v<5,
   turn=S.walk?(still?S.tilt:Math.atan2(side,v)):Math.max(-.26,Math.min(.26,(S.tx-S.x)*.01));
  S.tilt+=(turn-S.tilt)*Math.min(1,dt*(S.walk?11:6));
- wakeUpdate(dt,step,v);
+ wakeUpdate(dt,step,v,!still);
  S.tilts.unshift(S.tilt);S.trail.unshift(S.x);S.tilts.length=Math.min(S.tilts.length,200);S.trail.length=Math.min(S.trail.length,200);
 }
 /** всё, что может навредить утке и тем, кто с ней */

@@ -3,6 +3,8 @@ const img=src=>{const i=new Image();i.src='data:image/webp;base64,'+src;return i
 const som=img('{{img:som}}'); // сом
 const snowMound=img('{{img:mound}}'),snowMoundGrass=img('{{img:mound_grass}}'); // снежные кочки (картинки игрока), вторая - с колоском
 const iceHole=img('{{img:icehole}}'); // круглая лунка в снежном кольце (картинка игрока)
+const floePic=img('{{img:floe}}'),isleIcePic=img('{{img:isle_ice}}'); // льдина и ледяной островок (картинки игрока, кадр 256x256)
+const isleEarthPic=img('{{img:isle_earth}}'),isleConcretePic=img('{{img:isle_concrete}}'); // земляной островок с травой и городская тумба
 const iceSlide=img('{{img:iceslide}}'); // ледяная дорожка со снежными краями и следами лапок (картинка игрока)
 const frostPic=img('{{img:frost}}'); // изморозь в углу (картинка игрока), корень веток внизу слева
 const eggs=img('{{img:eggs}}'); // гнездо с яйцами
@@ -22,7 +24,7 @@ const logoPic=img('{{img:logo}}');
 const algaePic=img('{{img:algae}}');
 const snailPic=img('{{img:snail}}');
 const wormPic=img('{{img:worm}}');
-const rockPic=img('{{img:rock}}'),rockPic2=img('{{img:rock02}}');
+const rockPic=img('{{img:rock}}'),rockPic2=img('{{img:rock02}}'),rockSnowPic=img('{{img:rock_snow}}'),rockWaterPic=img('{{img:rock_water}}'); // камни игрока: кадр 128x96, низ камня - низ кадра
 const seedPic=img('{{img:seed}}');
 const nestIcon=img('{{img:nest_icon}}');
 const peaGrain=img('{{img:pea_grain}}');
@@ -33,7 +35,7 @@ const snowPics=[img('{{img:grass_snow}}'),img('{{img:cattail_snow}}')]; // тр�
 const tuftPic=img('{{img:tuft_water}}'),tuftSmall=img('{{img:tuft_water_small}}'); // пучок в воде: здесь ищут корм; маленький - уже обысканный
 const cattail=img('{{img:cattail}}'); // рогоз
 const pierPic=img('{{img:pier}}'); // деревенские мостки, вид сверху
-const stumpPic=img('{{img:stump}}'); // гнилой пень в болоте (картинка игрока)
+const stumpPic=img('{{img:stump}}'),stumpSnowPic=img('{{img:stump_snow}}'); // гнилые пни в болоте (картинки игрока), второй под снегом
 const flyPic=img('{{img:flyicon}}');   // значок «взлететь» (картинка игрока)
 const frozenPic=img('{{img:frozen}}'); // замёрзший селезень на экране конца (картинка игрока)
 const frozenDuck=img('{{img:duck_brown_frozen}}'); // замёрзшая бурая утка

@@ -29,8 +29,8 @@ class Rapids extends Entity {
   /** мокрые серые валуны: у берегов и пара в струе */
   drawRocks(){
     const{y}=this,w=S.d-y,L=edgeL(w),R=W-edgeR(w);
-    const rock=(x,yy,r,i)=>{oval(x+3,yy+r*.4,r*1.15,r*.7,'rgba(4,28,45,.3)');rockArt(x,yy,r);};
-    for(let i=0;i<9;i++){const side=i%2,x=side?R+4+hash(i)*(W-R-12):L-4-hash(i)*(L-12);rock(x,y+(hash(i*3+1)-.5)*RAPIDS.h*.9,15+hash(i*7)*12,i)}
-    for(let i=0;i<3;i++)rock(L+(R-L)*(.2+i*.3+hash(i+w)*.08),y-RAPIDS.h*.42+hash(i*13)*14,9+hash(i*5)*5,i+9);
+    const snow=S.snow>.5?'snow':undefined;
+    for(let i=0;i<9;i++){const side=i%2,x=side?R+4+hash(i)*(W-R-12):L-4-hash(i)*(L-12);rockArt(x,y+(hash(i*3+1)-.5)*RAPIDS.h*.9,15+hash(i*7)*12,snow)}
+    for(let i=0;i<3;i++)waterStone(L+(R-L)*(.2+i*.3+hash(i+w)*.08),y-RAPIDS.h*.42+hash(i*13)*14,9+hash(i*5)*5);
     label('Rapids',Math.max(40,Math.min(W-40,this.x)),y+RAPIDS.h/2+22)}
 }

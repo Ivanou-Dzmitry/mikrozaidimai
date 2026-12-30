@@ -92,36 +92,30 @@ function weather(dt){S.wxt+=dt;if(S.wxt>WX[S.wx].dur){S.wxt=0;S.wx=(S.wx+1)%WX.l
  S.snow=to(S.snow,w.snow*ZONES[zone].snow,.25);S.rain=to(S.rain||0,w.rain||0,.25);S.frost=to(S.frost,w.frost,.25);S.temp=to(S.temp,Math.max(-19,Math.min(-2,w.t+ZONES[zone].warm)),2.5);S.banner=Math.max(0,S.banner-dt)}
 // под глубоким снегом корм на берегу и льду не достать
 const buried=()=>S.snow>.5;
-/** снежная кочка шириной около 2*rx с серединой в (x, y); seed - у какой из них торчит колосок (без seed - ни у какой) */
-function snowLump(x,y,rx,seed,squash=.48,flip=1,turn=0){const im=seed!==undefined&&hash(seed*31+7)<.16?snowMoundGrass:snowMound;if(!im.width)return;
-  const w=rx*2.3,h=im.height*w/im.width*squash;oval(x+3,y+w*.14,w*.42,w*.11*squash/.48,'rgba(120,165,195,.18)');
-  g.save();g.translate(x,y+w*.24);g.rotate(turn);g.scale(flip,1);g.drawImage(im,-w/2,-h,w,h);g.restore()} // squash: от плоской кочки до круглой
+/** ширина кочки на экране: мелких не бывает, от 128 до 200; rx задаёт только разброс */
+const lumpW=rx=>128+72*Math.max(0,Math.min(1,(rx-9)/39));
+/** снежная кочка шириной lumpW(rx) с серединой в (x, y); seed - у какой из них торчит колосок (без seed - ни у какой) */
+function snowLump(x,y,rx,seed,squash=.55,flip=1,turn=0){const im=seed!==undefined&&hash(seed*31+7)<.16?snowMoundGrass:snowMound;if(!im.width)return;
+  const w=lumpW(rx),h=im.height*w/im.width*Math.max(.8,Math.min(1.15,squash/.55)); // картинка автора вид сбоку: сплющивать сильно нельзя, тень у неё своя
+  g.save();g.translate(x,y+h*.5);g.rotate(turn);g.scale(flip,1);g.drawImage(im,-w/2,-h,w,h);g.restore()}
 /** все кочки на снегу стоят в узлах одной сетки, привязанной к реке, поэтому не наезжают друг на друга.
     ok(x, y, r) говорит, есть ли в этом месте место для кочки с полушириной r; кто бы ни рисовал, кочка в узле одна и та же */
-const LUMP={w:150,h:100,chance:.62}; // кочки крупные и редкие
-function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY){
+const LUMP={w:260,h:190,chance:.6}; // кочки крупные и редкие
+function lumps(ok,x0=-OX,x1=W+OX,y0=-OY,y1=H+OY,put){ // put: не рисовать, а отдать в список берега
  for(let j=Math.floor((S.d-y1-LUMP.h)/LUMP.h);j<=(S.d-y0+LUMP.h)/LUMP.h;j++)for(let i=Math.floor(x0/LUMP.w)-1;i<=x1/LUMP.w;i++){
   const n=j*37+i*101;if(hash(n+5)>LUMP.chance)continue;
-  // четыре вида: мелкая, круглая, широкая плоская и кучка из большой с малышами
-  const kind=hash(n+7)*4|0,q=hash(n+1),r=[10+q*9,19+q*11,31+q*15,23+q*9][kind],sq=[.6,.78,.42,.55][kind]+hash(n+8)*.16,
-   R=kind===3?r*1.5:r,gx=LUMP.w-R*2.3-4,gy=LUMP.h-r*2.3*sq-4,x=(i+.5)*LUMP.w+(hash(n+2)-.5)*Math.max(0,gx),y=S.d-(j+.5)*LUMP.h+(hash(n+3)-.5)*Math.max(0,gy);
-  if(OX>1&&x0===0&&(x<R*1.2||x>W-R*1.2))continue; // кочку не режем краем поля
+  // разная ширина и пухлость; R полуширина на экране
+  const q=hash(n+1),r=9+q*39,sq=.45+hash(n+8)*.18,R=lumpW(r)/2,gx=LUMP.w-R*2-4,gy=LUMP.h-R*.85,x=(i+.5)*LUMP.w+(hash(n+2)-.5)*Math.max(0,gx),y=S.d-(j+.5)*LUMP.h+(hash(n+3)-.5)*Math.max(0,gy);
   if(!ok(x,y,R))continue;
-  const flip=hash(n+9)<.5?-1:1;snowLump(x,y,r,n,sq,flip,(hash(n+4)-.5)*.3);
-  if(kind===3){snowLump(x+flip*r*1.05,y+r*.3,r*.45,undefined,.7,-flip);if(q>.45)snowLump(x-flip*r*.95,y+r*.4,r*.3,undefined,.8,flip)}}}
+  const flip=hash(n+9)<.5?-1:1;(put||snowLump)(x,y,r,n,sq,flip,(hash(n+4)-.5)*.3)}}
 /** кочка помещается на берегу (сторона любая) целиком, вне воды */
-const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.75<edgeL(w)||x-r*.75>W-edgeR(w))};
-function mound(x,y){oval(x,y+9,25,11,'rgba(90,140,170,.3)');snowLump(x,y+1,24)}
+const onShore=(x,y,r)=>{const w=S.d-y;return!inSnow(w)&&townAt(w)<.5&&(x+r*.85<edgeL(w)||x-r*.85>W-edgeR(w))};
+function mound(x,y){snowLump(x,y+1,9)}
 function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v,off=S.d%16;g.fillStyle='#f7fbfd';g.beginPath();g.moveTo(X(-OX-60),-20);
   for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(-OX-60),H+32);g.fill();}
- lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
- // кусты после всего снега: порядок земля, снег, куст, утка
+ // кусты и сугробы берега после всего снега: порядок земля, снег, куст, утка
  g.globalAlpha=1;for(const p of PLANTS)p();g.globalAlpha=a*.92; // растения не тонут в снегу и не просвечивают
- for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v;
-  for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
-   if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&!rodSpot(w,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}
-  }
  for(const sh of S.list)if(sh.k==='sheet')lumps((x,y,r)=>y>sh.y+16&&y<sh.y+sh.h-16&&!inChannel(sh,x,y)&&!inChannel(sh,x-r-6,y)&&!inChannel(sh,x+r+6,y)&&
   !sh.holes.some(h=>((x-h.x)/(h.rx*1.9+r*.6))**2+((y-sh.y-h.y)/(h.ry*1.9+r*.4))**2<1)&&x-r>edgeL(S.d-y)&&x+r<W-edgeR(S.d-y),0,W,sh.y,sh.y+sh.h);
  g.globalAlpha=1}
