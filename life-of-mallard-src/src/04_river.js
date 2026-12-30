@@ -83,7 +83,7 @@ function planSlots(lo,hi){const out=[];
 // если на месте дома развилка или залив, чуть сдвигаем его вдоль реки
 const houseShift=(w,side)=>[0,-100,100,-200,200].map(d=>w+d).find(q=>houseOk({w:q,side}))??w;
 const houseList=(lo,hi)=>planSlots(lo-200,hi+200).filter(s=>s.kind==='house').map(s=>{const side=(s.lap+(s.i>0))&1;return{w:houseShift(s.w,side),side,n:s.i}}).filter(h=>h.w>lo&&h.w<=hi);
-const HOUSE={w:160,yard:128,chim:[.24,.03]};
+const HOUSE={w:160,yard:128,chim:[.23,.1]};
 const houseOk=h=>!openNear(h.side,h.w)&&!widen(h.w);
 /** ширина двора у дома в точке w (0 вдали от домов) */
 function yard(w,side){for(const h of houseList(w-291,w+290)){const d=Math.abs(w-h.w);
@@ -105,7 +105,6 @@ function houses(){
   const y=S.d-q.w,side=q.side,n=q.n;if(!houseOk(q))continue;
   const cx=HOUSE.yard-w/2-8,x=side?W-cx:cx;
   g.save();g.translate(x,y);if(!side)g.scale(-1,1); // труба всегда со стороны реки: дымок виден
-  g.fillStyle='rgba(30,55,80,.2)';g.beginPath();g.roundRect(-w/2+12,-h/2+h*.16,w,h*.74,26);g.fill();
   g.drawImage(housePic,-w/2,-h/2,w,h);g.restore();
   // дымок: клубы поднимаются из трубы, растут и тают
   const dir=side?-1:1,sx=x+dir*(.5-HOUSE.chim[0])*w,sy=y+(HOUSE.chim[1]-.5)*h;

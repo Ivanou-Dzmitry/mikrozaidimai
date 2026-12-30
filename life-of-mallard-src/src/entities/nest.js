@@ -27,7 +27,7 @@ for(const q of S.list){if(q.k==='snack'&&near_(q.x,q.y))q.gone=1;if(q.k==='sheet
   visit(){
 const o=this;
  if(S.skin){if(!o.home&&S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');S.kids=0;S.home++;addFat(FAT.mate);this.cheer();Awards.add('mates');o.home=1;S.mateIn=800;S.hold=S.oy;say('She is home! Another one waits upstream')}return}
- if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);this.cheer();Awards.add('kids',n);S.kids=0;S.hold=S.oy;say(n>1?n+' ducklings are safe at home':'A duckling is safe at home')}
+ if(S.kids&&Math.hypot(o.x-S.x,o.y-dy())<100){sfx('happy');const n=S.kids;o.kids+=n;S.home+=n;addFat(n*FAT.kid);this.cheer();Awards.add('kids',n);S.kids=0;S.hold=S.oy;if(n>=6)Awards.add('full');say((n>=6?'Full House!':n>1?n+' ducklings are home':'A duckling is home')+' +'+n*FAT.kid*FAT.rate+' fat')}
   }
   /** радость от гнезда: небольшой прилив сил */
   cheer(){const n=Math.min(NESTBONUS,100-S.energy);if(n>=1){S.energy+=n;boost(n)}}
@@ -46,7 +46,8 @@ g.save();g.translate(o.x,o.y);g.scale(.72,.72);g.translate(-o.x,-o.y);this.drawA
 const o=this,im=S.skin?eggs:nest,w=136; // селезню гнездо с яйцами, бурой утке пустое
  if(im.width){const h=w*im.height/im.width;g.drawImage(im,o.x-w/2,o.y-h/2,w,h)}
  if(!S.skin||o.home)this.sitter(im,w); // у бурой утки гнездо занято всегда, у селезня - когда привёл самку
- if(!S.skin)for(let i=0;i<Math.min(o.kids,8);i++){const a=.35+i*.34;g.save();g.translate(o.x+Math.cos(a)*68,o.y+14+Math.sin(a)*46);g.rotate(Math.sin(S.t*1.5+i*2)*.6);duckling(0,0);g.restore()}
+ // утята по кругу у гнезда, со стороны воды, носом к гнезду; у правого берега зеркально
+ if(!S.skin){const dir=o.side?-1:1;for(let i=0;i<Math.min(o.kids,8);i++){const a=-1.47+i*.56;g.save();g.translate(o.x+dir*Math.cos(a)*84,o.y+2+Math.sin(a)*58);g.rotate(dir*(a-Math.PI/2)+Math.sin(S.t*1.5+i*2)*.25);duckling(0,0);g.restore()}}
  if(!o.visited)this.arrow();
   }
   /** утка в гнезде: её низ в точке, которую отметил автор (чуть ниже неё, чтобы не было щели: 87 из 133 по высоте картинки); смотрит на реку и сдвинута к хвосту, чтобы не было щели */

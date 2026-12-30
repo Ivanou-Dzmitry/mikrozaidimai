@@ -5,6 +5,7 @@ const BADGES=[
  {id:'k10',key:'kids',need:10,name:'Caring mum',what:'10 ducklings brought home',fact:['A mallard often lays','about a dozen eggs.']},
  {id:'k50',key:'kids',need:50,name:'Big family',what:'50 ducklings brought home',fact:['Mallard eggs hatch','after about four weeks.']},
  {id:'k100',key:'kids',need:100,name:'Duck legend',what:'100 ducklings brought home',fact:['Ducklings learn whom to follow','in their first hours of life.']},
+ {id:'full',key:'full',need:1,name:'Full House',what:'Bring 6 ducklings at once',fact:['A mother duck keeps her brood','close together.']},
  {id:'m1',key:'mates',need:1,name:'Sweetheart',what:'Lead a female to the nest',fact:['Many mallards pair up','in autumn and winter.']},
  {id:'m5',key:'mates',need:5,name:'Good guard',what:'5 females brought home',fact:['The loud quack is the female.','Drakes sound soft and raspy.']},
  {id:'m20',key:'mates',need:20,name:'River knight',what:'20 females brought home',fact:['Only the female','sits on the eggs.']},
@@ -18,7 +19,7 @@ const DECOR_SHOW=0;
 const DECOR=[{id:'wreath',name:'Flower wreath',by:['k10','m5']},{id:'gold',name:'Golden wake',by:['p2']}];
 const AWARDS_KEY='mallard.awards';
 const Awards={
- data:{kids:0,mates:0,dist:0,nobread:0,swamp:0,got:{},off:{},names:0,ate:{}},queue:[],save_in:0,
+ data:{kids:0,mates:0,dist:0,nobread:0,swamp:0,full:0,got:{},off:{},names:0,ate:{}},queue:[],save_in:0,
  load(){try{Object.assign(this.data,JSON.parse(localStorage.getItem(AWARDS_KEY))||{})}catch(e){}},
  save(){try{localStorage.setItem(AWARDS_KEY,JSON.stringify(this.data))}catch(e){}},
  has(id){return!!this.data.got[id]},

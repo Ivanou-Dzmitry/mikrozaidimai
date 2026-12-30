@@ -133,7 +133,7 @@ function advance(dt,slow){
  S.d+=step;
  const toll=fall?RAPIDS.h:0;
  if(flood)S.energy=Math.max(0,S.energy-INFLOW.cost*spendE()*step/(2*INFLOW.half)); // здоровье поток не отнимает
- if(toll){const cost=Math.min(S.energy,FLY.cost*spendE()*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
+ if(toll){const cost=Math.min(S.energy,RAPIDS.cost*spendE()*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
  return{v,step}
 }
 /** сдвиг всех объектов вместе с миром и удаление ушедших */

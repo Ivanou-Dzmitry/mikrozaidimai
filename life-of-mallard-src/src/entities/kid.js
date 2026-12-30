@@ -13,7 +13,7 @@ class Kid extends Entity {
 const o=this;
 // селезень проплыл мимо: она немного ждёт внизу экрана, потом уплывает и появляется снова впереди
 if(S.skin){o.y=Math.min(o.y,BY+100);o.late=o.y>=BY+100?(o.late||0)+dt:0;if(o.late>6){o.gone=1;return}}
-if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');hearts(o.x,o.y,S.skin?7:4);S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':'A duckling joins you')}
+if(S.dive<=0&&Math.hypot(o.x-S.x,o.y-y)<(S.skin?55:36)&&S.kids<(S.skin?1:6)&&!(o.cd>S.t)){o.gone=1;sfx(S.skin?'quack':'peep');hearts(o.x,o.y,S.skin?7:4);S.kfed=S.kids?Math.max(S.kfed,35):100;S.kids++;say(S.skin?'She follows you now':S.kids===6?'Full House! Take them home':'A duckling joins you')}
   }
   /** свой слой над льдинами, чтобы их не прятало */
   drawKid(){
