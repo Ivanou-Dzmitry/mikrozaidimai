@@ -1,7 +1,7 @@
 // Льдины: плавают, расталкиваются, урона не наносят.
 /** ледоход: speed разброс собственных скоростей льдин, row расстояние между рядами, r размеры крупных льдин.
     Лёд закрывает 60-70% воды, прохода нет: утка сама расталкивает льдины */
-const ICEDRIFT={speed:[10,32],row:105,r:[24,92]};
+const ICEDRIFT={speed:[10,32],row:105,r:[20,56]};
 function packFloe(x,y,r){
  const o=make('floe');o.x=x;o.y=y;o.r=r;o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
  o.spin=rnd(.015,.07)*(Math.random()<.5?-1:1);
@@ -13,8 +13,8 @@ function iceRow(y){
  // совсем маленькие не ставим: их много, и телефон тормозит
  const add=(x,yy,want)=>{let r=want;for(const q of big)r=Math.min(r,Math.hypot(x-q.x,(yy-q.y)/.78)-q.r-2);
   if(r<r0*1.15)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
- for(let x=L-20;x<R+10;){const r=rnd(42,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
- for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(34,52));
+ for(let x=L-20;x<R+10;){const r=rnd(32,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
+ for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(26,40));
 }
 /** движение и столкновения ледохода; новые ряды подходят сверху, даже когда утка стоит */
 function iceStep(dt){
@@ -43,7 +43,7 @@ function iceStep(dt){
 /** Льдина из картинки игрока: верх кадра ложится на овал r × .78r, толщина свисает ниже. Крутить нельзя (толщина всегда снизу),
     поэтому только покачивается; у каждой свои зеркало, размер, высота и прозрачность */
 function floeArt({x,y,r,a}){if(!floePic.width)return;
- const n=Math.round(r*997),k=2*r/242*(.98+hash(n)*.1),ky=k*(.92+hash(n+3)*.16);
+ const n=Math.round(r*997),k=1.85*r/242*(.96+hash(n)*.1),ky=k*(.82+hash(n+3)*.12); // чуть меньше круга столкновения и приплюснуты: между льдинами видна вода
  g.save();g.translate(x,y);g.rotate(Math.sin(a)*.12);g.scale(hash(n+1)<.5?-k:k,ky);g.globalAlpha*=.9+hash(n+2)*.1;g.drawImage(floePic,-127.5,-116);g.restore()}
 /** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
 const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200,rapid:3}; // rapid: во сколько раз быстрее в водяном рукаве развилки
@@ -98,7 +98,7 @@ if(!S.dive&&near(o.r+22)||S.dive<=0&&near(o.r+22)){const e=o.x-S.x||1;o.x+=Math.
   /** утка расталкивает ледоход: малые льдины отлетают легко, крупные поддаются медленно и отклоняют утку */
   bump(dt,y){
     const o=this,dx=o.x-S.x,dy=(o.y-y)/.78,d=Math.hypot(dx,dy)||1,over=o.r+15-d;if(over<=0)return;
-    const ux=dx/d,uy=dy/d,m=Math.min(1,o.r/92),
+    const ux=dx/d,uy=dy/d,m=Math.min(1,o.r/ICEDRIFT.r[1]*.8),
      move=Math.min(over,Math.max((190-120*m)*dt,Math.min(over-20,420*dt))),slide=Math.min(over-move*.5,200*m*dt);
     o.x+=ux*move;o.y+=uy*move*.78;o.vx+=ux*90*(1.15-m)*dt;o.vy+=uy*50*(1.15-m)*dt;
     o.spin=Math.max(-.14,Math.min(.14,o.spin+(ux>0?1:-1)*(1.1-m)*.12*dt));
