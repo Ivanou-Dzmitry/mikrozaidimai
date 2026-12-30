@@ -67,6 +67,11 @@ function ripples(){
  for(let i=0;i<16;i++){const k=(S.t*.22+hash(i*9))%1,a=Math.sin(Math.PI*k);if(a<.55)continue;
   const y=(i*211+S.flow)%(H+40)-20,x=(i*97+40)%W,r=3.5*(a-.55)/.45;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
  g.lineCap='butt'}
+/** круги у того, что стоит в воде: медленно расходятся от кромки (эллипс rx на ry) и тают.
+    part: 0 дальняя половина (рисуется до предмета), 1 ближняя (после него); grow - как далеко уходят */
+function waterRings(x,y,rx,ry,grow,seed,part){g.lineWidth=2;
+ for(let i=0;i<3;i++){const k=(S.t*.2+i/3+seed)%1,a=.6*(1-k)*Math.min(1,k*6);if(a<.02)continue;
+  g.strokeStyle='rgba(215,238,235,'+a+')';g.beginPath();g.ellipse(x,y,rx+grow*k,ry+grow*.36*k,0,part?0:Math.PI,part?Math.PI:Math.PI*2);g.stroke()}}
 // участки мутной воды: дна не видно. 0 прозрачная, 1 мутная, между ними мягкая кромка
 // мутная вода — только в болоте
 const murk=swampAt;
@@ -112,6 +117,7 @@ function snowCover(){const a=S.snow;if(a<.02)return;g.globalAlpha=a*.92;
   for(let y=off-32;y<H+32;y+=16)g.lineTo(X(inSnow(S.d-y)?0:E(S.d-y)+3),y); /* на снежном поле берегов нет, иначе видны светлые полосы */g.lineTo(X(-OX-60),H+32);g.fill();}
  lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)>=2&&!yard(S.d-y,x<W/2?0:1),0,W); // поверх выпавшего снега
  // кусты после всего снега: порядок земля, снег, куст, утка
+ g.globalAlpha=1;for(const p of PLANTS)p();g.globalAlpha=a*.92; // растения не тонут в снегу и не просвечивают
  for(const side of[0,1]){const E=side?edgeR:edgeL,X=v=>side?W-v:v;
   for(let n=Math.floor((S.d+140)/110);n>=Math.floor((S.d-H-40)/110);n--){const w=n*110,e=E(w); // сверху вниз: ближние кусты поверх дальних
    if(e>24&&townAt(w)<.5&&kindAt(w,side)===2&&kindAt(w+90,side)===2&&!yard(w,side)&&!yard(w+70,side)&&!rodSpot(w,side)&&hash(n*13+side*3)<.14){const k=hash(n*17+side)<.5?0:1;const sw=((k?100:80)+hash(n)*18)*GRASS;const gx=X(Math.min(e*(.2+.5*hash(n*7+side)),e-sw*.4)),gy=S.d-w,p=()=>grassAt(snowPics[k],gx,gy,sw);p();if(OX>1&&(gx<90||gx>W-90))EDGE.push(()=>{g.globalAlpha=a*.92;p();g.globalAlpha=1}) /* куст у края не обрезается полем */}}

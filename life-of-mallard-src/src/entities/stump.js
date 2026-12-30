@@ -11,13 +11,15 @@ class Stump extends Entity {
     S.x+=Math.sign(this.x+side*need-S.x)*Math.min(Math.abs(this.x+side*need-S.x),260*dt);S.tx=S.x}
   drawFloating(){
     const{x,y,r,a}=this;
-    g.strokeStyle='rgba(205,200,150,.4)';g.lineWidth=2;g.beginPath();g.ellipse(x,y+r*.45,r*1.55+Math.sin(S.t*1.5+a)*2,r*.75,0,0,7);g.stroke();
-    oval(x+5,y+r*.6,r*1.15,r*.6,'rgba(20,24,12,.45)');
-    // ствол с корнями: рисунок автора; основание стоит в воде
     if(!stumpPic.width)return;
-    const w=r*4.2,h=w*stumpPic.height/stumpPic.width;
-    g.drawImage(stumpPic,x-w*.5,y+r*.75-h,w,h);
-    // вода плещет у корней и прячет ровный срез
-    g.strokeStyle='rgba(205,215,170,.55)';g.lineWidth=2.5;g.beginPath();g.ellipse(x,y+r*.55,w*.5+Math.sin(S.t*1.5+a)*2,r*.36,0,.1,3.04);g.stroke()
+    // рисунок автора: вода доходит до тёмного пояска (WET высоты), корни ниже просвечивают из-под воды
+    const WET=.66,w=r*4.2,h=w*stumpPic.height/stumpPic.width,wl=y+r*.45,top=wl-h*WET,rx=w*.38,ry=r*.32,cy=wl-ry,
+     pic=()=>g.drawImage(stumpPic,x-w*.5,top,w,h);
+    oval(x+4,wl+r*.1,w*.42,r*.55,'rgba(20,24,12,.35)');
+    waterRings(x,cy,rx,ry,r*1.7,a,0);
+    g.save();g.globalAlpha*=.3;pic();g.restore(); // под водой
+    g.save();g.beginPath();g.moveTo(x-w,top-4);g.lineTo(x+w,top-4);g.lineTo(x+w,cy);g.lineTo(x+rx,cy);g.ellipse(x,cy,rx,ry,0,0,Math.PI);g.lineTo(x-w,cy);g.closePath();g.clip();pic();g.restore();
+    g.strokeStyle='rgba(215,225,180,.65)';g.lineWidth=2.5;g.beginPath();g.ellipse(x,cy,rx+1,ry+1,0,.05,Math.PI-.05);g.stroke(); // вода у ствола
+    waterRings(x,cy,rx,ry,r*1.7,a,1)
   }
 }

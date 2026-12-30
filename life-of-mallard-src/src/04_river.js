@@ -187,6 +187,7 @@ function banks(){
  EDGE.length=0;
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();seams(0);seams(1);g.restore()}); // на боковых полях - первыми
  const col=['#e9f4f9','#bfdfec','#d9bd84','#b59a58','#a7a9a8'],rim=['#fff','#eefaff','#efdcae','#8d7a43','#d4d5d2'];
+ PLANTS.length=0;
  for(const side of[0,1]){const E0=side?edgeR:edgeL,E=w=>E0(w)+(w>=LAKE.end&&kindAt(w,side)<2?rough(w)*(hash(Math.round(w/16)+side*91)*11-4):0),X=v=>side?W-v:v,off=S.d%16;
   // у трубы со стоками тепло: на этом берегу вместо снега и льда голая земля
   const warm=S.list.find(q=>q.k==='toxic'&&q.side===side),kind=y=>{const k=kindAt(S.d-y,side);return k<2&&warm&&Math.abs(y-warm.y)<warm.ry+30?2:k};
@@ -203,7 +204,7 @@ function banks(){
   seams(side); // до растений, чтобы кустики ложились поверх
   // всё, что растёт и лежит на берегу. Растения копим и рисуем после всего: по глубине (дальние первыми), рогоз поверх травы
   const grass=[],reeds=[];
-  for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14))),ex=X(e-6);
+  for(let n=Math.floor((S.d-H-80-OY)/46);n<=(S.d+80+OY)/46;n++){const w=n*46,y=S.d-w,k=kind(y),e=E(w),q=hash(n*5+side),q2=hash(n*9+side+4),x=X(Math.max(8,q*(e-14)));
    if((k===2||k===3)&&e>20&&!inSnow(w))pebbles(n,side,k,e,y);
    if(e<24||inSnow(w))continue; // в устье старицы берега нет
    if(yard(w,side)||yard(w+70,side)||rodSpot(w,side))continue; // во дворе у дома и у удочки пусто
@@ -215,11 +216,12 @@ function banks(){
    else if(k===2){} // на песке только камешки
    else{ // редко: берег не должен быть сплошной травой
     if(q2<.4){const tx=X(Math.min(q*(e-14),e-36));grass.push([y,()=>tuft(tx,y,12,GRASS),tx])}
-    if(hash(n*19+side*7)<.35)reeds.push([y+8,()=>reed(ex,y+8,n),ex])}
+    // рогоз изредка, разного роста и отступив от воды на берег
+    if(e>60&&hash(n*19+side*7)<.09){const h=70+hash(n*23+side)*40,rx=X(Math.max(10,e-26-h*.3-hash(n*29+side)*14));reeds.push([y+8,()=>reed(rx,y+8,n,h),rx])}}
   }
   if(side)lumps((x,y,r)=>onShore(x,y,r)&&kindAt(S.d-y,x<W/2?0:1)<2&&!yard(S.d-y,x<W/2?0:1),0,W); // кочки вечного снега
   winterBank(side,E,kind,grass);
-  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
+  for(const list of[grass,reeds])for(const p of list.sort((a,b)=>a[0]-b[0])){p[1]();PLANTS.push(p[1]);if(OX>1&&(p[2]<90||p[2]>W-90))EDGE.push(p[1])}
  }
  if(OX>1)EDGE.push(()=>{g.save();g.beginPath();g.rect(-OX-2,-OY-2,OX+4,H+2*OY+4);g.rect(W-2,-OY-2,OX+4,H+2*OY+4);g.clip();houses();g.restore()});
 }
@@ -255,8 +257,10 @@ function winterBank(side,E,kind,list){
    list.push([y+18,()=>{g.save();g.globalAlpha*=a;g.translate(x,0);g.scale(flip,1);grassAt(snowPics[p],0,y+18,sw);g.restore()},x])}
  }
 }
+/** всё, что выросло на берегах в этом кадре: снегопад засыпает землю, а растения рисуются поверх снега ещё раз */
+const PLANTS=[];
 const GRASS=1.6; // во сколько раз крупнее кусты на берегах
 // рогоз: картинка, верхушки чуть качаются, низ стоит на месте
-function reed(x,y,n){const h=110+(Math.abs(Math.floor(n))%3)*11,w=h*cattail.width/cattail.height;if(!w)return;
+function reed(x,y,n,h=82+(Math.abs(Math.floor(n))%3)*11){const w=h*cattail.width/cattail.height;if(!w)return;
   g.save();g.translate(x,y+10);g.transform(Math.abs(Math.floor(n))%2?-1:1,0,Math.sin(S.t+n)*.05,1,0,0);g.drawImage(cattail,-w/2,-h,w,h);g.restore()}
 // круг льда/обрезки в 4 слоя рисует drawFloeShape (entities/floe.js)
