@@ -3,7 +3,7 @@ const img=src=>{const i=new Image();i.src='data:image/webp;base64,'+src;return i
 const som=img('{{img:som}}'); // сом
 const snowMound=img('{{img:mound}}'),snowMoundGrass=img('{{img:mound_grass}}'); // снежные кочки (картинки игрока), вторая - с колоском
 const iceHole=img('{{img:icehole}}'); // круглая лунка в снежном кольце (картинка игрока)
-const floePic=img('{{img:floe}}'),isleIcePic=img('{{img:isle_ice}}'); // льдина и ледяной островок (картинки игрока, кадр 256x256)
+const floePic=img('{{img:floe}}'),floePic2=img('{{img:floe2}}'),isleIcePic=img('{{img:isle_ice}}'); // круглая и гранёная льдины, ледяной островок (картинки игрока, кадр 256x256)
 const isleEarthPic=img('{{img:isle_earth}}'),isleConcretePic=img('{{img:isle_concrete}}'); // земляной островок с травой и городская тумба
 const iceSlide=img('{{img:iceslide}}'); // ледяная дорожка со снежными краями и следами лапок (картинка игрока)
 const frostPic=img('{{img:frost}}'); // изморозь в углу (картинка игрока), корень веток внизу слева

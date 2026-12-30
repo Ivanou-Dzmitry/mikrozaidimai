@@ -131,7 +131,7 @@ function frostEdges(f){const hw=W/2+RX,hh=H/2+OY,L=260; // густая част
 function weatherFx(){
  const a=S.snow,f=S.frost,dt=Math.max(0,Math.min(.05,S.t-flakeT));flakeT=S.t;
  flakeWind+=Math.max(-60*dt,Math.min(60*dt,(f>.5&&a>.5?110:18)-flakeWind)); // метель набирает и теряет силу плавно
- flakeFall+=dt*(1+2.2*a);flakeDrift+=dt*flakeWind*a;
+ flakeFall+=dt*(1+2.2*a)*.5;flakeDrift+=dt*flakeWind*a*.5; // снег падает неспешно
  if(f>.02){g.fillStyle='rgba(110,160,255,'+(.13*f)+')';fillAll();
   frostEdges(f)}
  rainfall();

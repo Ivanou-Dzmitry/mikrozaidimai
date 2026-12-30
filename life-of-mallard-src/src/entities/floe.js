@@ -2,8 +2,10 @@
 /** ледоход: speed разброс собственных скоростей льдин, row расстояние между рядами, r размеры крупных льдин.
     Лёд закрывает 60-70% воды, прохода нет: утка сама расталкивает льдины */
 const ICEDRIFT={speed:[10,32],row:105,r:[20,56]};
+/** самые крупные чуть меньше задуманного (до 15%), остальные как есть; angular с какого радиуса льдина гранёная */
+const trimFloe=r=>r>40?40+(r-40)*.55:r,FLOE_ANGULAR=36;
 function packFloe(x,y,r){
- const o=make('floe');o.x=x;o.y=y;o.r=r;o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
+ const o=make('floe');o.x=x;o.y=y;o.r=trimFloe(r);o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
  o.spin=rnd(.015,.07)*(Math.random()<.5?-1:1);
  S.list.push(o);return o
 }
@@ -42,9 +44,9 @@ function iceStep(dt){
 }
 /** Льдина из картинки игрока: верх кадра ложится на овал r × .78r, толщина свисает ниже. Крутить нельзя (толщина всегда снизу),
     поэтому только покачивается; у каждой свои зеркало, размер, высота и прозрачность */
-function floeArt({x,y,r,a}){if(!floePic.width)return;
- const n=Math.round(r*997),k=1.85*r/242*(.96+hash(n)*.1),ky=k*(.82+hash(n+3)*.12); // чуть меньше круга столкновения и приплюснуты: между льдинами видна вода
- g.save();g.translate(x,y);g.rotate(Math.sin(a)*.12);g.scale(hash(n+1)<.5?-k:k,ky);g.globalAlpha*=.9+hash(n+2)*.1;g.drawImage(floePic,-127.5,-116);g.restore()}
+function floeArt({x,y,r,a}){const n=Math.round(r*997),pic=r<FLOE_ANGULAR?floePic:floePic2;if(!pic.width)return; // крупные ещё не обтесались и с углами, мелкие обкатаны
+ const k=1.85*r/242*(.96+hash(n)*.1),ky=k*(.82+hash(n+3)*.12); // чуть меньше круга столкновения и приплюснуты: между льдинами видна вода
+ g.save();g.translate(x,y);g.rotate(Math.sin(a)*.12);g.scale(hash(n+1)<.5?-k:k,ky);g.globalAlpha*=.9+hash(n+2)*.1;g.drawImage(pic,-127.5,-116);g.restore()}
 /** обычные льдины: sink скорость дрейфа вниз, px/с; turn вращение, рад/с; сколько держать на экране по зонам */
 const FLOES={sink:[10,18],turn:[.04,.11],count:{city:[3,3],swamp:[4,4],wild:[3,3],village:[3,3]},every:1500,lakeEdge:200,rapid:3}; // rapid: во сколько раз быстрее в водяном рукаве развилки
 /** доносит сверху новые льдины, пока на экране их меньше нормы (и когда утка стоит тоже) */
@@ -61,7 +63,7 @@ function floeStream(){
 class Floe extends Entity {
   init(){
 const o=this;
-{o.r=rnd(26,48)*1.15;o.a=rnd(0,6);o.dx=rnd(-6,6)}
+{o.r=trimFloe(rnd(26,48)*1.15);o.a=rnd(0,6);o.dx=rnd(-6,6)}
 o.sink=rnd(...FLOES.sink);o.turn=rnd(...FLOES.turn)*(Math.random()<.5?-1:1);
   }
   /** льдины ледохода сами плывут навстречу, каждая со своей скоростью, и медленно кружатся */
