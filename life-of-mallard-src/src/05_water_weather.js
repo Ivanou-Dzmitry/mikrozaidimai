@@ -67,6 +67,34 @@ function ripples(){
  for(let i=0;i<16;i++){const k=(S.t*.22+hash(i*9))%1,a=Math.sin(Math.PI*k);if(a<.55)continue;
   const y=(i*211+S.flow)%(H+40)-20,x=(i*97+40)%W,r=3.5*(a-.55)/.45;g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.2;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
  g.lineCap='butt'}
+/** отражение под пнём и камнем: al прозрачность, len длина от высоты предмета, strips число полосок, amp качание в px */
+const MIRROR={al:.72,len:1.1,strips:16,amp:3.2,speed:1.1};
+const mirrorCache=new Map();
+function darkPic(pic){let c=mirrorCache.get(pic);
+ if(!c){c=document.createElement('canvas');c.width=pic.width;c.height=pic.height;const q=c.getContext('2d');q.drawImage(pic,0,0);
+  q.globalCompositeOperation='source-atop';q.fillStyle='rgba(10,22,27,.93)';q.fillRect(0,0,c.width,c.height);mirrorCache.set(pic,c)}
+ return c}
+/** перевёрнутая картинка полосками: чем дальше от предмета, тем сильнее качается и тает. y - где начинается, wet доля кадра над водой.
+    Полоски собираются на отдельном листе и кладутся на воду разом: так между ними нет швов */
+let mirrorPad=null;
+function mirrorPic(pic,x,y,w,h,wet,flip,seed){
+ const c=darkPic(pic),n=MIRROR.strips,src=pic.height*wet/n,dh=h*wet*MIRROR.len/n,pw=w*1.2,ph=dh*n+1,S2=2;
+ if(!mirrorPad){mirrorPad=document.createElement('canvas');mirrorPad.width=mirrorPad.height=512}
+ const q=mirrorPad.getContext('2d'),cw=Math.min(512,Math.ceil(pw*S2)),ch=Math.min(512,Math.ceil(ph*S2));
+ q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,512,512);
+ for(let i=0;i<n;i++){const k=i/n,dx=Math.sin(S.t*MIRROR.speed-i*.8+seed)*MIRROR.amp*(.25+k),ww=w*(1+Math.sin(S.t*.7+i*1.3+seed)*.05*k);
+  q.setTransform(S2*flip,0,0,-S2,(pw/2+dx)*S2,(i+1)*dh*S2);q.drawImage(c,0,pic.height*wet-(i+1)*src,pic.width,src,-ww/2,0,ww,dh+.6)}
+ q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='destination-in';
+ const f=q.createLinearGradient(0,0,0,ch);f.addColorStop(0,'rgba(0,0,0,1)');f.addColorStop(.6,'rgba(0,0,0,.8)');f.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=f;q.fillRect(0,0,512,512);
+ const base=g.globalAlpha;g.globalAlpha=base*MIRROR.al;g.drawImage(mirrorPad,0,0,cw,ch,x-pw/2,y,cw/S2,ch/S2);g.globalAlpha=base
+}
+/** медленные струи, что обтекают предмет и уходят вниз по течению: две длинные по краям и короткая посередине */
+function flowLines(x,y,rx,len,seed){
+ g.lineCap='round';
+ for(const[side,l,al]of[[-1,1,.46],[1,.9,.46],[.15,.55,.28]]){
+  const q=g.createLinearGradient(0,y,0,y+len*l);q.addColorStop(0,'rgba(215,238,235,'+al+')');q.addColorStop(1,'rgba(215,238,235,0)');g.strokeStyle=q;g.lineWidth=2;
+  g.beginPath();for(let j=0;j<=12;j++){const k=j/12,d=k*len*l,xx=x+side*rx*(1+k*.18)+Math.sin(d*.09-S.t*1.3+seed+side*2)*3*Math.min(1,k*3);j?g.lineTo(xx,y+d):g.moveTo(xx,y+d)}g.stroke()}
+ g.lineCap='butt'}
 /** круги у того, что стоит в воде: медленно расходятся от кромки (эллипс rx на ry) и тают.
     part: 0 дальняя половина (рисуется до предмета), 1 ближняя (после него); grow - как далеко уходят */
 function waterRings(x,y,rx,ry,grow,seed,part,col='215,238,235'){g.lineWidth=2;

@@ -171,10 +171,11 @@ function rockArt(x,y,r,kind){
  const w=r*2.17*(.94+hash(n)*.14),h=w*.75*(.92+hash(n+5)*.16);
  g.save();g.translate(x,0);if(hash(n+3)<.5)g.scale(-1,1);g.drawImage(pic,-w/2,y+r*.74-h,w,h);g.restore() // половина зеркально, чтобы не повторялись
 }
-/** камень в воде: на картинке отмечен уровень воды (WET высоты кадра), по нему расходятся круги */
-function waterStone(x,y,r,ring=true){ // у мелких камней рядом кругов нет, чтобы не рябило
- if(!ring){rockArt(x,y,r,'water');return}const WET=.62,wl=y+r*.74-r*1.63*(1-WET),rx=r*1.12,ry=r*.3,cy=wl-ry*.6;
- waterRings(x,cy,rx,ry,r*.9,x%7+r,0,STUMP_RING);rockArt(x,y,r,'water');waterRings(x,cy,rx,ry,r*.9,x%7+r,1,STUMP_RING)}
+/** камень в воде: под ним отражение и струи (WET - уровень воды на кадре) */
+function waterStone(x,y,r,big=true){ // у мелких камней рядом ничего нет, чтобы не рябило
+ if(!big){rockArt(x,y,r,'water');return}const WET=.62,w=r*2.17,h=w*.75,wl=y+r*.74-h*(1-WET),seed=x%7+r;
+ if(rockWaterPic.width){mirrorPic(rockWaterPic,x,wl+h*.18,w,h,WET,hash(Math.round(r*37)+3)<.5?-1:1,seed);flowLines(x,wl,w*.42,h*1.6,seed)}
+ rockArt(x,y,r,'water')}
 /** вокруг удилища берег чистый: ни кустов, ни рогоза, чтобы удочку было видно */
 const rodSpot=(w,side)=>S.list.some(o=>o.k==='rod'&&o.side===side&&S.d-w>o.y-o.len-70&&S.d-w<o.y-o.len+170);
 const EDGE=[]; // всё у края поля и на боковых полях: после заливки полей рисуется (ещё раз)

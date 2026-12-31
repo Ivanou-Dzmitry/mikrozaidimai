@@ -116,16 +116,24 @@ const ARMSTONES=[{k:.36,lane:.12,r:29},{k:.68,lane:.85,r:33}];
 /** приток, в струю которого попала высота y */
 const inflowAt=y=>S.list.find(s=>s.k==='inflow'&&Math.abs(y-s.y)<INFLOW.half);
 const INFLOW={half:75,near:230,far:130,cost:12,weak:.35,strong:60};
+/** светлые полосы в боковом потоке: в них не сносит. half полуширина, life сколько секунд живёт, n сколько сразу */
+const SMOOTH={half:34,life:8,n:2};
 /** камни в потоке: k доля пути от устья, dy сдвиг поперёк струи, r радиус */
 const STONES=[{k:.4,dy:-26,r:23},{k:.73,dy:30,r:37}]; // один маленький, другой крупный
 /** Боковой приток: узкий быстрый поток сносит утку и прибивает к противоположному берегу. */
 class Inflow extends Entity {
-  init(){this.y=-130;this.side=Math.random()<.5?0:1;this.in=false}
+  init(){this.y=-130;this.side=Math.random()<.5?0:1;this.in=false;this.seed=Math.random()*1000|0;this.al=1}
+  /** полосы сейчас: каждая проявляется в новом месте и тает */
+  calms(){return Array.from({length:SMOOTH.n},(_,i)=>{const t=S.t/SMOOTH.life+i/SMOOTH.n,n=Math.floor(t),
+    k=(i+.15+hash(this.seed+n*7+i*13)*.7)/SMOOTH.n*.8+.1;return{x:this.across(k),al:Math.sin((t-n)*Math.PI)**2}})}
+  calm(x){return this.calms().some(c=>c.al>.35&&Math.abs(x-c.x)<SMOOTH.half)}
   get dropBelow(){return 160}
   place(w){this.x=this.side?W-edgeR(w):edgeL(w)}
   /** x на расстоянии k (0..1) от устья к другому берегу */
   across(k){const w=S.d-this.y,a=this.side?W-edgeR(w):edgeL(w),b=this.side?edgeL(w):W-edgeR(w);return a+(b-a)*k}
   behave(dt){
+    // проплыла: поток плавно тает и не мешает смотреть вперёд; вернётся утка назад, проступит снова
+    const passed=this.y>dy()+INFLOW.half+30;this.al=Math.max(0,Math.min(1,this.al+(passed?-dt:dt)/.8));
     const d=this.side?-1:1; // льдинки и ждущих тоже сносит
     for(const q of S.list)if((q.k==='floe'||q.k==='kid'&&!q.ashore)&&Math.abs(q.y-this.y)<INFLOW.half)q.x=water_(q.x+d*90*dt,q.y,q.r||22);
   }
@@ -133,7 +141,7 @@ class Inflow extends Entity {
     const inside=!S.fly&&inflowAt(y)===this;
     if(inside&&S.isle){this.in=true;return} // на камне поток не достаёт
     if(inside&&!this.in){sfx('surface');say('Side stream! Stay strong or fly over')}
-    this.in=inside;if(!inside||S.walk||S.dive>0)return;
+    this.in=inside;if(!inside||S.walk||S.dive>0||this.calm(S.x))return;
     const d=this.side?-1:1,end=this.across(1)-d*4,k=Math.min(1,Math.abs(S.x-this.across(0))/Math.abs(end-this.across(0))),
       v=(INFLOW.near+(INFLOW.far-INFLOW.near)*k)*Math.min(1,(INFLOW.half-Math.abs(y-this.y))/30);
     const step=Math.min(v*dt,Math.max(0,(end-S.x)*d));S.x+=d*step;S.tx+=d*step;
@@ -152,6 +160,8 @@ class Inflow extends Entity {
   /** устье в берегу и струя поперёк реки; рисуется поверх берега */
   drawRocks(){
     const{y}=this,d=this.side?-1:1,edge=this.side?W:0,m=this.across(0),H_=INFLOW.half;
+    if(this.al<=0)return;
+    g.save();g.globalAlpha*=this.al;
     const mouth=g.createLinearGradient(edge,0,m+d*80,0);const tone=waterTone(y);mouth.addColorStop(0,'rgb('+tone+')');mouth.addColorStop(.6,'rgb('+tone+')');mouth.addColorStop(1,'rgba('+tone+',0)');
     g.fillStyle=mouth;g.beginPath();g.moveTo(edge,y-38);g.quadraticCurveTo(m-d*10,y-44,m+d*80,y-H_);g.lineTo(m+d*80,y+H_);g.quadraticCurveTo(m-d*10,y+44,edge,y+38);g.fill();
     g.strokeStyle='#eefaff';g.lineWidth=7;g.lineCap='round';for(const s of[-1,1]){g.beginPath();g.moveTo(edge,y+s*40);g.quadraticCurveTo(m-d*12,y+s*46,m+d*4,y+s*(H_-6));g.stroke()}
@@ -166,10 +176,15 @@ class Inflow extends Entity {
       const at=k=>{const x=edge+d*len*k;return[x,bend(x,y+lane*(58+76*k)+Math.sin(k*7-S.t*2+i*.9)*4)]};
       const gr=g.createLinearGradient(edge+d*len*(head-l),0,edge+d*len*head,0);gr.addColorStop(0,'rgba(228,248,255,0)');gr.addColorStop(.7,'rgba(228,248,255,.5)');gr.addColorStop(1,'rgba(228,248,255,0)');
       g.strokeStyle=gr;g.lineWidth=1.6+i%3*.8;g.beginPath();g.moveTo(...at(from));for(let j=1;j<=14;j++)g.lineTo(...at(from+(to-from)*j/14));g.stroke()}
+    // тихие полосы поперёк потока
+    for(const c of this.calms()){if(c.al<.02)continue;g.save();g.translate(c.x,y);g.scale(SMOOTH.half*1.25/H_,1);
+      const q=g.createRadialGradient(0,0,0,0,0,H_);q.addColorStop(0,'rgba(220,252,255,'+(.3*c.al)+')');q.addColorStop(.65,'rgba(215,250,255,'+(.18*c.al)+')');q.addColorStop(1,'rgba(215,250,255,0)');
+      oval(0,0,H_,H_,q);g.restore()}
     // камни: пена у основания и шлейф ниже по течению
     rocks.forEach((s,n)=>boulder(s,n,d,0))
     g.lineCap='butt';
     label('Side stream',Math.max(66,Math.min(W-66,m+d*50)),y+H_+8)
+    g.restore()
   }
 }
 for(const m of['interact','foodBelow','attract','harvest','drawRiverbed'])Fork.prototype[m]=Sheet.prototype[m];

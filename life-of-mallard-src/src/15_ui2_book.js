@@ -11,14 +11,14 @@ const ENEMIES=[
  ['Fishing line','Tangles and hurts the duck.','Wait, go around or dive under.',['Lost line can stay in water','for hundreds of years.'],(x,y)=>{g.lineCap='round';g.strokeStyle=UI.ink;g.lineWidth=3;g.beginPath();g.moveTo(x-22,y-36);g.quadraticCurveTo(x+6,y-20,x+8,y+2);g.arc(x-4,y+12,15,-.6,Math.PI+.3);g.stroke();g.lineCap='butt';oval(x+6,y-6,8,11,UI.coral)}],
  ['Boat','Crashes into the duck.','Move aside or dive under it.',['Boat waves can flood nests','built close to the water.'],(x,y)=>picture(boatPic,x,y,86)],
  ['Whirlpool','Spins a lone duck, splits a family.','Fly away or swim around it.',['Some ducks spin in circles','to stir up food.'],(x,y)=>{g.save();g.translate(x,y);g.scale(.42,.42);Whirl.prototype.drawWhirl.call({x:0,y:0,held:true,size:1});g.restore()}],
- ['Rapids','Four times slower and very tiring.','Fly over: same energy, much faster.',['Torrent ducks live among','waterfalls in the Andes.'],(x,y)=>{for(let i=0;i<14;i++)oval(x-30+hash(i*3)*60,y-18+hash(i*7)*36,4+hash(i)*7,3+hash(i)*5,i%2?'#ffffff':'#8fd0e8')}],
+ ['Rapids','Four times slower and very tiring.','Stay in the smooth lane, or fly over.',['Torrent ducks live among','waterfalls in the Andes.'],(x,y)=>{for(let i=0;i<14;i++)oval(x-30+hash(i*3)*60,y-18+hash(i*7)*36,4+hash(i)*7,3+hash(i)*5,i%2?'#ffffff':'#8fd0e8')}],
  ['Rocks','Block the way near the bank.','Swim around, dive or fly over.',['Ducks swallow small stones','to help grind their food.'],(x,y)=>{for(const[dx,dy_,r]of[[0,0,22],[20,12,13],[-18,14,10]])rockArt(x+dx,y+dy_,r)}],
  ['Side stream','Pushes the duck to the other bank.','Fly over, or paddle and tire.',['Ducks angle their bodies','to cross a fast current.'],(x,y)=>{g.lineCap='round';g.strokeStyle='#2f8fc4';g.lineWidth=5;for(const k of[-14,0,14]){g.beginPath();g.moveTo(x-28,y+k);g.quadraticCurveTo(x-4,y+k-8,x+26,y+k*1.3);g.stroke()}g.lineCap='butt'}],
   ['Oil slick','Drifts at you and hurts.','Swim aside early or dive.',['Oil sticks to feathers','and lets cold water in.'],(x,y)=>{oval(x,y,32,25,'#1c181e');g.lineWidth=4;g.strokeStyle='#96809f';g.beginPath();g.ellipse(x,y,22,16,.3,0,7);g.stroke();g.strokeStyle='#5a9696';g.beginPath();g.ellipse(x+2,y,11,8,-.3,0,7);g.stroke()}],
  ['Old car','Rusty wreck in dirty water.','Swim around it or dive under.',['Oil from one old car','can spoil lots of water.'],(x,y)=>picture(wreckPic,x,y,84)],
  ['Sewage','Poisons the duck fast.','Never swim in the brown water.',['Dirt spoils waterproof feathers,','and the duck gets cold.'],(x,y)=>picture(bio,x,y,58)]];
 /** страница «меню утки»: что можно и что нельзя */
-const lettuce=(x,y)=>{oval(x,y,19,17,'#7fbf5a');oval(x-5,y-3,11,10,'#9ed474');g.strokeStyle='#e3f3cf';g.lineWidth=2;g.beginPath();g.moveTo(x+4,y+14);g.lineTo(x-4,y-8);g.moveTo(x+1,y+4);g.lineTo(x+11,y-4);g.stroke()};
+const lettuce=(x,y)=>{if(!lettucePic.width)return;const w=34,h=w*lettucePic.height/lettucePic.width;g.drawImage(lettucePic,x-w/2,y-h/2,w,h)};
 /** горсть из одной картинки зерна (автора): 5-6 зёрен медленно кружатся; у каждого свои размер, поворот и прозрачность.
  *  size: размер зерна, wob: покачивание под водой, spin: скорость кружения (0 для значков) */
 function grains(pic,x,y,size,wob=0,spin=.35){

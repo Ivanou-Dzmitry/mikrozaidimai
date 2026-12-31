@@ -17,6 +17,8 @@ const footw=img('{{img:feet_underwater}}'); // лапа под водой
 const nest=img('{{img:nest}}'); // пустое гнездо (для бурой утки)
 const sitting=img('{{img:duck_brown_nested}}'); // утка, сидящая в гнезде
 const bread=img('{{img:bread}}');
+const carrotPic=img('{{img:carrot}}'); // морковь с кружочками (картинка игрока)
+const lettucePic=img('{{img:lettuce}}'); // лист салата (картинка игрока)
 const bio=img('{{img:biohazard}}'); // знак опасности
 const boatPic=img('{{img:boat}}');
 const carPic=img('{{img:car}}'),wreckPic=img('{{img:wreck}}'); // машина на мосту и ржавая машина в канале
@@ -42,5 +44,9 @@ const logPic=img('{{img:log}}');     // бревно (картинка игро�
 const printPic=img('{{img:print}}'); // след утиной лапки
 const housePic=img('{{img:house}}'); // деревенский дом, вид сверху
 /** куст сухой травы: (x,y) — низ середины, w — ширина */
-function grassAt(p,x,y,w){if(p.width){const h=w*p.height/p.width;g.drawImage(p,x-w/2,y-h*.82,w,h)}}
+/** насколько качается трава на берегу: смещение верхушки в долях высоты и быстрота */
+const SWAY={amp:.022,speed:1.1};
+/** куст с серединой x на земле y: низ стоит, верхушки чуть качаются, у каждого куста по-своему (по ширине, она не меняется при прокрутке) */
+function grassAt(p,x,y,w){if(!p.width)return;const h=w*p.height/p.width,k=Math.sin(S.t*SWAY.speed*(.8+w%1*.5)+w*7.3)*SWAY.amp;
+ g.save();g.translate(x,y);g.transform(1,0,k,1,0,0);g.drawImage(p,-w/2,-h*.82,w,h);g.restore()}
 const cornGrain=img('{{img:corn_grain}}');

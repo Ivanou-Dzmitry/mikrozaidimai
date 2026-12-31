@@ -29,6 +29,12 @@ class Wreck extends Oil {
     g.globalAlpha=.9;g.drawImage(sunk(),-w/2,-h/2,w,h);g.globalAlpha=1; // сквозь воду
     g.restore();
     super.drawOil();
+    // ядовито-зелёные пузыри: всплывают над кузовом, растут и лопаются; у каждого свои размер, скорость и яркость
+    const c=Math.cos(this.rot),s=Math.sin(this.rot);
+    for(let i=0;i<16;i++){const q=k=>hash(i*17+k),t=(S.t*(.3+q(1)*.35)+q(2))%1,u=(q(3)-.5)*w*.8,v=(q(4)-.5)*h*.85,
+      px=this.x+u*c-v*s+Math.sin(S.t*2+i)*3,py=this.y+u*s+v*c-t*46,r=(3+q(5)*8)*(.5+t*.7),al=(1-t*t)*(.55+q(6)*.4);
+      oval(px,py,r,r,'rgba(140,255,40,'+al*.55+')');g.strokeStyle='rgba(205,255,90,'+al+')';g.lineWidth=1.5;g.beginPath();g.arc(px,py,r,0,7);g.stroke();
+      oval(px-r*.35,py-r*.35,r*.25,r*.25,'rgba(240,255,200,'+al+')')}
     label('Old car',this.x,this.y+w/2+44)
   }
 }

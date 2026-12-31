@@ -192,6 +192,7 @@ function spawnAhead(step){
  for(const k in PREFABS)if(!PREFABS[k].stream&&!MANAGED.includes(k)&&(S.next[k]-=step)<=0){
   const P=PREFABS[k],o=make(k);add_(o);
   if((P.retry||BIG.includes(k))&&!S.list.includes(o)){S.next[k]=350;continue}
+  if(k==='rapids'&&Math.random()<RAPIDS.twin)twinRapids(o);
   const z=zoneAt(S.d+300);
   S.next[k]=rnd(...P.gap)*(P.coldShrinks?1-.7*cold():1)*((z==='city'?P.city:z==='village'?P.village??P.country:z==='swamp'?P.swamp??P.country:P.country)||1)
  }

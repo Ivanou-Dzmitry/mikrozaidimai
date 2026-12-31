@@ -1,22 +1,24 @@
 // Льдины: плавают, расталкиваются, урона не наносят.
 /** ледоход: speed разброс собственных скоростей льдин, row расстояние между рядами, r размеры крупных льдин.
     Лёд закрывает 60-70% воды, прохода нет: утка сама расталкивает льдины */
-const ICEDRIFT={speed:[10,32],row:105,r:[20,56]};
+const ICEDRIFT={speed:[10,32],row:90,r:[20,56]};
 /** самые крупные чуть меньше задуманного (до 15%), остальные как есть; angular с какого радиуса льдина гранёная */
 const trimFloe=r=>r>40?40+(r-40)*.55:r,FLOE_ANGULAR=36;
+/** три ясно разных размера льдин ледохода, промежуточных нет. n сколько пытаться положить в один ряд */
+const ICEMIX={big:{r:[49,55],n:2},mid:{r:[30,34],n:4},small:{r:[17,20],n:4}};
 function packFloe(x,y,r){
- const o=make('floe');o.x=x;o.y=y;o.r=trimFloe(r);o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
+ const o=make('floe');o.x=x;o.y=y;o.r=r;o.drift=1;o.base=rnd(...ICEDRIFT.speed);o.vy=o.base;o.vx=rnd(-5,5);
  o.spin=rnd(.015,.07)*(Math.random()<.5?-1:1);
  S.list.push(o);return o
 }
 /** ряд льдин от берега до берега, потом льдины поменьше в просветах; мелкой крошки нет */
 function iceRow(y){
- const L=edgeL(S.d-y),R=W-edgeR(S.d-y),big=S.list.filter(q=>q.k==='floe'&&q.solid),[r0,r1]=ICEDRIFT.r;
- // совсем маленькие не ставим: их много, и телефон тормозит
- const add=(x,yy,want)=>{let r=want;for(const q of big)r=Math.min(r,Math.hypot(x-q.x,(yy-q.y)/.78)-q.r-2);
-  if(r<r0*1.15)return;const f=packFloe(x,yy,r);f.solid=1;big.push(f);return f};
- for(let x=L-20;x<R+10;){const r=rnd(32,r1),f=add(x+r*.8,y+rnd(-36,36),r);x+=f?f.r*1.8+rnd(2,14):20}
- for(let i=0;i<80;i++)add(rnd(L+8,R-8),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.6,rnd(26,40));
+ const L=edgeL(S.d-y),R=W-edgeR(S.d-y),big=S.list.filter(q=>q.k==='floe'&&q.solid);
+ // сначала большие, потом средние, потом мелкие в просветах. Не влезла целиком, значит не ставим: ужимать нельзя, иначе все станут средними
+ const add=(x,yy,want)=>{for(const q of big)if(Math.hypot(x-q.x,(yy-q.y)/.78)-q.r-2<want*.94)return;
+  const f=packFloe(x,yy,want);f.solid=1;big.push(f);return f};
+ for(const{r,n}of[ICEMIX.big,ICEMIX.mid,ICEMIX.small])
+  for(let i=0,put=0;i<60&&put<n;i++){const want=rnd(...r);if(add(rnd(L+want*.6,R-want*.6),y+rnd(-ICEDRIFT.row,ICEDRIFT.row)*.55,want))put++}
 }
 /** движение и столкновения ледохода; новые ряды подходят сверху, даже когда утка стоит */
 function iceStep(dt){

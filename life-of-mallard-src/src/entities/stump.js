@@ -1,5 +1,4 @@
 // Гнилой пень торчит из болотной воды. Урона нет, но сквозь него не проплыть: надо обогнуть, нырнуть или перелететь.
-const STUMP_RING='188,208,206'; // круги у пня темнее, чем у камыша
 class Stump extends Entity {
   init(){this.r=rnd(17,27);this.a=rnd(0,6);this.snowy=Math.random()<.5;this.flip=Math.random()<.5?-1:1} // пни разные: вид, размер, зеркало
   place(w){this.x=water_(this.x,this.y,this.r+55)}
@@ -13,10 +12,10 @@ class Stump extends Entity {
   drawFloating(){
     const{x,y,r,a}=this;
     const pic=this.snowy?stumpSnowPic:stumpPic;if(!pic.width)return;
-    // картинка автора целиком, как нарисована (тень уже на ней); круги расходятся по тёмному пояску (WET высоты)
-    const WET=this.snowy?.72:.66,w=r*4.2,h=w*pic.height/pic.width,wl=y+r*.45,top=wl-h*WET,rx=w*.38,ry=r*.32,cy=wl-ry;
-    waterRings(x,cy,rx,ry,r*1.7,a,0,STUMP_RING);
-    g.save();g.translate(x,0);g.scale(this.flip,1);g.drawImage(pic,-w*.5,top,w,h);g.restore();
-    waterRings(x,cy,rx,ry,r*1.7,a,1,STUMP_RING)
+    // картинка автора целиком, как нарисована (тень уже на ней); под ней отражение и струи (WET - уровень воды на кадре)
+    const WET=this.snowy?.72:.66,w=r*4.2,h=w*pic.height/pic.width,wl=y+r*.45,top=wl-h*WET;
+    mirrorPic(pic,x,wl+h*.08,w,h,WET,this.flip,a);
+    flowLines(x,wl,w*.3,h*1.25,a);
+    g.save();g.translate(x,0);g.scale(this.flip,1);g.drawImage(pic,-w*.5,top,w,h);g.restore()
   }
 }

@@ -1,11 +1,15 @@
 // Деревня: лодочные мостки (вместо брёвен) и кот на берегу.
-const PIER={hh:30,k:.42,deck:132}; // половина высоты настила (для столкновения), наименьший масштаб картинки и середина настила на ней
-/** мостки: преграда, как бревно (поднырнуть или перелететь), только короче и шире */
+const PIER={hh:30,k:.42,deck:132,part:.66}; // part: какую долю реки перекрывают // половина высоты настила (для столкновения), наименьший масштаб картинки и середина настила на ней
+/** мостки: преграда, как бревно (поднырнуть или перелететь), только длиннее и шире */
 class Pier extends Log {
-  init(){super.init();this.part=rnd(.32,.44);this.hh=PIER.hh}
+  init(){super.init();this.part=PIER.part;this.hh=PIER.hh}
+  /** масштаб картинки по длине, пропорции не меняются */
+  get zoom(){return Math.max(PIER.k,(Math.abs(this.x1-this.x0)+12)/512)}
+  /** длиннее мостки - толще настил, столкновение растёт вместе с картинкой */
+  place(w){super.place(w);this.hh=PIER.hh*this.zoom/PIER.k}
   drawFloating(){
-    const{y,x0,x1}=this,d=this.side?-1:1,k=Math.max(PIER.k,(Math.abs(x1-x0)+12)/512),w=512*k; // пропорции картинки не меняются
-    this.drawFlow(PIER.hh-7); // струи те же, что у бревна; пирс толще, изгиб выше
+    const{y,x1,zoom:k}=this,d=this.side?-1:1,w=512*k;
+    this.drawFlow(this.hh-7); // струи те же, что у бревна; пирс толще, изгиб выше
     if(pierPic.width){g.save();g.translate(x1,y);g.scale(d,1);g.drawImage(pierPic,-w,-PIER.deck*k,w,256*k);g.restore()}
     label('Pier',Math.max(30,Math.min(W-30,x1-d*30)),y-95*k-8)
   }

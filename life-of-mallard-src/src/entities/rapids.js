@@ -1,14 +1,22 @@
 // Порог: маленький водопад поперёк всей реки. Вброд вчетверо медленнее, а сил уходит вдвое меньше, чем на перелёт.
-const RAPIDS={h:120,cost:20,speed:.25,apart:230,fish:500}; // fish: щуке и сому рядом с порогом не место
+const RAPIDS={h:120,twin:.5,gap:300,cost:20,speed:.25,apart:230,fish:500}; // fish: щуке и сому рядом с порогом не место
 /** порог, в котором сейчас утка (берегом его тоже не обойти: там валуны) */
 const rapidsAt=()=>S.list.find(o=>o.k==='rapids'&&Math.abs(dy()-o.y)<RAPIDS.h/2);
+/** иногда порогов два подряд: второй выше по реке, между ними короткая тихая вода (gap - от середины до середины) */
+function twinRapids(o){
+  const t=make('rapids');t.y=o.y-RAPIDS.gap;
+  const end=q=>q.k==='sheet'||q.k==='fork'?q.y+q.h:q.y+(q.ry||0),top=q=>q.k==='sheet'||q.k==='fork'?q.y:q.y-(q.ry||0),
+    loose=['floe','food','snack','tuft','stump','hat','rock'];
+  if(S.list.some(q=>q!==o&&!loose.includes(q.k)&&end(q)>t.y-RAPIDS.apart&&top(q)<t.y+RAPIDS.h))return;
+  S.list=S.list.filter(q=>!(loose.includes(q.k)&&Math.abs(q.y-t.y)<RAPIDS.h));
+  t.place(S.d-t.y);S.list.push(t)}
 class Rapids extends Entity {
   init(){this.y=-150;this.in=false}
   get dropBelow(){return 200}
   place(w){const L=edgeL(w),R=edgeR(w);this.x=(L+W-R)/2}
   interact(dt,y){
     const inside=rapidsAt()===this;
-    if(inside&&!this.in){sfx('dive');splash(S.x,y,1);say('Rapids! Push hard or fly over')}
+    if(inside&&!this.in){sfx('dive');splash(S.x,y,1);say('Rapids! Stay in the smooth lane')}
     this.in=inside}
   /** вода срывается с уступа: тёмная кромка выше, белая пена ниже, всё бурлит */
   drawRapids(){
@@ -25,7 +33,8 @@ class Rapids extends Entity {
     // кромка уступа
     g.strokeStyle='rgba(6,48,76,.55)';g.lineWidth=5;g.beginPath();for(let x=0;x<=W;x+=15)x?g.lineTo(x,top+lip(x)-4):g.moveTo(x,top+lip(x)-4);g.stroke();
     g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=4;g.beginPath();for(let x=0;x<=W;x+=15)x?g.lineTo(x,top+lip(x)+1):g.moveTo(x,top+lip(x)+1);g.stroke();
-    g.lineCap='butt'}
+    g.lineCap='butt';
+    laneFalls(y)}
   /** мокрые серые валуны: у берегов и пара в струе */
   drawRocks(){
     const{y}=this,w=S.d-y,L=edgeL(w),R=W-edgeR(w);

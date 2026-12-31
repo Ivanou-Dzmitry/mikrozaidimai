@@ -29,16 +29,11 @@ g.globalAlpha=al*.92;
  g.globalAlpha=1
 }
 /** морковь: крупный корешок с ботвой и пара кружочков */
-function carrotArt(x,y){g.save();g.translate(x,y);g.lineCap='round';
- g.strokeStyle='#5f9e3f';g.lineWidth=3;g.beginPath();for(const a of[-.6,0,.6]){g.moveTo(7,-8);g.lineTo(7+Math.sin(a+.7)*11,-8-Math.cos(a+.7)*11)}g.stroke();
- g.fillStyle='#ef8a2b';g.beginPath();g.moveTo(3,-12);g.quadraticCurveTo(14,-8,11,-3);g.lineTo(-13,13);g.quadraticCurveTo(-16,14,-14,10);g.closePath();g.fill();
- g.strokeStyle='#c2631a';g.lineWidth=1.4;g.beginPath();for(const k of[0,1,2]){g.moveTo(3-k*6,-6+k*6);g.lineTo(7-k*6,-4+k*5)}g.stroke();
- for(const [a,b] of[[8,9],[14,4]]){oval(a,b,4.5,4.5,'#ef8a2b');oval(a,b,2,2,'#ffb45a')}
- g.lineCap='butt';g.restore()}
-/** корм на льду и берегу: вокруг зёрен расходится зелёный круг, под остальным тёмный овал; и подпись */
+function carrotArt(x,y){if(!carrotPic.width)return;const w=34,h=w*carrotPic.height/carrotPic.width;g.drawImage(carrotPic,x-w/2,y-h/2,w,h)}
+/** корм на льду и берегу: вокруг зёрен расходится зелёный круг; и подпись */
 function snack(x,y,c){
 foodLabel(SNACK[c],x,y+34);g.save();g.translate(x,y);g.scale(1.35,1.35);g.translate(-x,-y);const grain=[peaGrain,cornGrain,oatGrain,,,,seedPic][c];
- if(grain)callRings(x,y,.56,x,'74,158,62',.85,1.8,.14,1);else oval(x,y+1,23,19,'rgba(12,34,50,.62)');
+ if(grain)callRings(x,y,.56,x,'74,158,62',.85,1.8,.14,1); // у хлеба, моркови и салата тень уже на картинке, пятна под ними нет
  if(grain)grains(grain,x,y,c===0||c===1?11.5:12);
  else if(c===4)carrotArt(x,y);
  else if(c===5)lettuce(x,y);

@@ -105,11 +105,17 @@ function advance(dt,slow){
  if(S.ford)v*=SHALLOW_SPEED;
  if(S.whirl)v=0;
  const icy=!S.fly&&driftAt(S.d-dy())>.5;if(icy)v*=ICEWAY.speed;
- const fall=!S.fly&&rapidsAt();if(fall)v*=RAPIDS.speed;
+ const onFall=!S.fly&&!!rapidsAt();
  const split=!S.fly&&forkAt(dy());if(split)v*=S.walk?FORK.walk:FORK.speed;
  const flood=!S.fly&&!S.walk&&!S.isle&&inflowAt(dy());
  // боковой поток: сильная утка проходит быстро, уставшая еле-еле
- const cur=split?!S.walk:flood?true:S.mode==='play'&&!S.fly&&!S.walk&&!S.ford&&!S.isle&&S.dive<=0&&currentAt(S.x,dy());S.cur=cur;if(flood)v*=INFLOW.weak+(1-INFLOW.weak)*Math.min(1,S.energy/INFLOW.strong);else if(cur&&!split)v*=CURRENT.speed;
+ const cur=split?!S.walk:flood?true:S.mode==='play'&&!S.fly&&!S.walk&&!S.ford&&!S.isle&&S.dive<=0&&currentAt(S.x,dy());
+ // тихая вода: светлая дорожка в течении или полоса в боковом потоке - сил не тратишь и не тормозишь
+ const calm=!S.fly&&!S.walk&&!split&&(flood?!!flood.calm(S.x):!S.ford&&!S.isle&&S.dive<=0&&inLane(S.x,dy())); // видна дорожка - значит, помогает
+ // порог отнимает силы и тормозит, только если выйти из дорожки
+ const fall=onFall&&!calm;if(fall)v*=RAPIDS.speed;
+ if(calm&&!S.calmSaid){S.calmSaid=1;say('Smooth water! No energy lost')}
+ S.cur=cur&&!calm;if(calm){}else if(flood)v*=INFLOW.weak+(1-INFLOW.weak)*Math.min(1,S.energy/INFLOW.strong);else if(cur&&!split)v*=CURRENT.speed;
  // извилистый проход: скорость вдоль пути обычная, а вверх по реке выходит медленнее
  const way=S.chan&&channelAt(S.x,dy()),stretch=way?chanStretch(way,dy()):1;v/=stretch;
  // зеркальная дорожка: ступил на ходу и покатился сам; сойдя с неё, ещё немного катишься
@@ -121,7 +127,7 @@ function advance(dt,slow){
  // на островке утка отдыхает: энергия понемногу растёт; в остальное время тратится
  // в полёте энергия уже оплачена
  if(S.fly)v=FLY.speed;
- if(S.mode==='play'&&!S.fly&&!fall&&!flood)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*(icy?ICEWAY.effort:1)*spendE()*dt);
+ if(S.mode==='play'&&!S.fly&&!fall&&!flood&&!calm)S.energy=S.isle?Math.min(100,S.energy+ISLE_REST*dt):Math.max(0,S.energy-effort(v,cur)*(1+.5*cold())*(icy?ICEWAY.effort:1)*spendE()*dt);
  S.flow+=(v+(shallowAt(S.x,dy())?6:murkyAt(S.d-dy())?16:55))*dt; // в мутной воде течение вялое
  // идём вперёд: камера плавно догоняет утку, без рывка назад
  let follow=0;if(v>0&&S.hold){const k=Math.min(Math.abs(S.hold),70*dt);if(S.hold<0){follow=fall?k*RAPIDS.speed:k;S.hold+=follow;S.oy+=follow}else{follow=0;S.hold-=fall?k*RAPIDS.speed:k}}
@@ -132,7 +138,7 @@ function advance(dt,slow){
  else if(!S.fly)for(const o of S.list)if(o.beam&&logCovers(o,S.x)){const gap=logGap(o);if(gap>-12&&step>gap){step=Math.max(0,gap);v=0}}
  S.d+=step;
  const toll=fall?RAPIDS.h:0;
- if(flood)S.energy=Math.max(0,S.energy-INFLOW.cost*spendE()*step/(2*INFLOW.half)); // здоровье поток не отнимает
+ if(flood&&!calm)S.energy=Math.max(0,S.energy-INFLOW.cost*spendE()*step/(2*INFLOW.half)); // здоровье поток не отнимает
  if(toll){const cost=Math.min(S.energy,RAPIDS.cost*spendE()*step/toll);S.energy-=cost;if(cost>0)S.spent=(S.spent||0)+cost;if(S.spent>=5){lose('energy',S.spent);S.spent=0}}
  return{v,step}
 }
