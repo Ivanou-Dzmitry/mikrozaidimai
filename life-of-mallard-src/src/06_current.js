@@ -12,6 +12,8 @@ function currentAt(x,y){
 }
 /** светлая тихая дорожка в течении: гуляет от берега к берегу. half полуширина, wave длина изгиба, speed как быстро ходит туда-сюда.
     Кто держится в ней, не тратит сил и плывёт без потери скорости */
+/** дорожки и полосы пока выключены: вели себя странно. true вернёт их */
+const LANES_ON=false;
 const LANE={half:18,wave:420,speed:.28,step:35,cell:700,len:[280,610],slot:10,off:[1.5,4.5],fade:.8};
 /** берега усредняются по высоте, чтобы дорожка не дёргалась на каждой неровности */
 function laneX(y){const w=S.d-y;let L=0,R=0;for(const k of[-120,-60,0,60,120]){L+=edgeL(w+k)/5;R+=edgeR(w+k)/5}
@@ -26,7 +28,7 @@ const onFalls=(y,pad)=>S.list.some(o=>o.k==='rapids'&&Math.abs(y-o.y)<RAPIDS.h/2
 const lanePast=y=>Math.max(0,Math.min(1,1-(y-dy()-40)/150));
 /** рядом с гнездом, островком, мостками и прочим крупным дорожке не место (пороги не в счёт) */
 const laneFree=y=>!S.list.some(o=>o.k!=='rapids'&&BIG.includes(o.k)&&(o.k==='sheet'||o.k==='fork'?y>o.y-110&&y<o.y+o.h+110:Math.abs(y-o.y)<(o.ry||o.r||50)+110));
-const laneAt=y=>onFalls(y,120)||laneNow()>.5&&laneOn(y)&&laneFree(y)&&!forkAt(y)&&[-140,-70,0,70,140].some(k=>{const x=laneX(y+k);return currentAt(x,y+k)&&!channelAt(x,y+k)})&&!channelAt(laneX(y),y)&&!onIce(laneX(y),y); // короткие разрывы дорожки заполняются
+const laneAt=y=>LANES_ON&&(onFalls(y,120)||laneNow()>.5&&laneOn(y)&&laneFree(y)&&!forkAt(y)&&[-140,-70,0,70,140].some(k=>{const x=laneX(y+k);return currentAt(x,y+k)&&!channelAt(x,y+k)})&&!channelAt(laneX(y),y)&&!onIce(laneX(y),y)); // короткие разрывы дорожки заполняются
 const inLane=(x,y)=>laneAt(y)&&Math.abs(x-laneX(y))<LANE.half;
 function drawLane(){
  // точки привязаны к реке, а не к экрану: при движении изгиб не дрожит
@@ -52,6 +54,7 @@ function drawLane(){
  g.lineJoin='miter'}
 /** дорожка поверх пены порога: тёмный гладкий язык воды шириной ровно с дорожку и яркий пунктир, чтобы держаться в нём */
 function laneFalls(cy){
+ if(!LANES_ON)return;
  const y0=cy-RAPIDS.h/2-60,y1=cy+RAPIDS.h/2+40,pts=[];for(let y=y0;y<=y1;y+=10)pts.push([laneX(y),y]);
  const ink_=(rgb,al)=>{const q=g.createLinearGradient(0,y0,0,y1);pts.forEach(([,y])=>{const k=(y-y0)/(y1-y0);q.addColorStop(k,'rgba('+rgb+','+(al*Math.min(1,k*5,(1-k)*5)*lanePast(y)).toFixed(3)+')')});return q};
  const line=(w,style)=>{g.strokeStyle=style;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()};
@@ -63,7 +66,7 @@ function laneFalls(cy){
  g.lineCap='butt';g.lineJoin='miter'}
 /** мягкие струи: по ним видно, где течение сильнее. Тают на концах, плавно появляются и гаснут */
 function drawCurrent(){
- drawLane();
+ if(LANES_ON)drawLane();
  g.lineCap='round';g.lineWidth=3;
  // одна струя: чуть изогнута, прозрачная на обоих концах
  const jet=(x,y,x2,len,al,bend)=>{if(al<.02)return;const gr=g.createLinearGradient(x,y,x2,y+len);

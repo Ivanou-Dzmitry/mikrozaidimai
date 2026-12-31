@@ -1,5 +1,10 @@
 // Деревня: лодочные мостки (вместо брёвен) и кот на берегу.
 const PIER={hh:30,k:.42,deck:132,part:.66}; // part: какую долю реки перекрывают // половина высоты настила (для столкновения), наименьший масштаб картинки и середина настила на ней
+/** середины свай на картинке пирса (ширина 512) и вырезанная из неё свая, что видна ниже настила */
+const PIER_POSTS=[20,140,256,369,482],pierPosts=new Map();
+function pierPost(px){let c=pierPosts.get(px);
+  if(!c){c=document.createElement('canvas');c.width=22;c.height=60;c.getContext('2d').drawImage(pierPic,px-11,196,22,60,0,0,22,60);pierPosts.set(px,c)}
+  return c}
 /** мостки: преграда, как бревно (поднырнуть или перелететь), только длиннее и шире */
 class Pier extends Log {
   init(){super.init();this.part=PIER.part;this.hh=PIER.hh}
@@ -10,6 +15,9 @@ class Pier extends Log {
   drawFloating(){
     const{y,x1,zoom:k}=this,d=this.side?-1:1,w=512*k;
     this.drawFlow(this.hh-7); // струи те же, что у бревна; пирс толще, изгиб выше
+    // отражения и струи у свай, как у пней: рисуются до настила, сваи поверх них
+    if(pierPic.width){const wl=y+(256-PIER.deck)*k-4*k;
+      PIER_POSTS.forEach((px,i)=>{const x=x1+d*(px*k-w);if(onLand(x,wl))return;mirrorPic(pierPost(px),x,wl,22*k,78*k,1,d,i*2.3,.4);flowLines(x,wl,13*k,85*k,i*2.3)})}
     if(pierPic.width){g.save();g.translate(x1,y);g.scale(d,1);g.drawImage(pierPic,-w,-PIER.deck*k,w,256*k);g.restore()}
     label('Pier',Math.max(30,Math.min(W-30,x1-d*30)),y-95*k-8)
   }

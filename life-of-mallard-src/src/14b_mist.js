@@ -2,6 +2,9 @@
 const FOG={gap:2700,len:800,puffs:16};
 let fogSpot=null;
 function puff(x,y,rx,ry,a){
+ // перед уткой туман расступается: клубы отходят в стороны и редеют; чуть вперёд, чтобы видеть, куда плывёшь
+ {const ux=x-S.x,uy=y-(dy()-90),d=Math.hypot(ux,uy*.7)||1,near=Math.max(0,1-d/(rx+230));
+  x+=ux/d*near*110;y+=uy/d*near*60;a*=Math.max(.03,Math.min(1,(Math.hypot(x-S.x,(y-(dy()-90))*.7)-rx*.55)/190))}
  // вокруг сома туман расступается, чтобы его было видно
  for(const[cx,cy]of clearAt)a*=Math.max(.04,Math.min(1,(Math.hypot(x-cx,(y-cy)*1.4)-rx*.7)/190));
  if(a<.02||y<-OY-ry||y>H+OY+ry)return;g.globalAlpha=Math.min(1,a);g.drawImage(fogSpot,x-rx,y-ry,rx*2,ry*2);g.globalAlpha=1}
@@ -23,9 +26,8 @@ function fogBanks(){
   if(zoneAt(w0+FOG.len/2)==='city'||zoneAt(w0+FOG.len/2)==='swamp')continue;
   for(let n=0;n<FOG.puffs;n++){const q=hash(i*31+n*3),w=w0+(n+q)/FOG.puffs*FOG.len,y=S.d-w,
     x=-OX+((n*.381+q*.3)%1)*(W+2*OX)+Math.sin(S.t*.11+n*2)*45,
-    wave=.5+.5*Math.sin(S.t*.55+hash(i+n*17)*6.3),
-    near=Math.min(1,.5+Math.hypot(x-S.x,y-dy())/300); // над самой уткой реже, чтобы её было видно
-   puff(x,y+Math.cos(S.t*.13+n)*14,150+q*90,105+q*50,(.08+.87*wave*wave)*near)}}
+    wave=.5+.5*Math.sin(S.t*.55+hash(i+n*17)*6.3);
+   puff(x,y+Math.cos(S.t*.13+n)*14,150+q*90,105+q*50,.08+.87*wave*wave)}}
 }
 let clearAt=[];
 function mist(){fogSpot??=softSpot('224,233,240');if(!fogSpot)return;

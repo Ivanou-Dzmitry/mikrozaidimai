@@ -124,7 +124,7 @@ const STONES=[{k:.4,dy:-26,r:23},{k:.73,dy:30,r:37}]; // один маленьк
 class Inflow extends Entity {
   init(){this.y=-130;this.side=Math.random()<.5?0:1;this.in=false;this.seed=Math.random()*1000|0;this.al=1}
   /** полосы сейчас: каждая проявляется в новом месте и тает */
-  calms(){return Array.from({length:SMOOTH.n},(_,i)=>{const t=S.t/SMOOTH.life+i/SMOOTH.n,n=Math.floor(t),
+  calms(){if(!LANES_ON)return[];return Array.from({length:SMOOTH.n},(_,i)=>{const t=S.t/SMOOTH.life+i/SMOOTH.n,n=Math.floor(t),
     k=(i+.15+hash(this.seed+n*7+i*13)*.7)/SMOOTH.n*.8+.1;return{x:this.across(k),al:Math.sin((t-n)*Math.PI)**2}})}
   calm(x){return this.calms().some(c=>c.al>.35&&Math.abs(x-c.x)<SMOOTH.half)}
   get dropBelow(){return 160}

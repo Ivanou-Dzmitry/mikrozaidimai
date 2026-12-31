@@ -20,6 +20,7 @@ const bread=img('{{img:bread}}');
 const carrotPic=img('{{img:carrot}}'); // морковь с кружочками (картинка игрока)
 const lettucePic=img('{{img:lettuce}}'); // лист салата (картинка игрока)
 const bio=img('{{img:biohazard}}'); // знак опасности
+const pipePic=img('{{img:pipe}}'); // труба стока (картинка игрока)
 const boatPic=img('{{img:boat}}');
 const carPic=img('{{img:car}}'),wreckPic=img('{{img:wreck}}'); // машина на мосту и ржавая машина в канале
 const logoPic=img('{{img:logo}}');

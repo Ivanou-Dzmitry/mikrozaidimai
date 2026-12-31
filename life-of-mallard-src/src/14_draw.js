@@ -136,8 +136,14 @@ function drawEnergyBoost(){
  card(-36,-19,72,38,19);boltIcon(-19,0,'#ffd23f');
  g.fillStyle='#d98a00';g.font='800 '+(full?14:20)+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign='center';g.fillText(full?'MAX':'+'+n,8,full?5:7);
  g.restore();
- // искры летят от утки к значку
- if(eating)for(let i=0;i<5;i++){const k=(S.t*2.4+i/5)%1;g.globalAlpha=1-k*.6;oval(S.x+(x-S.x)*k,dy()+(y-dy())*k-Math.sin(k*Math.PI)*(14+i*5),3.5,3.5,'#ffd23f')}
+ if(eating)bottomBubbles()}
+/** пока утка кормится, вокруг неё со дна поднимаются пузырьки: растут, покачиваются и лопаются; все разные */
+function bottomBubbles(){
+ for(let i=0;i<14;i++){const u=S.t*(.55+hash(i*3+1)*.6)+hash(i*7+2),k=u%1,n=Math.floor(u)*17+i,
+   a=hash(n)*6.28,d=26+hash(n+5)*36,x=S.x+Math.cos(a)*d+Math.sin(S.t*3+i)*3,y=dy()+Math.sin(a)*d*.7+18-k*34,
+   r=(2+hash(n+9)*4.5)*(.45+.55*k),al=Math.min(1,k*4,(1-k)*5)*(.55+hash(n+3)*.4);
+  g.globalAlpha=al*.3;oval(x,y,r,r,'#dff6ff');g.globalAlpha=al;g.strokeStyle='#e6f8ff';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
+  oval(x-r*.35,y-r*.35,r*.25,r*.25,'#fff')}
  g.globalAlpha=1}
 /** красные значки потерь: с другой стороны от прибавки, опускаются и тают */
 function drawLosses(){

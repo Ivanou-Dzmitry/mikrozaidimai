@@ -16,7 +16,7 @@ class Rapids extends Entity {
   place(w){const L=edgeL(w),R=edgeR(w);this.x=(L+W-R)/2}
   interact(dt,y){
     const inside=rapidsAt()===this;
-    if(inside&&!this.in){sfx('dive');splash(S.x,y,1);say('Rapids! Stay in the smooth lane')}
+    if(inside&&!this.in){sfx('dive');splash(S.x,y,1);say('Rapids! Push hard or fly over')}
     this.in=inside}
   /** вода срывается с уступа: тёмная кромка выше, белая пена ниже, всё бурлит */
   drawRapids(){

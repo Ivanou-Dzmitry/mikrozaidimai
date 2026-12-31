@@ -77,12 +77,12 @@ function darkPic(pic){let c=mirrorCache.get(pic);
 /** перевёрнутая картинка полосками: чем дальше от предмета, тем сильнее качается и тает. y - где начинается, wet доля кадра над водой.
     Полоски собираются на отдельном листе и кладутся на воду разом: так между ними нет швов */
 let mirrorPad=null;
-function mirrorPic(pic,x,y,w,h,wet,flip,seed){
+function mirrorPic(pic,x,y,w,h,wet,flip,seed,wob=1){
  const c=darkPic(pic),n=MIRROR.strips,src=pic.height*wet/n,dh=h*wet*MIRROR.len/n,pw=w*1.2,ph=dh*n+1,S2=2;
  if(!mirrorPad){mirrorPad=document.createElement('canvas');mirrorPad.width=mirrorPad.height=512}
  const q=mirrorPad.getContext('2d'),cw=Math.min(512,Math.ceil(pw*S2)),ch=Math.min(512,Math.ceil(ph*S2));
  q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,512,512);
- for(let i=0;i<n;i++){const k=i/n,dx=Math.sin(S.t*MIRROR.speed-i*.8+seed)*MIRROR.amp*(.25+k),ww=w*(1+Math.sin(S.t*.7+i*1.3+seed)*.05*k);
+ for(let i=0;i<n;i++){const k=i/n,dx=Math.sin(S.t*MIRROR.speed-i*.8+seed)*MIRROR.amp*wob*(.25+k),ww=w*(1+Math.sin(S.t*.7+i*1.3+seed)*.05*k);
   q.setTransform(S2*flip,0,0,-S2,(pw/2+dx)*S2,(i+1)*dh*S2);q.drawImage(c,0,pic.height*wet-(i+1)*src,pic.width,src,-ww/2,0,ww,dh+.6)}
  q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='destination-in';
  const f=q.createLinearGradient(0,0,0,ch);f.addColorStop(0,'rgba(0,0,0,1)');f.addColorStop(.6,'rgba(0,0,0,.8)');f.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=f;q.fillRect(0,0,512,512);

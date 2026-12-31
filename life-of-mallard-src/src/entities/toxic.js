@@ -29,8 +29,13 @@ const z=this,d=z.side?-1:1;
   drawToxic(){
 const z=this;
  const {x,y,rx,ry}=z,d=z.side?-1:1;
- const blob=(k,col)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,q=k*(1+.07*Math.sin(a*5+S.t*1.3+k*9));g.lineTo(x+Math.cos(a)*rx*q,y+Math.sin(a)*ry*q)}g.fill()};
- blob(1.08,'rgba(110,125,40,.45)');blob(.92,'rgba(105,82,32,.85)');blob(.62,'rgba(88,62,28,.9)');
+ // пятно плавное: волнистый круг из мягких кривых, край растворяется в воде
+ const blob=(k,rgb,al,ph)=>{const N=48,P=Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2,q=k*(1+.025*Math.sin(a*3+S.t*.8+ph)+.012*Math.sin(a*5-S.t*.6+ph*2));return[Math.cos(a)*q,Math.sin(a)*q]}),
+   mid=i=>[(P[i%N][0]+P[(i+1)%N][0])/2,(P[i%N][1]+P[(i+1)%N][1])/2];
+  g.save();g.translate(x,y);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,k*1.12);
+  q.addColorStop(0,'rgba('+rgb+','+al+')');q.addColorStop(.72,'rgba('+rgb+','+al+')');q.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=q;
+  g.beginPath();g.moveTo(...mid(N-1));for(let i=0;i<N;i++)g.quadraticCurveTo(...P[i],...mid(i));g.fill();g.restore()};
+ blob(1.14,'110,125,40',.5,0);blob(.98,'105,82,32',.82,2);blob(.68,'88,62,28',.88,4);
  for(let i=0;i<9;i++){const a=hash(i+3)*6.28+S.t*.12*(i%2?1:-1),q=.2+hash(i*7)*.65;oval(x+Math.cos(a)*rx*q,y+Math.sin(a)*ry*q,16+i%3*9,6+i%2*4,i%2?'rgba(130,165,40,.55)':'rgba(70,95,30,.55)')}
  for(let i=0;i<8;i++){const k=(S.t*.5+hash(i))%1;g.strokeStyle='rgba(190,220,90,'+(1-k)+')';g.lineWidth=2;g.beginPath();g.arc(x+d*hash(i*3+1)*rx*.8,y+(hash(i*5)-.5)*ry*1.3,2+k*8,0,7);g.stroke()}
  this.drawDeadFish();
@@ -52,11 +57,18 @@ for(let i=0;i<5;i++){
   drawOverBank(){
 const z=this;
  const {x,y,rx,ry}=z,d=z.side?-1:1,edge=z.side?W:0,len=Math.abs(x-edge)+14;
- g.fillStyle='#5b6166';g.fillRect(Math.min(edge,edge+d*len),y-19,len,38);g.fillStyle='#8a9298';g.fillRect(Math.min(edge,edge+d*len),y-19,len,9);
- oval(edge+d*len,y,9,21,'#3a3f43');oval(edge+d*len,y,5,14,'#4a3418');
- g.strokeStyle='#6f5522';g.lineWidth=12;g.beginPath();g.moveTo(edge+d*len,y+4);g.quadraticCurveTo(edge+d*(len+22),y+8+Math.sin(S.t*9)*2,edge+d*(len+28),y+30);g.stroke();
+ // труба автора: устье справа на картинке, на правом берегу зеркалится
+ const ph=42,pw=Math.max(ph*512/90,len+8),end=edge+d*(len+8),mx=end-d*pw*.045,my=y;
+ if(pipePic.width){g.save();g.translate(end,y);g.scale(d,1);g.drawImage(pipePic,-pw,-ph/2,pw,ph);g.restore()}
+ g.strokeStyle='#6f5522';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(mx,my+11);g.quadraticCurveTo(mx+d*20,my+15+Math.sin(S.t*9)*2,mx+d*26,my+38);g.stroke();g.lineCap='butt';
  for(let i=0;i<14;i++){const k=(S.t*.28+hash(i*11))%1,px=x+d*hash(i*13+2)*rx*.75+Math.sin(S.t*1.5+i)*14,py=y+(hash(i*17)-.5)*ry*1.4-k*80;oval(px,py,10+k*24,8+k*18,'rgba(160,200,60,'+(.32*(1-k))+')')}
- const sx=Math.max(48,Math.min(W-48,edge+d*40)),sy=y-ry+6,w=70,h=bio.width?w*bio.height/bio.width:62;
- if(bio.width)g.drawImage(bio,sx-w/2,sy-h/2,w,h);label('Toxic water',Math.max(56,Math.min(W-56,sx)),sy+h/2+16,true);
+ this.drawSign();
+  }
+  /** знак автора на столбике: торчит из воды перед сбросом (утка видит его первым), с отражением, как у пней и свай */
+  drawSign(){
+ const z=this,d=z.side?-1:1,edge=z.side?W:0,by=z.y+z.ry*1.14+60,x=water_(edge+d*66,by,34),h=112,w=bio.width?h*bio.width/bio.height:55;
+ if(!bio.width)return;
+ mirrorPic(bio,x,by-2,w,h*.8,1,1,z.ry,.4);flowLines(x,by-2,w*.17,90,z.ry);
+ g.drawImage(bio,x-w/2,by-h,w,h);label('Toxic water',Math.max(56,Math.min(W-56,x)),by-h-9,true);
   }
 }

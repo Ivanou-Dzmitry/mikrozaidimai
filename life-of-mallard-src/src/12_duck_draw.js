@@ -49,13 +49,11 @@ function duck(){
   const h=lift();if(h){airShadow(kx,ky,S.skin?18:9,S.skin?34:11,h)}
   g.save();g.translate(kx,ky-hop-h*14);g.rotate(ang);if(h){g.scale(1+.2*h,1+.2*h)}follower(0,0,!!h,n*1.3,!S.fly&&!onLand(kx,ky));g.restore();
   if(S.skin&&S.mhurt>0&&Math.floor(S.t*8)%2===0){g.strokeStyle='rgba(255,60,45,.85)';g.lineWidth=4;g.beginPath();g.ellipse(kx,ky,30,48,0,0,7);g.stroke()}
- if(S.fed>.6){const k=(1.5-S.fed)/.9;oval(x+(kx-x)*k,y+(ky-y)*k-Math.sin(k*3.14)*18,4,4,'#f2d27a')}
-  else if(S.fed>0&&n===0)label('Yum!',kx+34,ky-6-(.6-S.fed)*20)}
+ if(S.fed>0&&S.fed<=.6&&n===0)label('Yum!',kx+34,ky-6-(.6-S.fed)*20)}
  if(S.dive>0){
   g.lineWidth=2;for(let i=0;i<3;i++){const k=(S.t*.6+i/3)%1;g.strokeStyle='rgba(220,248,255,'+(.6*(1-k))+')';g.beginPath();g.ellipse(x,y+25,26+k*42,13+k*22,0,0,7);g.stroke()}
   diveArt(x,y,S.skin,1,0);
   for(let i=0;i<7;i++){const k=(S.t*.7+i/7)%1;g.strokeStyle='rgba(228,248,255,'+(1-k)+')';g.beginPath();g.arc(x+Math.sin(i*2.4+S.t*2)*(20+k*14),y-20-k*46,2+i%3,0,7);g.stroke()}
-  if(S.eat)for(let i=0;i<8;i++){const k=(S.t*1.3+i/8)%1;oval(x+Math.cos(i*2.4)*(16+k*26),y+6+Math.sin(i*2.4)*(12+k*18),3,3,'rgba(242,210,122,'+(1-k)+')')}
   return}
  const h=lift();
  if(S.ford){g.strokeStyle='rgba(235,250,255,.6)';g.lineWidth=2.2;const k=moving?(S.t*1.8)%1:0;g.beginPath();g.ellipse(x,y+8,30+k*16,24+k*12,0,0,7);g.stroke()}
