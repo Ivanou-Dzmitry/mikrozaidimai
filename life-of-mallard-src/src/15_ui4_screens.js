@@ -37,8 +37,8 @@ function pauseMenu(){g.fillStyle='rgba(30,70,100,.6)';fillAll();card(50,276,W-10
  ink('Paused',W/2,340,34,UI.ink,800);
  volumeRow();
  iconButton(RESUME,'play','Resume',UI.mint,26);
- iconButton(AGAIN,'restart','Restart',UI.track,20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
- iconButton(BADGEP,'badge','My badges',UI.mint,20);iconButton(NAMESP,'gear','Settings',UI.track,20);fsButton(FULLP);
+ iconButton(AGAIN,'restart',restartAsked()?'Tap again to restart':'Restart',restartAsked()?UI.coral:UI.track,restartAsked()?17:20);iconButton(HOWP,'help','How to play',UI.track,20);iconButton(BOOKP,'book','Duck book',UI.track,20);
+ iconButton(BADGEP,'badge','My badges',UI.track,20);iconButton(NAMESP,'gear','Settings',UI.track,20);fsButton(FULLP,UI.track);
  ink((S.relax?'Relax explore · ':'')+VERSION+(S.showFps?' · FPS '+fps:''),W/2,786,13,UI.soft,600);
  if(DEBUG)debugPanel()}
 function ui(){

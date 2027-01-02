@@ -23,7 +23,7 @@ c.addEventListener('pointerdown',e=>{const q=c.getBoundingClientRect(),x=((e.cli
  if(Math.hypot(up.x-W+42,up.y-42)<36){sfx('click');pause();return}
  if(tutOn()&&!S.paused&&hitTop(SKIP)){tutEnd();return}
  if(S.paused){
-  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN))restart();else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP))S.set=1;else if(hit(VERP))S.showFps=!S.showFps;
+  if(x>VOL.x0-24&&x<VOL.x1+24&&Math.abs(y-VOL.y)<28){volDrag=e.pointerId;setVolume((x-VOL.x0)/(VOL.x1-VOL.x0))}else if(hit(SND)){toggleMute();sfx('quack')}else if(DEBUG&&WARPS.some(hit)){warp(WARPS.find(hit));pause()}else if(hit(RESUME))pause();else if(hit(AGAIN)){if(restartAsked()){restartAsk=-1e9;restart()}else restartAsk=performance.now()}else if(hit(HOWP))S.help=1;else if(hit(BOOKP))S.book=1;else if(hit(BADGEP))S.badges=1;else if(hit(NAMESP))S.set=1;else if(hit(VERP))S.showFps=!S.showFps;
   return}
  if(canHeal()&&hitTop(HEALB)){heal();return}
  {const o=askAt(x,y);if(o){sfx('click');openQuiz(o);return}}

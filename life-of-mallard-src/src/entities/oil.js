@@ -29,7 +29,7 @@ class Oil extends Entity {
       this.trail.push({x:this.x+rnd(-.75,.75)*this.r,w:S.d-this.y+rnd(.1,.65)*this.r,t:S.t,r:rnd(2.5,8),green:Math.random()<.45})}}
   hitDuck(dt,y){
     const bad=this.a>.5&&!S.fly&&!S.isle&&S.dive<=0&&!S.relax&&this.inside(S.x,y);
-    if(bad){damage(OIL.damage*dt,0);hurt(.25);if(!this.touched){say('Oil! Swim away');this.touched=1}}else this.touched=0}
+    if(bad){damage(OIL.damage*dt,0,true,'oil');hurt(.25);if(!this.touched){say('Oil! Swim away');this.touched=1}}else this.touched=0}
   hitMate(dt){const p=matePos();if(p&&this.a>.5&&this.inside(p.x,p.y))mateHurt(OIL.damage*dt,S.mhurt>0?null:'She is in the oil!')}
   drawOil(){
     const o=this,path=(k,cx,cy,more)=>{if(!more)g.beginPath();for(let i=0;i<48;i++){const a=i/48*Math.PI*2,r=o.rad(a+(1-k)*.6)*k;g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8)}g.closePath()};

@@ -1,12 +1,15 @@
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',alert:'#2476c4',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.41.4';
+const VERSION='v0.41.9';
+/** Restart стирает забег, поэтому срабатывает со второго касания: тут время первого */
+let restartAsk=-1e9;
+const restartAsked=()=>performance.now()-restartAsk<3000;
 const CARDS=[{x:80,y:326,n:'Brown duck'},{x:290,y:326,n:'Mallard drake'}],CW=170,CH=234;
 /** кнопки: играть, правила, назад; в паузе — заново и правила */
 /** где показывается сообщение сверху и где в паузе строка версии (касание показывает FPS) */
 const MSG_Y=176,VERP={x:150,y:766,w:240,h:34};
-const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:790,w:97,h:84},MEDALS={x:167,y:790,w:97,h:84},BADGEP={x:278,y:630,w:174,h:58},NAMESP={x:88,y:704,w:364,h:52},HOW={x:276,y:790,w:97,h:84},SETB={x:385,y:790,w:97,h:84},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:88,y:630,w:174,h:58},PREV={x:58,y:846,w:204,h:64},SHUT={x:278,y:846,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:842,w:204,h:64},TUTB={x:58,y:842,w:204,h:64},AGAIN={x:88,y:556,w:174,h:58},HOWP={x:278,y:556,w:174,h:58};
+const PLAY={x:58,y:688,w:204,h:78},CALM={x:278,y:688,w:204,h:78},BOOK={x:58,y:790,w:97,h:84},MEDALS={x:167,y:790,w:97,h:84},BADGEP={x:88,y:630,w:174,h:58},NAMESP={x:278,y:630,w:174,h:58},HOW={x:276,y:790,w:97,h:84},SETB={x:385,y:790,w:97,h:84},SETN={x:88,y:478,w:364,h:56},SETOK={x:150,y:630,w:240,h:64},SETFB={x:88,y:548,w:174,h:58},SETAU={x:278,y:548,w:174,h:58},AUBACK={x:150,y:724,w:240,h:64},FULL={x:468,y:16,w:56,h:56},BOOKP={x:278,y:556,w:174,h:58},PREV={x:58,y:846,w:204,h:64},SHUT={x:278,y:846,w:204,h:64},FULLP={x:418,y:296,w:52,h:52},BACK={x:278,y:842,w:204,h:64},TUTB={x:58,y:842,w:204,h:64},AGAIN={x:150,y:712,w:240,h:50},HOWP={x:88,y:556,w:174,h:58};
 // полный экран: есть не везде (на iPhone браузер не даёт), тогда честно пишем об этом на самой кнопке
 let fsFail=-1e9;
 const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -35,12 +38,13 @@ const miPath={};
 /** значок name с центром (x, y), size пикселей */
 function mi(name,x,y,size,col){if(!globalThis.Path2D)return;g.save();g.translate(x-size/2,y-size/2);g.scale(size/24,size/24);g.fillStyle=col;g.fill(miPath[name]??=new Path2D(MI[name]));g.restore()}
 /** круглая кнопка полного экрана */
-function fsButton(r){const x=r.x+r.w/2,y=r.y+r.h/2;card(r.x,r.y,r.w,r.h,r.h/2);mi(fsElement()?'unfull':'full',x,y,38,UI.ink);
+function fsButton(r,col){const x=r.x+r.w/2,y=r.y+r.h/2;card(r.x,r.y,r.w,r.h,r.h/2,col);mi(fsElement()?'unfull':'full',x,y,38,UI.ink);
  if(performance.now()-fsFail<2500)pill('Not available here',Math.min(x,W-96),r.y+r.h+10,UI.cream,14)} // на iPhone полного экрана нет
 /** прямоугольник со скруглёнными краями */
 function rr(x,y,w,h,r,col){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
 /** мягкая «подушечка» с тенью */
-function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,'rgba(20,50,70,.22)');rr(x,y,w,h,r,col)}
+/** тень под бежевыми кнопками тёплая: с холодной серой они выглядели выключенными */
+function card(x,y,w,h,r,col=UI.cream){rr(x,y+4,w,h,r,col===UI.track?'rgba(122,86,52,.3)':'rgba(20,50,70,.22)');rr(x,y,w,h,r,col)}
 function ink(t,x,y,px,col=UI.ink,weight=700,align='center'){g.fillStyle=col;g.font=weight+' '+px+'px ui-rounded,"SF Pro Rounded",Nunito,system-ui';g.textAlign=align;g.fillText(t,x,y)}
 /** шрифт названия игры (Chewy), встроен в файл; пока не загрузился, рисуется обычным */
 if(typeof FontFace!=='undefined')new FontFace('MallardTitle','url(data:font/woff2;base64,{{font:title}})').load().then(f=>document.fonts.add(f)).catch(()=>{});

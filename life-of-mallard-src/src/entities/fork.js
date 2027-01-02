@@ -115,7 +115,7 @@ const FISH=[1.25,.6,.95,.5,1.1,.75,.55];
 const ARMSTONES=[{k:.36,lane:.12,r:29},{k:.68,lane:.85,r:33}];
 /** приток, в струю которого попала высота y */
 const inflowAt=y=>S.list.find(s=>s.k==='inflow'&&Math.abs(y-s.y)<INFLOW.half);
-const INFLOW={half:75,near:230,far:130,cost:12,weak:.35,strong:60};
+const INFLOW={half:75,near:230,far:130,cost:21,weak:.35,strong:60};
 /** светлые полосы в боковом потоке: в них не сносит. half полуширина, life сколько секунд живёт, n сколько сразу */
 const SMOOTH={half:34,life:8,n:2};
 /** камни в потоке: k доля пути от устья, dy сдвиг поперёк струи, r радиус */

@@ -20,7 +20,7 @@ class Wreck extends Oil {
     const c=Math.cos(this.rot),s=Math.sin(this.rot),dx=S.x-this.x,dy_=y-this.y,u=dx*c+dy_*s,v=dy_*c-dx*s;
     if(Math.abs(u)<this.cw/2+14&&Math.abs(v)<WRECK.len/2+14){S.x+=(this.side?-1:1)*320*dt;S.tx=S.x}
     const bad=!S.relax&&this.inside(S.x,y);
-    if(bad){damage(WRECK.damage*dt,0);hurt(.25);if(!this.touched){say('Dirty water around the old car');this.touched=1}}else this.touched=0}
+    if(bad){damage(WRECK.damage*dt,0,true,'wreck');hurt(.25);if(!this.touched){say('Dirty water around the old car');this.touched=1}}else this.touched=0}
   hitMate(dt){const p=matePos();if(p&&this.inside(p.x,p.y))mateHurt(WRECK.damage*dt,S.mhurt>0?null:'She is in dirty water!')}
   drawOil(){
     if(!wreckPic.width)return;

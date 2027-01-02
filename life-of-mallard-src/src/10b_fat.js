@@ -27,11 +27,32 @@ function fatButton(r,t,col,px){card(r.x,r.y,r.w,r.h,r.h/2,col);g.font='800 '+px+
  g.save();g.translate(x+8*k,y-2);g.scale(k,k);fatIcon(0,0,'#e39b12');g.restore();ink(t,x+24*k+w/2,y+px*.36,px,UI.ink,800)}
 function healButton(){if(!canHeal()||S.paused)return;const n=Math.min(S.fat||0,FAT.heal),r=HEALB;
  fatButton(r,'+ Health · Use '+n+' fat',UI.mint,19)}
+/** причина и совет на экране конца */
+const ENDS={cold:['The cold took the last warmth','Eat often: food brings health back'],
+  tired:['Out of energy in the cold','Dive for food before the bar is empty'],
+  wet:['Wet feathers let the cold in','Rest on an island and dry off'],
+  toxic:['Poisoned by toxic water','Go around the skull sign or fly over'],
+  oil:['Stuck in the oil','Go around dark spots or fly over'],
+  wreck:['Dirty water by the old car','Keep away from the wreck'],
+  boat:['Hurt by a boat','Dive or fly when a boat is near'],
+  line:['Caught by fishing lines','Dive or fly past the rod'],
+  peck:['Pecked by another drake','Keep away from the pair'],
+  fox:['Bitten by a fox','Move away when you see "!"'],
+  bread:['Too much bread','Bread gives energy but hurts']};
+function endCause(){let why='cold',top=0;for(const k in S.harm)if(S.harm[k]>top){top=S.harm[k];why=k}
+  return why==='cold'&&S.energy<10?'tired':why}
+/** рекорд пути: прежний запоминаем один раз за партию, чтобы «отогреть» не сравнивало саму партию с собой */
+function endRecord(){const m=Math.floor(S.d/40),best=Awards.data.best||0;S.prevBest??=best;if(m>best){Awards.data.best=m;Awards.save()}}
 function overScreen(){const n=Math.min(S.fat||0,FAT.revive),ok=n>0;
  g.fillStyle='rgba(190,225,245,.55)';fillAll();card(28,150,W-56,630,38);
  const pic=S.skin?frozenDrake:frozenDuck;
- if(pic.width){const w=273,h=w*pic.height/pic.width,full=390*pic.height/pic.width;g.drawImage(pic,(W-w)/2,172+(full-h)/2,w,h)}
- ink(S.skin?'The drake froze':'The duck froze',W/2,469,40,UI.ink,800);ink(S.food+' snacks · '+Math.floor(S.d/40)+' m',W/2,515,25);ink('Stored fat: '+(S.fat||0),W/2,552,22,UI.soft,700);
+ if(pic.width){const k=Math.min(273/pic.width,196/pic.height),w=pic.width*k,h=pic.height*k;g.drawImage(pic,(W-w)/2,164+(196-h)/2,w,h)}
+ const m=Math.floor(S.d/40),old=S.prevBest||0,cause=endCause(),[why,tip]=ENDS[cause],froze=['cold','wet','tired'].includes(cause); // от яда и ударов не «замёрзла»
+ ink((S.skin?'The drake ':'The duck ')+(froze?'froze':'got too weak'),W/2,402,froze?38:34,UI.ink,800);
+ ink(why,W/2,436,21,UI.ink,800);card(48,450,W-96,34,17,'#fff3c9');ink(tip,W/2,473,18,UI.ink,700);
+ ink(S.food+' snacks · '+m+' m',W/2,515,25);
+ if(old)ink(m>old?'New record!':'Best: '+old+' m · '+(old-m+1)+' m to beat it',W/2,543,20,m>old?'#d9731f':UI.ink,800);
+ ink('Stored fat: '+(S.fat||0),W/2,568,18,UI.soft,700);
  const who=S.skin?'him':'her'; // игрок за селезня - «его», за утку - «её»
  if(ok)fatButton(REVIVE,'Feed '+who+' · Use '+n+' fat',UI.mint,27);else button(REVIVE,'No fat to feed '+who,UI.track,23,UI.soft);
  button(AGAINB,'Start again',UI.sun,24)}

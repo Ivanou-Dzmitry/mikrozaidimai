@@ -46,7 +46,7 @@ class Hunter extends Entity {
     hurt(1.5);splash(p.x,p.y,1);
     if(p.kind==='kid'){feathers(p.x,p.y,'#ffd84a');this.got=1;S.kids--;sfx('alarm');say('The '+this.name.toLowerCase()+' took a duckling!')}
     else if(p.kind==='mate')mateHurt(DAMAGE.fox,'The '+this.name.toLowerCase()+' bit her!');
-    else{damage(DAMAGE.fox);say('The '+this.name.toLowerCase()+' bit you!')}}
+    else{damage(DAMAGE.fox,1,true,'fox');say('The '+this.name.toLowerCase()+' bit you!')}}
   drawHunter(){
     const x=this.x+this.dx,y=this.y+this.dy,out=this.st==='strike'||this.st==='back',alert=this.st==='warn'||this.st==='strike';
     const shake=this.st==='warn'?Math.sin(S.t*30)*2:0;

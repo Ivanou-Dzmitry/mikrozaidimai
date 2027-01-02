@@ -3,7 +3,7 @@
 /** Сколько энергии в секунду возвращает отдых на островке */
 const ISLE_REST=.8;
 /** расход энергии в секунду: стоять, плыть, идти по отмели, идти по суше/снегу/льду, грести против течения. Полёт разовый: FLY.cost */
-const EFFORT={rest:.45,swim:2.2,ford:2.6,walk:3,current:3};
+const EFFORT={rest:.45,swim:2.2,ford:2.6,walk:1.1,current:3};
 /** расход сейчас: от «стою» до значения поверхности, смотря как сильно отклонён джойстик */
 const effort=(v,cur)=>{const push=v>0?Math.min(1,-S.ty/110):S.moving?.25:0;return EFFORT.rest+(EFFORT[S.walk?'walk':S.ford?'ford':cur?'current':'swim']-EFFORT.rest)*push};
 /** на отмели утка идёт по дну: медленнее, чем плывёт (1), но быстрее, чем по льду (0.5) */
@@ -14,7 +14,7 @@ const SHALLOW_SPEED=.72;
  */
 const CHANNEL={width:170,vary:38,amp:60,half:320}; // проход в ледяном поле: ширина width±vary, половина изгиба half
 /** Перелёт по кнопке Fly: цена в энергии, время (с), скорость вперёд (px/с) */
-const FLY={cost:40,overLog:6,time:1.2,speed:420};
+const FLY={cost:25,overLog:5,time:.9,speed:420};
 /** Урон по здоровью. toxic: в секунду. */
 const DAMAGE={line:10,boat:14,peck:8,toxic:9,bread:12,fox:12};
 /** Время нырка за донным кормом по видам (водоросли, улитка, семена, червяк; последнее: «может быть еда») и без корма, с */

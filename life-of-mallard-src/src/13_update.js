@@ -50,12 +50,13 @@ function shareWarmth(dt){
 function updateVitals(dt){
  if(S.mode==='play'){weather(dt);
   S.hurt=Math.max(0,S.hurt-dt);S.fed=Math.max(0,S.fed-dt);
-  S.hp-=(.3-S.temp*.05)*(1+.08*S.kids)*(soaked()?WET.cold:1)*spendB()*dt;
+  {const n=(.3-S.temp*.05)*(1+.08*S.kids)*(soaked()?WET.cold:1)*spendB()*dt;S.hp-=n;
+   for(const k in S.harm)S.harm[k]*=Math.exp(-dt/30);harm(soaked()?'wet':'cold',n)} // старые раны забываются примерно за полминуты
   // утята тоже голодают; голодный отстаёт по одному
   if(S.kids){S.kfed=Math.max(0,S.kfed-(.7+.2*S.kids)*(1+.6*cold())*spendB()*dt);
    if(S.kfed>0)S.leave=0;else if((S.leave+=dt)>7){S.leave=0;S.kids--;const o=make('kid');o.x=water_(S.x+(Math.random()<.5?-60:60),dy()+110,22);o.y=dy()+110;o.cd=S.t+6;S.list.push(o);say(S.skin?'She is hungry and fell behind':'A hungry duckling fell behind')}}
   shareWarmth(dt);
-  if(S.hp<=0){S.hp=0;S.mode='over';S.overAt=S.t;S.dive=0;main=null;jx=jy=0;return false}}
+  if(S.hp<=0){S.hp=0;S.mode='over';S.overAt=S.t;endRecord();S.dive=0;main=null;jx=jy=0;return false}}
  return true
 }
 /** команды игрока: куда плыть и где держаться на экране */
@@ -165,7 +166,7 @@ function updatePose(dt,step,v,px){
 /** всё, что может навредить утке и тем, кто с ней */
 function hazards(dt,y){
  const bad=!S.fly&&!S.relax&&poisoned(S.x,y)?1:0;
- if(bad){damage(DAMAGE.toxic*dt,0);if(!S.bad)say('Toxic water! Swim away')}
+ if(bad){damage(DAMAGE.toxic*dt,0,true,'toxic');if(!S.bad)say('Toxic water! Swim away')}
  S.bad=bad;if(bad)hurt(.25);
  S.mhurt=Math.max(0,S.mhurt-dt);
  {const p=matePos();if(p&&poisoned(p.x,p.y))mateHurt(DAMAGE.toxic*dt,S.mhurt>0?null:'She is in toxic water!')}

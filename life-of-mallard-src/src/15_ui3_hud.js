@@ -39,7 +39,7 @@ function meters(){
  // пока утка ест, шкала растёт на глазах
  const grow=S.dive>0&&S.eat&&S.gain!==undefined?S.gain*Math.min(1,1-S.dive/S.dur):0;
  bar(52,Math.min(100,S.energy+grow)/100,S.energy<25&&!grow?'#c49af0':UI.sun,(x,y)=>boltIcon(x,y,'#f2a81d'),false);
- let x=40;const y=116,next=()=>{x+=62},name=t=>{rr(x-29,y+31,58,17,8,'rgba(30,45,60,.45)');ink(t,x,y+44,11,UI.cream,800)};
+ let x=40;const y=116,next=()=>{x+=62},name=t=>{if(!tutOn())return;rr(x-29,y+31,58,17,8,'rgba(30,45,60,.45)');ink(t,x,y+44,11,UI.cream,800)}; // подписи кружков только в обучении, дальше и так понятно
  featherDial(x,y);name('Feathers');next();
  if(S.kids){const low=S.kfed<30;dial(x,y,S.kfed/100,S.fed>0?UI.mint:low?UI.coral:UI.sun,(cx,cy)=>S.skin?duckSide(cx,cy,30):picture(kp,cx,cy,24),low&&Math.floor(S.t*3)%2===0);
   if(!S.skin){oval(x+20,y+19,12,12,UI.ink);ink(S.kids,x+20,y+24,15,UI.cream,800)}name(S.skin?'Hunger':'Ducklings');next()}
@@ -73,4 +73,5 @@ function speakerIcon(x,y,on){mi(on?'sound':'mute',x,y,32,UI.ink)}
 /** громкость: круглая кнопка с динамиком и ползунок (пауза и настройки) */
 function volumeRow(){ const{x0,x1,y}=VOL,w=x1-x0,on=!muted&&vol>0;
  card(SND.x,SND.y,SND.w,SND.h,SND.h/2,on?UI.blue:UI.track);speakerIcon(SND.x+SND.w/2,SND.y+SND.h/2,on);
- rr(x0,y-6,w,12,6,UI.track);if(vol>0)rr(x0,y-6,Math.max(12,w*vol),12,6,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,17,17,on?UI.blue:'#b9aca0');oval(x0+w*vol,y,9,9,UI.cream);}
+ rr(x0,y-6,w,12,6,UI.track);if(on)rr(x0,y-6,Math.max(12,w*vol),12,6,UI.blue);oval(x0+w*vol,y,17,17,on?UI.blue:'#d6c9ba'); // звук выключен: шкала пустая, ручка бледная
+ oval(x0+w*vol,y,9,9,UI.cream);}

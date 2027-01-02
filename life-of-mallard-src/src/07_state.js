@@ -11,4 +11,4 @@ function seed(){const add=(k,x,y)=>{const o=make(k);o.x=x??o.x;o.y=y;add_(o)};ad
 function restart(){const sk=S.skin,rx=S.relax;S=fresh();S.skin=sk;S.relax=rx;seed();main=null;jx=jy=0}
 function spawnMate(y){const m=make('kid');m.y=y;const sd=Math.random()<.5;m.ashore=Math.random()<.5&&(sd?edgeR:edgeL)(S.d-m.y)>40;m.x=m.ashore?(sd?W-edgeR(S.d-m.y)*.5:edgeL(S.d-m.y)*.5):W/2+(sd?90:-90);S.list=S.list.filter(o=>(o.k!=='food'&&o.k!=='isle')||Math.abs(o.y-m.y)>110);S.list=S.list.filter(o=>!(LAIR.includes(o.k)&&inLair(o,m.x,m.y)));S.list.push(m);S.mhp=100;S.mhurt=0;S.kfed=100;say('Find her and swim close')}
 function go(){if(S.mode==='over'&&S.ot>.8){restart();return}if(S.mode==='start'){S.mode='play';if(!Awards.data.tut){tutStart();S.list=S.list.filter(o=>!TUT_CALM.includes(o.k))}jx=jy=0;main=null;if(S.skin){S.list=S.list.filter(o=>o.k!=='kid'&&o.k!=='nest'&&o.k!=='catfish'&&o.k!=='gull'&&o.k!=='cat');S.kids=0;S.kfed=100;S.next.kid=1e9;S.next.nest=5000;spawnMate(230)}}}
-function pause(){if(S.mode==='play'){S.paused=!S.paused;main=null;jx=jy=0}}
+function pause(){restartAsk=-1e9;if(S.mode==='play'){S.paused=!S.paused;main=null;jx=jy=0}}

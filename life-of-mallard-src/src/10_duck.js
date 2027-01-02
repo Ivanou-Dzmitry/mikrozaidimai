@@ -4,12 +4,14 @@
  * Пока значок на экране, новые потери складываются (так копится урон от сточной воды).
  */
 function lose(kind,n){const L=S.loss||(S.loss={}),b=L[kind];if(b&&b.t>0){b.n+=n;b.t=1.2}else L[kind]={n,t:1.2}}
+/** что отнимало здоровье в последнее время: по этому экран конца называет причину */
+function harm(why,n){if(why){const h=S.harm||(S.harm={});h[why]=(h[why]||0)+n}}
 /** отнять здоровье; вода убивает до нуля, удары оставляют минимум min */
-function damage(n,min=1,hit=true){if(S.relax&&hit)return; // в relax больно только от хлеба
- S.swampOk=false;const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);
+function damage(n,min=1,hit=true,why){if(S.relax&&hit)return; // в relax больно только от хлеба
+ S.swampOk=false;const before=S.hp;S.hp=Math.max(min,S.hp-n);lose('hp',before-S.hp);harm(why,before-S.hp);
  if(hit&&n>=2)feathers(S.x,dy()); // удар, а не яд по капле и не хлеб
  if(sfxOnce('hurt',.9))globalThis.navigator?.vibrate?.(60)}
-function eat(c,rich){sfx('eat');learnFood(SNACK[c]);S.hold=S.oy;S.energy=Math.max(0,S.energy-2*spendE());if(c===3){S.breadAt=S.d;S.food=Math.max(0,S.food-1);damage(DAMAGE.bread,1,false);boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
+function eat(c,rich){sfx('eat');learnFood(SNACK[c]);S.hold=S.oy;S.energy=Math.max(0,S.energy-2*spendE());if(c===3){S.breadAt=S.d;S.food=Math.max(0,S.food-1);damage(DAMAGE.bread,1,false,'bread');boost(Math.min(16,100-S.energy));S.energy=Math.min(100,S.energy+16);hurt(1.4);say('Bread: energy up, health down')}else{S.food++;const[hp,en]=VALUE[c],k=rich?1.5:1;feed(hp*k,en*k);say(SNACK[c]+(rich?': rich food!':': healthy!'))}}
 const hurt=t=>{S.hurt=Math.max(S.hurt,t)}; // красная вспышка
 // еда делится: утке большая часть, остальное утятам
 /** сколько энергии достаётся самой утке: с утятами часть уходит им */

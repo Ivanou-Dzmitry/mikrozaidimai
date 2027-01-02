@@ -47,7 +47,7 @@ else if((o.rest-=dt)<=0){
 if(o.st==='sit'){if(near_&&!o.cd&&!S.relax){o.st='warn';o.tm=0}}
  else if(o.st==='warn'){if(!near_){o.st='sit'}else if(o.tm>.8||d<70){o.st='charge';o.tm=0}}
  else if(o.st==='charge'){const ex=x-o.dx,ey=y-o.dy,e=Math.hypot(ex,ey)||1,k=Math.min(e,320*dt,75-Math.hypot(o.dx,o.dy));o.dx+=ex/e*k;o.dy+=ey/e*k;
-  if((mate||S.dive<=0&&!S.fly)&&e<30){o.st='back';o.cd=4;if(mate)mateHurt(DAMAGE.peck,'He pecked her!');else{damage(DAMAGE.peck);hurt(1.4);say('He is protecting his mate!')}}else if(o.tm>.3){o.st='back';o.cd=2}}
+  if((mate||S.dive<=0&&!S.fly)&&e<30){o.st='back';o.cd=4;if(mate)mateHurt(DAMAGE.peck,'He pecked her!');else{damage(DAMAGE.peck,1,true,'peck');hurt(1.4);say('He is protecting his mate!')}}else if(o.tm>.3){o.st='back';o.cd=2}}
  else{const e=Math.hypot(o.dx,o.dy),k=Math.min(e,160*dt);if(e<=1){o.st='sit';o.dx=o.dy=0}else{o.dx-=o.dx/e*k;o.dy-=o.dy/e*k}}
   }
   drawPair(){
