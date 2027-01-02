@@ -1,7 +1,7 @@
 // Интерфейс, основа: палитра, версия, кнопки, значки и простые фигуры.
 /** палитра: тёплый крем, какао и мягкие пастельные цвета */
 const UI={cream:'#fff7ea',ink:'#5b4232',soft:'#a08976',coral:'#ff7b72',sun:'#ffc447',blue:'#63bdee',mint:'#98dcae',alert:'#2476c4',pink:'#f599bd',track:'#eadfce'};
-const VERSION='v0.41.9';
+const VERSION='v0.41.14';
 /** Restart стирает забег, поэтому срабатывает со второго касания: тут время первого */
 let restartAsk=-1e9;
 const restartAsked=()=>performance.now()-restartAsk<3000;

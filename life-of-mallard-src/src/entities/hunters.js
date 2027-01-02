@@ -41,6 +41,15 @@ class Hunter extends Entity {
     const k=-p.k;this.paw={x,wy,k};
     if(onLand(x,y))(S.prints=S.prints||[]).push({dot:rnd(3,4.4),al:rnd(.75,1),x:x-ey/d*6*k+rnd(-1.5,1.5),y:y+ex/d*6*k+rnd(-1.5,1.5),t:0});
   }
+  /** крадётся по берегу вверх за уткой и снова замирает; free: можно ли идти дальше */
+  creep(dt,free,speed){
+    this.tw-=dt;
+    // идёт только вверх, пока утка выше по реке; к еде, утятам и гнезду не подходит
+    const up=this.y-50,behind=this.y>dy()+20&&this.y>60&&this.y<H,
+      clear=!lairBusy({k:this.k,x:this.side?W-Math.max(30,edgeR(S.d-up)-18):Math.max(30,edgeL(S.d-up)-18),y:up});
+    if(this.walk){if(this.tw<=0||!behind||!free||!clear){this.walk=false;this.tw=rnd(1.5,3.5)}
+      else{this.y-=speed*dt;this.place(S.d-this.y)}}
+    else if(this.tw<=0&&this.walks>0&&behind&&free&&clear){this.walk=true;this.walks--;this.tw=rnd(2.5,4.5)}}
   /** достал: утёнка уносит, утку и самку ранит */
   bite(p){this.st='back';this.cd=5;if(p.kind==='air')return; // клацнула впустую
     hurt(1.5);splash(p.x,p.y,1);
@@ -113,13 +122,9 @@ class Fox extends Hunter {
     if(this.scare&&(this.scare.t-=dt)<=0)this.scare=null;
     if(this.st!=='sit')this.walk=false;
     else if(this.wade(dt)){}
-    else{this.tw-=dt;
-      // идёт только вверх, пока утка выше по реке; в город и на ледяное поле не заходит
-      const up=this.y-50,free=zoneAt(S.d-up)==='wild'&&!S.list.some(q=>q.k==='sheet'&&up>q.y-40&&up<q.y+q.h+40),behind=this.y>dy()+20&&this.y>60&&this.y<H,
-        clear=!lairBusy({k:'fox',x:this.side?W-Math.max(30,edgeR(S.d-up)-18):Math.max(30,edgeL(S.d-up)-18),y:up}); // к еде, утятам и гнезду не подходит
-      if(this.walk){if(this.tw<=0||!behind||!free||!clear){this.walk=false;this.tw=rnd(1.5,3.5)}
-        else{this.y-=55*dt;this.place(S.d-this.y)}}
-      else if(this.tw<=0&&this.walks>0&&behind&&free&&clear){this.walk=true;this.walks--;this.tw=rnd(2.5,4.5)}}
+    else{const up=this.y-50;
+      // в город и на ледяное поле не заходит
+      this.creep(dt,zoneAt(S.d-up)==='wild'&&!S.list.some(q=>q.k==='sheet'&&up>q.y-40&&up<q.y+q.h+40),55)}
     super.behave(dt);this.paws()
   }
   get name(){return'Fox'} get see(){return 125} get reach(){return 115} get speed(){return 320} get warnT(){return .85} get duckToo(){return true} get cry(){return'fox'}

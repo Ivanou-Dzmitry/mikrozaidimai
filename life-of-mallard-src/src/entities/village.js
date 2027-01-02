@@ -24,13 +24,18 @@ class Pier extends Log {
 }
 /** Деревенский кот: ловит утят с берега. Долго прицеливается. */
 class Cat extends Hunter {
-  behave(dt){super.behave(dt);this.paws()}
+  init(){super.init();this.walk=false;this.tw=rnd(1.5,3);this.walks=2}
+  behave(dt){
+    if(this.st!=='sit')this.walk=false;
+    else{const w=S.d-this.y+50; // к домам во двор не лезет
+      this.creep(dt,['village','city'].includes(zoneAt(w))&&yard(w,this.side)<=HOUSE.yard*.6,40)}
+    super.behave(dt);this.paws()}
   get name(){return'Cat'} get see(){return 115} get reach(){return 100} get speed(){return 300} get warnT(){return 1} get duckToo(){return false} get cry(){return'cat'}
   body(x,y,out){
-    const a=this.st!=='sit'?this.a:(this.side?-1.1:1.1)+Math.sin(S.t*.5+this.side)*.2;
+    const a=this.st!=='sit'?this.a:this.walk?Math.sin(S.t*5)*.07:(this.side?-1.1:1.1)+Math.sin(S.t*.5+this.side)*.2;
     oval(x+4,y+7,14,24,'rgba(10,40,60,.28)');
     g.save();g.translate(x,y);g.rotate(a);g.scale(1,this.st==='strike'?1.2:1);
-    creatureArt('cat',{action:this.st==='strike',bite:this.st==='strike'?1:0,haste:this.st==='warn'?5:1});
+    creatureArt('cat',{walk:this.walk,action:this.st==='strike',bite:this.st==='strike'?1:0,haste:this.st==='warn'?5:1});
     g.restore()
   }
 }
